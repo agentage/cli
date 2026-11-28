@@ -10,6 +10,8 @@ updates:
     assignees:
       - 'vreshch'
     open-pull-requests-limit: 10
+    commit-message:
+      prefix: 'chore(deps)'
     ignore:
       # typescript-eslint peer-caps typescript <6.1.0 - drop when it supports 7.x
       - dependency-name: 'typescript'
@@ -29,6 +31,8 @@ updates:
     assignees:
       - 'vreshch'
     open-pull-requests-limit: 5
+    commit-message:
+      prefix: 'chore(deps)'
     groups:
       all-actions:
         patterns:
