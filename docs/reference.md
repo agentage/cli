@@ -668,7 +668,9 @@ and goes back to the last good build when the new one does not start.
   child keeps running and the open shell re-imports the app (`app       <id> reloaded in <ms> ms`).
   A failed app build prints `app       build failed, no reload: <why>`. A save elsewhere in
   `src/` is the full build and reload. In tsc mode the tsconfig must leave `src/app` out. The
-  build tools (`esbuild`, `postcss`, `tailwindcss`, `@tailwindcss/postcss`) come with the cli.
+  build tools (`esbuild`, `postcss`, `tailwindcss`, `@tailwindcss/postcss`) come with the cli;
+  `@agentage/components` must be in the extension's own dependencies, else `up` prints
+  `app       no app build: the app build needs @agentage/components ...` and runs without the app.
 
 Ctrl-C stops the watch (exit 130), SIGTERM too (exit 0), and a closed terminal (SIGHUP, exit 129);
 the daemon still runs the folder, and
