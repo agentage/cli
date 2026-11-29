@@ -114,7 +114,7 @@ describe('extension up and the app part (S1.2.3 row 4)', () => {
     expect(app.rebuild).toHaveBeenCalledOnce();
   });
 
-  // The kit's old App theme (kit 0.25.2 and older): its hex values reached each app sheet as fallbacks.
+  // The kit's old palette (kit 0.25.2 and older): its hex values reached each app sheet as fallbacks.
   const APP_HEX = /#(1f2028|2e3039|3a3d4a|a9adc1|f5a623|d97706|f08a7e|5fd08f|8fa8ff)/i;
   const TOKENS = '@theme {\n  --color-primary: red;\n  --color-muted-foreground: red;\n}\n';
   const TSX =
