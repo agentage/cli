@@ -13,8 +13,8 @@ const apphostJson = createRequire(import.meta.url).resolve('@agentage/apphost/pa
 
 // The desktop and the deployed app host show one shell: the shell package that apphost serves.
 describe('the bundled kit', () => {
-  it('is 0.25.5, and a kit-shaped ^0.25.0 range fits the cli', () => {
-    expect(kitVersion()).toBe('0.25.5');
+  it('is 0.25.6, and a kit-shaped ^0.25.0 range fits the cli', () => {
+    expect(kitVersion()).toBe('0.25.6');
     expect(fits({ engine: '^0.25.0', kit: true }, cliGate())).toBe(true);
   });
 
@@ -50,6 +50,6 @@ describe('the stack rule of the bundled kit', () => {
   });
 
   test('refuses engines.agentage ^0.26, the next kit minor', async ({ dir }) => {
-    expect(await stackOf(dir, '^0.26')).toContain('kit 0.25.5 is outside engines.agentage ^0.26');
+    expect(await stackOf(dir, '^0.26')).toContain('kit 0.25.6 is outside engines.agentage ^0.26');
   });
 });
