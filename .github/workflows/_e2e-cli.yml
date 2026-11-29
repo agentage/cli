@@ -37,6 +37,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: agentage/e2e
+          ref: master
           path: e2e-suite
           token: ${{ secrets.PAT_TOKEN }}
           persist-credentials: false
@@ -45,6 +46,9 @@ jobs:
         run: npm ci --prefix e2e-suite --no-audit --no-fund
 
       - name: 🧪 cli tier against the candidate
+        env:
+          # The gate's default site is intended here: this public repo cannot read the estate file.
+          E2E_SITE_DEFAULT_OK: '1'
         run: |
           set -euo pipefail
           node scripts/candidate-registry.mjs /tmp/pack/*.tgz /tmp/registry-url > /tmp/registry.log 2>&1 &
