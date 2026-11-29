@@ -114,20 +114,41 @@ describe('extension up and the app part (S1.2.3 row 4)', () => {
     expect(app.rebuild).toHaveBeenCalledOnce();
   });
 
-  test('the kit builder with the cli copy of esbuild and tailwind writes dist/app', async ({
+  // The kit's old App theme (kit 0.25.2 and older): its hex values reached each app sheet as fallbacks.
+  const APP_HEX = /#(1f2028|2e3039|3a3d4a|a9adc1|f5a623|d97706|f08a7e|5fd08f|8fa8ff)/i;
+  const TOKENS = '@theme {\n  --color-primary: red;\n  --color-muted-foreground: red;\n}\n';
+  const TSX =
+    'export default function App() {\n  return <h1 className="p-2 bg-primary text-muted-foreground border-border bg-card text-destructive text-success text-info bg-background">Demo</h1>;\n}\n';
+
+  test('the kit builder with the cli copy of esbuild and tailwind writes dist/app, no App hex', async ({
     dir,
   }) => {
     dir.write('w/package.json', APP_PKG);
-    const tsx = 'export default function App() {\n  return <h1 className="p-2">Demo</h1>;\n}\n';
-    dir.write('w/src/app/index.tsx', tsx);
+    dir.write('w/node_modules/@agentage/components/package.json', { name: '@agentage/components' });
+    dir.write('w/node_modules/@agentage/components/styles/tokens.css', TOKENS);
+    dir.write('w/src/app/index.tsx', TSX);
     const builder = await startAppBuilder(dir.at('w'));
     expect(builder).not.toBeNull();
     try {
       const files = await builder!.rebuild();
       expect(existsSync(join(dir.at('w/dist/app'), files.entry))).toBe(true);
       expect(readFileSync(dir.at('w/dist/app/index.js'), 'utf8')).toContain(files.entry);
+      const css = readFileSync(join(dir.at('w/dist/app'), files.css), 'utf8');
+      expect(css).toContain('--color-primary');
+      expect(css).not.toMatch(APP_HEX);
     } finally {
       await builder!.dispose();
     }
   }, 30_000);
+
+  test('an app part without its own @agentage/components gets no builder and one line', async ({
+    dir,
+  }) => {
+    dir.write('w/package.json', APP_PKG);
+    dir.write('w/src/app/index.tsx', TSX);
+    const out = await output(async () => expect(await startAppBuilder(dir.at('w'))).toBeNull());
+    expect(out.stderr).toContain(
+      'app       no app build: the app build needs @agentage/components'
+    );
+  });
 });
