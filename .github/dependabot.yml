@@ -6,8 +6,6 @@ updates:
       interval: 'daily'
       time: '16:07'
       timezone: 'Etc/UTC'
-    assignees:
-      - 'vreshch'
     open-pull-requests-limit: 10
     commit-message:
       prefix: 'chore(deps)'
@@ -26,8 +24,6 @@ updates:
       interval: 'daily'
       time: '16:07'
       timezone: 'Etc/UTC'
-    assignees:
-      - 'vreshch'
     open-pull-requests-limit: 5
     commit-message:
       prefix: 'chore(deps)'
