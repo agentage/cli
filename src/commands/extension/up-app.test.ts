@@ -144,6 +144,7 @@ describe('extension up and the app part (S1.2.3 row 4)', () => {
   test('an app part without its own @agentage/components gets no builder and one line', async ({
     dir,
   }) => {
+    // Holds only while no copy of @agentage/components sits beside the kit (the cli has none).
     dir.write('w/package.json', APP_PKG);
     dir.write('w/src/app/index.tsx', TSX);
     const out = await output(async () => expect(await startAppBuilder(dir.at('w'))).toBeNull());

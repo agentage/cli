@@ -671,6 +671,8 @@ and goes back to the last good build when the new one does not start.
   build tools (`esbuild`, `postcss`, `tailwindcss`, `@tailwindcss/postcss`) come with the cli;
   `@agentage/components` must be in the extension's own dependencies, else `up` prints
   `app       no app build: the app build needs @agentage/components ...` and runs without the app.
+  `extension build`, `extension release` and `extension create` stop with the same "needs
+  @agentage/components" message when the package is not installed.
 
 Ctrl-C stops the watch (exit 130), SIGTERM too (exit 0), and a closed terminal (SIGHUP, exit 129);
 the daemon still runs the folder, and
