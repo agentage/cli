@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSyn
 import { join } from 'node:path';
 import { type Command } from 'commander';
 import { addJson, CliError } from '../../lib/json-output.js';
+import { siteFqdn } from '../../lib/net/origins.js';
 import { installCreated, trustFrom } from './create-install.js';
 import { clone, fromRefusal, repoRef, TEMPLATE } from './create-source.js';
 import { terminalIo, type ConfirmIo } from './lifecycle.js';
@@ -123,6 +124,12 @@ const shape = (dir: string, from: string, id: string, kept: string[]): string | 
   }
 };
 
+// Without a set site no address is printed: the default site may not answer for an extension host.
+const hostLine = (id: string): string =>
+  process.env['AGENTAGE_SITE_FQDN']?.trim()
+    ? `host ${id}.${siteFqdn()}`
+    : `host ${id} on your site (set AGENTAGE_SITE_FQDN to print its address)`;
+
 const printNext = (dir: string, from: string, id: string, kept: string[]): void => {
   const kit = String(
     json(join(dir, 'package.json'))['dependencies']?.['@agentage/extension'] ?? '?'
@@ -133,7 +140,7 @@ const printNext = (dir: string, from: string, id: string, kept: string[]): void 
     ` template  ${repo}${folder ? `:${folder}` : ''} (${branch}, kit ${kit.replace(/^[\^~]/, '')})`
   );
   console.log(` kept      ${kept.join(', ')}`);
-  console.log(` id        ${id}  ·  host ${id}.next.agentage.io  ·  contract ${id}.mcpc.json`);
+  console.log(` id        ${id}  ·  ${hostLine(id)}  ·  contract ${id}.mcpc.json`);
   console.log(` next      cd ${dir} && agentage extension up`);
 };
 
