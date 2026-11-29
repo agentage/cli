@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect } from 'vitest';
+import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 import { output, test } from '../../test/config-dir.js';
 import { PARTS, runExtensionCreate } from './create.js';
 
@@ -76,6 +76,7 @@ beforeEach(() => {
   process.chdir(root);
 });
 afterEach(() => {
+  vi.unstubAllEnvs();
   process.chdir(home);
   rmSync(root, { recursive: true, force: true });
 });
@@ -115,13 +116,22 @@ describe('extension create', () => {
     expect(bad.code).toBe('invalid_argument');
   });
 
+  test('prints the host address from the site that env sets', async () => {
+    vi.stubEnv('AGENTAGE_SITE_FQDN', 'spare.example.org');
+    const printed = await create('market', ['api']);
+    expect(printed.lines).toContain(
+      ' id        market  ·  host market.spare.example.org  ·  contract market.mcpc.json'
+    );
+  });
+
   test('keeps the named parts only: their folders, tests and manifest keys', async () => {
+    vi.stubEnv('AGENTAGE_SITE_FQDN', '');
     const printed = await create('market', ['mcp', 'api']);
     expect(printed.error).toBeNull();
     expect(printed.lines).toEqual([
       ' template  acme/old-template (default branch, kit 0.5.0)',
       ' kept      mcp, api',
-      ' id        market  ·  host market.next.agentage.io  ·  contract market.mcpc.json',
+      ' id        market  ·  host market on your site (set AGENTAGE_SITE_FQDN to print its address)  ·  contract market.mcpc.json',
       ' next      cd extension-market && agentage extension up',
       " ci        MIN_EXECUTED is 1: after the first green run, set it to the gate's count",
     ]);
