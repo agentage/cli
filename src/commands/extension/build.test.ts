@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
@@ -197,6 +197,32 @@ describe('extension check on the real kit', () => {
     const printed = await output(() => runExtensionCheck({ dir: join(process.cwd(), 'none') }));
     expect(printed.lines[0]).toMatch(/^manifest: /);
     expect(printed.error).toMatch(/^FAIL \d+ problems? in 1 rule$/);
+  });
+
+  const appPackage = (components: string) => {
+    const dir = mkdtempSync(join(tmpdir(), 'app-deps-'));
+    const agentage = { id: 'demo', parts: { app: true }, app: { title: 'Demo' } };
+    const pkg = { name: 'demo', version: '0.1.0', engines: { agentage: '^0.25' }, agentage };
+    const devDependencies = { '@agentage/components': components };
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ ...pkg, devDependencies }));
+    mkdirSync(join(dir, 'dist/app'), { recursive: true });
+    writeFileSync(join(dir, 'dist/app/index.js'), '');
+    return dir;
+  };
+
+  test('the app build check takes @agentage/components 0.22.x and refuses 0.23.x', async () => {
+    const lines = async (components: string) => {
+      const dir = appPackage(components);
+      try {
+        return (await output(() => runExtensionCheck({ dir }))).lines.join('\n');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    };
+    expect(await lines('^0.22.0')).not.toContain('@agentage/components');
+    expect(await lines('^0.23.0')).toContain(
+      '@agentage/components ^0.23.0, the app part needs ^0.21 || ^0.22'
+    );
   });
 });
 
