@@ -25,6 +25,7 @@ const makeDeps = (over: Partial<ProgramDeps> = {}) => {
     extensionUp: vi.fn(async () => undefined),
     extensionDown: vi.fn(async () => undefined),
     extensionToken: vi.fn(async () => undefined),
+    extensionTypes: vi.fn(async () => undefined),
     extensionUpdate: vi.fn(async () => undefined),
     extensionEnabled: vi.fn(async () => undefined),
     extensionConfigure: vi.fn(async () => undefined),
@@ -208,6 +209,17 @@ describe('createProgram', () => {
     expect(h.stdout()).toMatch(/status \[options\] +Show the daemon/);
     expect(h.stdout()).not.toMatch(/^\s+run\b/m);
     expect(await h.exec('daemon', 'nope')).toBe(2);
+  });
+
+  test('extension types passes --dir, --check and each --owner', async () => {
+    const h = makeDeps();
+    const args = ['extension', 'types', '--dir', 'x', '--check', '--owner', 'a', '--owner', 'b'];
+    expect(await h.exec(...args)).toBe(0);
+    expect(h.deps.extensionTypes).toHaveBeenCalledWith({
+      dir: 'x',
+      check: true,
+      owner: ['a', 'b'],
+    });
   });
 
   test('config list, get, set and unset reach their deps; alone it prints help; unknown is usage', async () => {

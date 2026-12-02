@@ -18,6 +18,7 @@ const USED = [
   'token',
   'readManifest',
   'resolveShared',
+  'types',
 ] as const;
 // Every runtime entry of the kit's exports map (schemas/* and package.json are data).
 const ENTRIES = [

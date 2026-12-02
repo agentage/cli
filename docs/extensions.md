@@ -303,6 +303,10 @@ agentage config set keeper.token < token.txt   # a secret: stdin or a hidden pro
 agentage config list keeper
 ```
 
+`agentage extension types` writes `src/agentage-env.d.ts` so those keys are typed; it finds the
+owners in `uses` among the installed extensions, then in `node_modules` (or `--owner <dir>`).
+Run `agentage extension types --check` in CI: it exits 1 when the file is out of date.
+
 ## Author commands
 
 | Command                                                     | What it does                                                                                       |

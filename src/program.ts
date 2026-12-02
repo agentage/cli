@@ -24,6 +24,7 @@ import { registerExtension } from './commands/extension/list.js';
 import { KIT_EXIT } from './commands/extension/kit-commands.js';
 import { type LoadKitTool } from './commands/extension/kit-tool.js';
 import { type ExtensionReleaseOptions } from './commands/extension/release.js';
+import { type ExtensionTypesOptions } from './commands/extension/types.js';
 import {
   type ExtensionDownOptions,
   type ExtensionTokenOptions,
@@ -65,6 +66,7 @@ export interface ProgramDeps {
   extensionUp: Run<ExtensionUpFlags>;
   extensionDown: Run<ExtensionDownOptions>;
   extensionToken: Run<ExtensionTokenOptions>;
+  extensionTypes: Run<ExtensionTypesOptions>;
   daemon: Record<'start' | 'status' | 'stop' | 'restart' | 'run', Run<DaemonOptions>>;
   config: {
     list: Run<ConfigListOptions>;
@@ -107,6 +109,7 @@ const addExtensions = (program: Command, deps: ProgramDeps, argv: string[]): voi
     up: withAction(deps, deps.extensionUp),
     down: withAction(deps, deps.extensionDown),
     token: withAction(deps, deps.extensionToken),
+    types: withAction(deps, deps.extensionTypes),
   });
   try {
     registerDelegates(program, argv, (fn) => withAction(deps, fn), deps.kitTool);

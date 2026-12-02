@@ -489,6 +489,21 @@ package does not conform. Until 0.42 this name was the old name of `doctor`. `--
 writes the contracts the package commits (the kit's `writeContracts`, `@agentage/extension` >=
 0.5.1) and prints `wrote <file>` for each (on stderr with `--json`), then checks.
 
+## extension types
+
+```bash
+agentage extension types [--dir <path>] [--owner <dir>...]   # write src/agentage-env.d.ts
+agentage extension types --check                             # compare only; exit 1 when it differs
+```
+
+Runs the kit's `types` tool: it writes `src/agentage-env.d.ts` from the manifest, the own keys and
+those of each owner in `agentage.uses`, so `ctx.setting()`, `ctx.secret()` and `ctx.db()` are
+typed. No code of another extension runs. The owners come from each `--owner` folder; with none,
+from the extensions installed on this machine (`installation.json`), then from `node_modules`.
+It prints `wrote src/agentage-env.d.ts` or `src/agentage-env.d.ts is up to date`. `--check`
+writes nothing and exits 1 with `not_conforming` when the file differs; a used owner found
+nowhere exits 1 with the kit's named error.
+
 ## extension build
 
 ```bash

@@ -34,6 +34,7 @@ Each command has `--help`. The full reference is [docs/reference.md](docs/refere
 | `extension doctor`             | Load every extension once and refresh its state: ok or failed            |
 | `extension create <id>`        | Create `./extension-<id>` from the extension template                    |
 | `extension check [dir]`        | Check that an extension package conforms, as every build does first      |
+| `extension types`              | Write `src/agentage-env.d.ts`, the typed keys; `--check` only compares   |
 | `extension build`              | Build the extension package; `--container` builds one image of all parts |
 | `extension release`            | Release an extension in CI; `--changed` releases each changed extension  |
 | `extension up`                 | Run the working copy on the daemon and reload each change                |

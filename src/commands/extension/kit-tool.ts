@@ -15,6 +15,7 @@ export type KitTool = Pick<
   | 'token'
   | 'readManifest'
   | 'resolveShared'
+  | 'types'
   | 'writeContracts'
   | 'appBuilder'
   | 'buildApp'

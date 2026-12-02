@@ -30,6 +30,7 @@ export const agentage = async (kit: Pick<ProgramDeps, 'kitTool'>, ...args: strin
     extensionUp: notHere,
     extensionDown: notHere,
     extensionToken: notHere,
+    extensionTypes: notHere,
     extensionUpdate: notHere,
     extensionEnabled: notHere,
     extensionConfigure: notHere,
