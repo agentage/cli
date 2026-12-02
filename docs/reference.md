@@ -501,8 +501,10 @@ those of each owner in `agentage.uses`, so `ctx.setting()`, `ctx.secret()` and `
 typed. No code of another extension runs. The owners come from each `--owner` folder; with none,
 from the extensions installed on this machine (`installation.json`), then from `node_modules`.
 It prints `wrote src/agentage-env.d.ts` or `src/agentage-env.d.ts is up to date`. `--check`
-writes nothing and exits 1 with `not_conforming` when the file differs; a used owner found
-nowhere exits 1 with the kit's named error.
+writes nothing and exits 1 with `not_conforming` when the file differs. A used key the owner no
+longer has or shares exits 1 with `not_conforming` and the kit's code in brackets
+(`KEY_NOT_FOUND`, `NOT_SHARED`); a used owner found nowhere exits 1 with `not_installed`
+(`OWNER_NOT_FOUND`).
 
 ## extension build
 

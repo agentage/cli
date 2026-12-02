@@ -58,7 +58,24 @@ describe('extension types', () => {
     const given = await runExtensionTypes({ dir: pkg, owner: [fixture('keeper')] });
     expect(given).toMatchObject({ changed: true, owners: [fixture('keeper')] });
     const none = await output(() => runExtensionTypes({ dir: reader(dir) }));
-    expect(none.error).toMatch(/keeper/);
-    expect(none.code).not.toBe('not_conforming');
+    expect(none.error).toMatch(/keeper.*\(OWNER_NOT_FOUND\)/);
+    expect(none.code).toBe('not_installed');
+  });
+
+  test('a used key the owner renamed is not_conforming with the kit code', async ({ dir }) => {
+    const keeper = dir.at('work/keeper');
+    cpSync(fixture('keeper'), keeper, { recursive: true });
+    const manifest = JSON.parse(readFileSync(join(keeper, 'package.json'), 'utf8'));
+    manifest.agentage.settings.colour = manifest.agentage.settings.color;
+    delete manifest.agentage.settings.color;
+    writeFileSync(join(keeper, 'package.json'), JSON.stringify(manifest));
+    const run = await output(() => runExtensionTypes({ dir: reader(dir), owner: [keeper] }));
+    expect(run.code).toBe('not_conforming');
+    expect(run.error).toMatch(/keeper\.color.*\(KEY_NOT_FOUND\)/);
+  });
+
+  test('an error that is not a use keeps its own code', async ({ dir }) => {
+    const run = await output(() => runExtensionTypes({ dir: dir.at('work/none') }));
+    expect(run.code).toBe('error');
   });
 });
