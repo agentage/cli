@@ -2,16 +2,11 @@ import { join } from 'node:path';
 import { type RunCommandOptions } from '@agentage/extension/tool';
 import { afterEach, describe, expect, vi } from 'vitest';
 import { getConfigDir } from '../../lib/fs/config.js';
-import { run, type ProgramDeps } from '../../program.js';
-import { fixture, output, pkg, test, type ConfigDir } from '../../test/config-dir.js';
-import { type KitTool } from './kit-tool.js';
+import { agentage, kitWith, notHere } from '../../test/agentage.js';
+import { fixture, pkg, test, type ConfigDir } from '../../test/config-dir.js';
 
 // The kit fixtures range over kit ^0.2, whatever kit is installed here.
 vi.mock('../../core/kit-version.js', () => ({ kitVersion: () => '0.2.0' }));
-
-const notHere = async (): Promise<void> => {
-  throw new Error('not part of these tests');
-};
 
 // The kit's runCommand as a seam: what it got, an answer like the fixtures', the code to return.
 const fakeKit = (code = 0) => {
@@ -21,44 +16,7 @@ const fakeKit = (code = 0) => {
     console.log(`${command} ${argv.join(' ')}`.trim());
     return code;
   };
-  return { tool: async () => ({ runCommand }) as unknown as KitTool, runs };
-};
-
-// `agentage <args>` through the real program, with the kit tool given.
-const agentage = async (kit: Pick<ProgramDeps, 'kitTool'>, ...args: string[]) => {
-  const out: string[] = [];
-  const err: string[] = [];
-  const deps: ProgramDeps = {
-    setup: notHere,
-    status: async () => console.log('core status'),
-    update: notHere,
-    authToken: notHere,
-    extensionInstall: notHere,
-    extensionRemove: notHere,
-    extensionList: notHere,
-    extensionDoctor: notHere,
-    extensionCheck: notHere,
-    extensionCreate: notHere,
-    extensionBuild: notHere,
-    extensionRelease: notHere,
-    extensionUp: notHere,
-    extensionDown: notHere,
-    extensionToken: notHere,
-    extensionUpdate: notHere,
-    extensionEnabled: notHere,
-    extensionConfigure: notHere,
-    daemon: { start: notHere, status: notHere, stop: notHere, restart: notHere, run: notHere },
-    updateHint: () => null,
-    refreshUpdateCache: async () => undefined,
-    writeOut: (text) => void out.push(text),
-    writeErr: (text) => void err.push(text),
-    ...kit,
-  };
-  let code = -1;
-  const printed = await output(async () => {
-    code = await run(['node', 'agentage', ...args], deps);
-  });
-  return { code, out: out.join(''), err: err.join(''), lines: printed.lines };
+  return { tool: kitWith(runCommand), runs };
 };
 
 const probe = (dir: ConfigDir): void => dir.machine({ probe: fixture('probe') });
@@ -105,7 +63,7 @@ describe('the commands of a kit-built extension', () => {
 
   test('a kit that cannot run the command exits 1 with its message', async ({ dir }) => {
     probe(dir);
-    const kitTool = async () => ({ runCommand: () => notHere() }) as unknown as KitTool;
+    const kitTool = kitWith(() => notHere());
     expect(await agentage({ kitTool }, 'ping')).toMatchObject({
       code: 1,
       err: 'not part of these tests\n',
@@ -120,7 +78,7 @@ describe('the commands of a kit-built extension', () => {
       seen = process.env['AGENTAGE_TOKEN'];
       return 0;
     };
-    await agentage({ kitTool: async () => ({ runCommand }) as unknown as KitTool }, 'ping');
+    await agentage({ kitTool: kitWith(runCommand) }, 'ping');
     expect(seen).toBeUndefined();
   });
 
@@ -188,7 +146,7 @@ describe('a command name someone else has: only agentage <id> <command> runs it'
     const nope = await agentage({ kitTool: fakeKit().tool }, 'nope');
     expect(nope.code).toBe(2);
     expect(nope.err).toBe(
-      "error: unknown command 'nope'\ncore: setup, status, update, daemon, extension\n" +
+      "error: unknown command 'nope'\ncore: setup, status, update, daemon, config, extension\n" +
         'probe: ping\npong: pong ping, pong status\n'
     );
   });

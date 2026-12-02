@@ -34,6 +34,7 @@ export const CODES = [
   'port_in_use',
   'profile_invalid',
   'release_refused',
+  'secret_refused',
   'stop_failed',
   'timeout',
   'token_request_failed',

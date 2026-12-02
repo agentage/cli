@@ -1,6 +1,9 @@
 import { runAuthToken } from './commands/auth/token.js';
 import { type SetupDeps } from './commands/auth/setup.js';
 import { runDaemonRestart, runDaemonStatus, runDaemonStop } from './commands/daemon/daemon.js';
+import { runConfigGet } from './commands/config/config-get.js';
+import { runConfigList } from './commands/config/config-list.js';
+import { runConfigSet, runConfigUnset } from './commands/config/config-set.js';
 import { runDaemonStart } from './commands/daemon/start.js';
 import { cliInstaller, npmNewest } from './commands/daemon/installer.js';
 import { moveBeforeStart } from './commands/daemon/move.js';
@@ -48,6 +51,7 @@ const installer = () =>
 
 // The daemon is started on request by every lifecycle command.
 const lifecycle = { host: async () => hostClient(await ensureDaemon()) };
+const configDeps = () => ({ ...lifecycle, input: stdinInput(readHidden) });
 const listDeps = {
   ...lifecycle,
   available: () => listMarket(),
@@ -101,6 +105,12 @@ export const defaultDeps: ProgramDeps = {
     stop: () => runDaemonStop(),
     restart: () => runDaemonRestart(),
     run: () => runDaemon({ installer, before: () => moveBeforeStart() }),
+  },
+  config: {
+    list: (opts) => runConfigList(opts, configDeps()),
+    get: (opts) => runConfigGet(opts, configDeps()),
+    set: (opts) => runConfigSet(opts, configDeps()),
+    unset: (opts) => runConfigUnset(opts, configDeps()),
   },
   kitTool: loadKitTool,
   updateHint,

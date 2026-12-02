@@ -30,6 +30,7 @@ const agentage = async (...args: string[]) => {
     extensionEnabled: notHere,
     extensionConfigure: notHere,
     daemon: { start: notHere, status: notHere, stop: notHere, restart: notHere, run: notHere },
+    config: { list: notHere, get: notHere, set: notHere, unset: notHere },
     kitTool: notHere as unknown as ProgramDeps['kitTool'],
     updateHint: () => null,
     refreshUpdateCache: async () => undefined,
@@ -79,7 +80,7 @@ describe('agentage <extension command>', () => {
     const nope = await agentage('nope');
     expect(nope.code).toBe(2);
     expect(nope.err).toBe(
-      "error: unknown command 'nope'\ncore: setup, status, update, daemon, extension\nhello: hello\nworld: world\n"
+      "error: unknown command 'nope'\ncore: setup, status, update, daemon, config, extension\nhello: hello\nworld: world\n"
     );
   });
 

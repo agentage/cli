@@ -1,7 +1,7 @@
 # CLAUDE.md - @agentage/cli
 
 The `agentage` command (npm `@agentage/cli`). Core commands: `setup` (OAuth sign-in), `status`,
-`update`, `daemon` and `extension`. Human docs are in [README.md](README.md); flags and exit
+`update`, `daemon`, `config` and `extension`. Human docs are in [README.md](README.md); flags and exit
 codes in [docs/reference.md](docs/reference.md); the extension author guide in
 [docs/extensions.md](docs/extensions.md); profiles in [docs/profiles.md](docs/profiles.md). Do
 not repeat them here.
@@ -36,6 +36,9 @@ Each row names the doc first, then the code that proves it. Read the doc before 
   (`@agentage/apphost`).
 - Extension commands and context, exit codes, environment, error codes: `docs/reference.md`;
   `src/commands/extension/delegate.ts`, `src/program.ts`, `src/lib/json-output.ts`.
+- `config` (D125: the value API, `shared`) and the values of a kit command (`ctx.setting`,
+  `ctx.secret`, `ctx.db`, resolved with no daemon): `docs/reference.md` "config";
+  `src/commands/config/`, `src/commands/extension/kit-values.ts`.
 - Profiles, states, the plan, short names, the profile file: `docs/profiles.md`;
   `src/core/installer/`, `src/core/loader/states.ts`.
 - Writing an extension, `ctx`, peers, author commands, `extension create`, run it locally:

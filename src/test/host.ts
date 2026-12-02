@@ -64,6 +64,11 @@ export const fakeHost = (rows: HostRow[] = []) => {
       const r = row(id);
       return { id, version: r.version, state: r.state, pid: 1000, reloaded: true };
     }),
+    values: vi.fn(async () => []),
+    patchValues: vi.fn(async (patch) => ({
+      changed: [...Object.keys(patch.settings ?? {}), ...Object.keys(patch.secrets ?? {})],
+      restarted: [],
+    })),
   };
   return { host, rows, deps: { host: async () => host } };
 };

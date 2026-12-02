@@ -3,6 +3,7 @@ import { CliError, DaemonError, messageOf } from '../json-output.js';
 import { daemonFailure } from './daemon-answer.js';
 import { daemonFilePath, readHostToken } from './daemon-file.js';
 import { provenPort } from './daemon-probe.js';
+import { type ValueRow, type ValuesDone, type ValuesPatch } from './values.types.js';
 
 // One row of GET /host/extensions (C5); the daemon may add fields, they pass through.
 export interface HostRow {
@@ -40,6 +41,9 @@ export interface HostClient {
   // S1.1.3 L1: the daemon copies <folder>/dist.next to dist and restarts that one child.
   // S1.2.3: part 'app' keeps the child; the daemon tells the open shell to re-import dist/app.
   reload: (id: string, part?: 'app') => Promise<HostReload>;
+  // D125.8: the value API of `agentage config`; a secret is only its name and whether it is set.
+  values: (owner?: string) => Promise<ValueRow[]>;
+  patchValues: (patch: ValuesPatch) => Promise<ValuesDone>;
 }
 
 export interface HostReload {
@@ -178,5 +182,8 @@ export const hostClient = (
     change: (id, patch) => send('PATCH', at(id), patch),
     remove: (id, purge) => send('DELETE', `${at(id)}${purge ? '?purge=true' : ''}`),
     reload: (id, part) => send('POST', `${at(id)}/reload`, part ? { part } : {}, 'RELOAD'),
+    values: (owner) =>
+      send('GET', `/host/values${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`),
+    patchValues: (patch) => send('PATCH', '/host/values', patch),
   };
 };

@@ -65,7 +65,7 @@ export const stdinInput = (prompt: SecretInput['prompt']): SecretInput => ({
   prompt,
 });
 
-const secretValue = async (key: string, input: SecretInput): Promise<string> => {
+export const secretValue = async (key: string, input: SecretInput): Promise<string> => {
   if (!input.isTTY) return (await input.readStdin()).replace(/\r?\n$/, '');
   if (isJsonRun())
     throw new CliError('confirmation_required', `${key}: with --json, give the value on stdin`);

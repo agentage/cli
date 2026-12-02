@@ -4,6 +4,7 @@ import { getConfigDir } from '../../lib/fs/config.js';
 import { type DiscoveredExtension } from '../../core/loader/discover.js';
 import { type Verbs } from '../../core/loader/verbs.js';
 import { type LoadKitTool } from './kit-tool.js';
+import { kitValues } from './kit-values.js';
 import { helpOrUnknown } from './list.js';
 
 // A kit command's own exit code: the program returns it as the CLI's.
@@ -17,11 +18,16 @@ export interface KitRegistration {
   tool: LoadKitTool;
 }
 
+const HELP = ['--help', '-h'];
+
 // The kit parses args and owns --json and --help; the token never reaches extension code.
-const runKit = async (tool: LoadKitTool, dir: string, command: string, argv: string[]) => {
-  const { runCommand } = await tool();
+const runKit = async (load: LoadKitTool, dir: string, command: string, argv: string[]) => {
+  const tool = await load();
   delete process.env['AGENTAGE_TOKEN'];
-  const code = await runCommand({ dir, command, argv, dataDir: join(getConfigDir(), 'data') });
+  const help = argv.some((arg) => HELP.includes(arg));
+  const values = help ? {} : await kitValues(tool, dir, command);
+  const dataDir = join(getConfigDir(), 'data');
+  const code = await tool.runCommand({ dir, command, argv, dataDir, ...values });
   if (code !== 0) throw new CommanderError(code, KIT_EXIT, `${command} exited ${code}`);
 };
 

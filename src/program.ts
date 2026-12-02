@@ -2,6 +2,10 @@ import chalk from 'chalk';
 import { Command, CommanderError } from 'commander';
 import { registerSetup, type SetupOptions } from './commands/auth/setup.js';
 import { registerAuth, type AuthTokenOptions } from './commands/auth/token.js';
+import { registerConfig } from './commands/config/config.js';
+import { type ConfigGetOptions } from './commands/config/config-get.js';
+import { type ConfigListOptions } from './commands/config/config-list.js';
+import { type ConfigSetOptions, type ConfigUnsetOptions } from './commands/config/config-set.js';
 import { registerDaemon, type DaemonOptions } from './commands/daemon/daemon.js';
 import {
   type ExtensionBuildOptions,
@@ -62,6 +66,12 @@ export interface ProgramDeps {
   extensionDown: Run<ExtensionDownOptions>;
   extensionToken: Run<ExtensionTokenOptions>;
   daemon: Record<'start' | 'status' | 'stop' | 'restart' | 'run', Run<DaemonOptions>>;
+  config: {
+    list: Run<ConfigListOptions>;
+    get: Run<ConfigGetOptions>;
+    set: Run<ConfigSetOptions>;
+    unset: Run<ConfigUnsetOptions>;
+  };
   // The kit's tool library, which runs the commands of kit-built extensions.
   kitTool: LoadKitTool;
   updateHint: () => string | null;
@@ -132,6 +142,12 @@ export const createProgram = (
     stop: daemon(deps.daemon.stop),
     restart: daemon(deps.daemon.restart),
     run: daemon(deps.daemon.run),
+  });
+  registerConfig(program, {
+    list: withAction(deps, deps.config.list),
+    get: withAction(deps, deps.config.get),
+    set: withAction(deps, deps.config.set),
+    unset: withAction(deps, deps.config.unset),
   });
   addExtensions(program, deps, argv);
   return program;

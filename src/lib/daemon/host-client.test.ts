@@ -35,6 +35,21 @@ describe('the C5 client of the daemon', () => {
     expect(served.seen[1]?.body).toEqual({ id: 'probe', version: '0.7.0' });
   });
 
+  it('the value API: GET /host/values with an owner, PATCH /host/values with the body', async () => {
+    served = await serve(() => [200, { success: true, data: [] }]);
+    const host = hostClient(served.port);
+    await host.values();
+    await host.values('shared');
+    const patch = { settings: { 'shared.nick': 'ann' }, secrets: { 'a.token': null } };
+    await host.patchValues(patch);
+    expect(served.seen.map(({ method, url }) => `${method} ${url}`)).toEqual([
+      'GET /host/values',
+      'GET /host/values?owner=shared',
+      'PATCH /host/values',
+    ]);
+    expect(served.seen[2]?.body).toEqual(patch);
+  });
+
   it('passes the error code of the daemon through unchanged', async () => {
     const replies: [number, unknown][] = [
       [404, fail('NOT_FOUND', 'nope is not installed')],

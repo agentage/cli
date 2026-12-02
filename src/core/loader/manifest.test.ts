@@ -102,8 +102,11 @@ describe("an extension's package.json", () => {
     expect(problemOf(fields)).toBe(message);
   });
 
-  it.each(['setup', 'status', 'update', 'extension', 'add', 'help', 'con', 'nul', 'com1', 'lpt9'])(
-    'cannot claim the id %j: core commands and Windows device names are reserved',
+  it.each([
+    ...['setup', 'status', 'update', 'extension', 'config', 'shared', 'add', 'help'],
+    ...['con', 'nul', 'com1', 'lpt9'],
+  ])(
+    'cannot claim the id %j: core commands, shared and Windows device names are reserved',
     (id) => {
       expect(problemOf({ agentage: { id } })).toBe(`agentage.id "${id}" is reserved`);
     }
