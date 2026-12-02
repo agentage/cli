@@ -79,6 +79,10 @@ describe('a kit command reads the values, as the daemon resolves them, with no d
     const broken = await agentage({ kitTool: kit.tool }, 'keeper', 'note', 'x');
     expect(broken.code).toBe(1);
     expect(broken.err).toMatch(/^note: cannot resolve its values: /);
+    dir.write('secrets.json', '{"keeper":{"token":sup3rsecret}}');
+    const leaky = await agentage({ kitTool: kit.tool }, 'keeper', 'note', 'x');
+    expect(leaky.err).toMatch(/secrets\.json is not valid JSON/);
+    expect(leaky.err).not.toContain('sup3r');
     dir.write('secrets.json', '[]');
     const rows = await agentage({ kitTool: kit.tool }, 'keeper', 'note', 'x');
     expect(rows.err).toMatch(/secrets\.json is not an object of rows by id/);

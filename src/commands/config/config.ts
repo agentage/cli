@@ -54,7 +54,7 @@ const addSet = (group: Command, { set, unset }: ConfigActions): void => {
   ).action((keys: string[], opts: { json?: boolean }) => unset({ ...opts, keys }));
 };
 
-// Bare `config` prints its help, an unknown subcommand is usage; the values live in settings.json and secrets.json (D125.7).
+// Bare `config` prints its help, an unknown subcommand is usage.
 export const registerConfig = (program: Command, actions: ConfigActions): void => {
   const group = program
     .command('config')

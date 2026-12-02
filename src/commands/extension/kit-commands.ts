@@ -20,11 +20,16 @@ export interface KitRegistration {
 
 const HELP = ['--help', '-h'];
 
+const dashes = (argv: string[]): number => {
+  const at = argv.indexOf('--');
+  return at < 0 ? argv.length : at;
+};
+
 // The kit parses args and owns --json and --help; the token never reaches extension code.
 const runKit = async (load: LoadKitTool, dir: string, command: string, argv: string[]) => {
   const tool = await load();
   delete process.env['AGENTAGE_TOKEN'];
-  const help = argv.some((arg) => HELP.includes(arg));
+  const help = argv.slice(0, dashes(argv)).some((arg) => HELP.includes(arg));
   const values = help ? {} : await kitValues(tool, dir, command);
   const dataDir = join(getConfigDir(), 'data');
   const code = await tool.runCommand({ dir, command, argv, dataDir, ...values });

@@ -65,12 +65,14 @@ const secretsOf = async (bare: string[], deps: ConfigDeps): Promise<Record<strin
 // The keys and each restarted extension; a restart that failed exits 1 with its reason.
 const report = (verb: string, done: ValuesDone): ValuesDone => {
   console.log(`${verb}: ${done.changed.join(', ')}`);
-  for (const r of done.restarted) console.log(`restarted: ${r.id} ${r.version} ${r.state}`);
+  for (const r of done.restarted)
+    console.log(['restarted:', r.id, r.version, r.state].filter(Boolean).join(' '));
   const failed = done.restarted.filter((r) => r.state === 'failed');
   if (failed.length)
     throw new CliError(
       'extension_failed',
-      failed.map((r) => `${r.id} failed: ${r.error ?? 'no reason given'}`).join('; ')
+      failed.map((r) => `${r.id} failed: ${r.error ?? 'no reason given'}`).join('; '),
+      { changed: done.changed }
     );
   return done;
 };

@@ -51,6 +51,15 @@ describe('the commands of a kit-built extension', () => {
     expect(kit.runs.map((r) => r.argv)).toEqual([['hi'], ['hi', '--json'], ['--help']]);
   });
 
+  test('a -h after -- is an argument, not help: the values are read', async ({ dir }) => {
+    probe(dir);
+    dir.write('settings.json', '{');
+    const kit = fakeKit();
+    const ran = await agentage({ kitTool: kit.tool }, 'ping', '--', '-h');
+    expect(ran.err).toMatch(/cannot resolve its values/);
+    expect(kit.runs).toEqual([]);
+  });
+
   test("the kit's exit code is the cli's: 2 for usage, 1 for a failure, nothing added", async ({
     dir,
   }) => {

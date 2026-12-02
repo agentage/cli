@@ -7,7 +7,7 @@ export interface ConfigListOptions {
   json?: boolean;
 }
 
-// Text as typed; anything else as JSON, so `"5"` and `5` read apart.
+// Text as typed; anything else as JSON.
 export const shown = (value: unknown): string =>
   value === undefined ? '(none)' : typeof value === 'string' ? value : JSON.stringify(value);
 

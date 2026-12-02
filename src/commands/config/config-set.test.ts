@@ -1,148 +1,8 @@
 import { describe, expect, vi } from 'vitest';
-import { type ValueRow } from '../../lib/daemon/values.types.js';
 import { DaemonError, runJson } from '../../lib/json-output.js';
 import { output, test } from '../../test/config-dir.js';
-import { fakeHost } from '../../test/host.js';
-import { type SecretInput } from '../extension/configure.js';
-import { runConfigGet } from './config-get.js';
-import { runConfigList } from './config-list.js';
+import { setup } from '../../test/config-rows.js';
 import { runConfigSet, runConfigUnset } from './config-set.js';
-
-const ROWS: ValueRow[] = [
-  {
-    owner: 'keeper',
-    settings: [
-      { key: 'keeper.color', type: 'string', value: 'blue', source: 'default', share: 'read' },
-      { key: 'keeper.limit', type: 'integer', value: 5, source: 'set' },
-    ],
-    secrets: [{ key: 'keeper.token', set: true, share: 'read' }],
-  },
-  {
-    owner: 'shared',
-    settings: [
-      {
-        key: 'shared.userNickName',
-        type: 'string',
-        value: 'ann',
-        source: 'set',
-        declaredBy: ['keeper', 'reader'],
-      },
-    ],
-    secrets: [{ key: 'shared.apiKey', set: false, declaredBy: ['keeper'] }],
-  },
-];
-
-const input = (over: Partial<SecretInput> = {}): SecretInput => ({
-  isTTY: false,
-  readStdin: vi.fn(async () => 's3cret\n'),
-  prompt: vi.fn(async () => 'typed'),
-  ...over,
-});
-
-const setup = (rows: ValueRow[] = ROWS) => {
-  const { host, deps } = fakeHost();
-  vi.mocked(host.values).mockImplementation(async (owner) =>
-    owner ? rows.filter((r) => r.owner === owner) : rows
-  );
-  return { host, deps: (over: Partial<SecretInput> = {}) => ({ ...deps, input: input(over) }) };
-};
-
-describe('config list', () => {
-  test('one line per key: type, value, source, share; a secret shows *** or (not set)', async () => {
-    const { host, deps } = setup();
-    const run = await output(() => runConfigList({}, deps()));
-    expect(run.lines).toEqual([
-      'keeper.color         string   blue       default  share read',
-      'keeper.limit         integer  5          set',
-      'keeper.token         secret   ***        set      share read',
-      'shared.userNickName  string   ann        set      declared by keeper, reader',
-      'shared.apiKey        secret   (not set)           declared by keeper',
-    ]);
-    expect(host.values).toHaveBeenCalledWith(undefined);
-  });
-
-  test('an owner asks only for its row; nothing declared says so; a conflict is named', async () => {
-    const conflict = 'setting shared.nick: a declares string, b declares integer';
-    const rows: ValueRow[] = [
-      { owner: 'a', settings: [], secrets: [] },
-      {
-        owner: 'shared',
-        settings: [{ key: 'shared.nick', type: 'string', value: 'x', source: 'set', conflict }],
-        secrets: [],
-      },
-    ];
-    const { host, deps } = setup(rows);
-    expect((await output(() => runConfigList({ owner: 'a' }, deps()))).lines).toEqual([
-      'no settings',
-    ]);
-    expect(host.values).toHaveBeenCalledWith('a');
-    const all = await output(() => runConfigList({}, deps()));
-    expect(all.lines.at(-1)).toBe(`conflict: ${conflict}`);
-  });
-
-  test('--json gives the daemon rows (no secret value) or the one value, and no table', async () => {
-    const { deps } = setup();
-    const out: string[] = [];
-    const run = await output(() =>
-      runJson({ writeOut: (t) => void out.push(t) }, () => runConfigList({}, deps()))
-    );
-    expect(JSON.parse(out.join(''))).toEqual({ success: true, data: ROWS });
-    expect(`${run.stdout}${run.stderr}`).toBe('');
-    out.length = 0;
-    const get = () => runConfigGet({ key: 'keeper.color' }, deps());
-    expect(await output(() => runJson({ writeOut: (t) => void out.push(t) }, get))).toMatchObject({
-      stdout: '',
-      stderr: '',
-    });
-    expect(JSON.parse(out.join('')).data).toMatchObject({ value: 'blue', source: 'default' });
-  });
-
-  test('an unknown owner: the daemon 404 passes as it is', async () => {
-    const { host, deps } = setup();
-    vi.mocked(host.values).mockRejectedValue(new DaemonError('NOT_FOUND', 'x is not installed'));
-    expect(await output(() => runConfigList({ owner: 'x' }, deps()))).toMatchObject({
-      code: 'NOT_FOUND',
-      error: 'x is not installed',
-    });
-  });
-});
-
-describe('config get', () => {
-  test('prints one value: text as is, others as JSON; --json adds type and source', async () => {
-    const { host, deps } = setup();
-    expect((await output(() => runConfigGet({ key: 'keeper.color' }, deps()))).lines).toEqual([
-      'blue',
-    ]);
-    expect(host.values).toHaveBeenCalledWith('keeper');
-    expect((await output(() => runConfigGet({ key: 'keeper.limit' }, deps()))).lines).toEqual([
-      '5',
-    ]);
-    const nick = await runConfigGet({ key: 'shared.userNickName' }, deps());
-    expect(nick).toEqual({
-      key: 'shared.userNickName',
-      type: 'string',
-      value: 'ann',
-      source: 'set',
-    });
-  });
-
-  test('a secret is refused by name and never printed', async () => {
-    const { deps } = setup();
-    const run = await output(() => runConfigGet({ key: 'keeper.token' }, deps()));
-    expect(run).toMatchObject({ code: 'secret_refused', lines: [] });
-    expect(run.error).toMatch(/^keeper.token is a secret: config get never prints one/);
-  });
-
-  test('an undeclared key, or one with no owner, is invalid_argument', async () => {
-    const { deps } = setup();
-    expect(await output(() => runConfigGet({ key: 'keeper.nope' }, deps()))).toMatchObject({
-      code: 'invalid_argument',
-      error: 'keeper.nope: keeper declares no such key; agentage config list shows the keys',
-    });
-    for (const key of ['nodot', '.x', 'x.'])
-      expect((await output(() => runConfigGet({ key }, deps()))).code).toBe('invalid_argument');
-  });
-});
 
 describe('config set', () => {
   test('settings as qualified text; the line names the keys and each restart', async () => {
@@ -241,6 +101,31 @@ describe('config set', () => {
       error: 'reader failed: uses keeper.x: gone',
       lines: ['set: keeper.color', 'restarted: reader 0.1.0 failed'],
     });
+  });
+
+  test('a failed restart with --json keeps the written keys in the error details', async () => {
+    const { host, deps } = setup();
+    vi.mocked(host.patchValues).mockResolvedValue({
+      changed: ['keeper.color'],
+      restarted: [{ id: 'reader', version: '0.1.0', state: 'failed', error: 'gone' }],
+    });
+    const out: string[] = [];
+    const run = () => runConfigSet({ pairs: ['keeper.color=red'] }, deps());
+    await runJson({ writeOut: (t) => void out.push(t) }, run);
+    expect(JSON.parse(out.join('')).error).toMatchObject({
+      code: 'extension_failed',
+      details: { changed: ['keeper.color'] },
+    });
+  });
+
+  test('an extension from a folder has no version: one space, not two', async () => {
+    const { host, deps } = setup();
+    vi.mocked(host.patchValues).mockResolvedValue({
+      changed: ['keeper.color'],
+      restarted: [{ id: 'keeper', version: '', state: 'failed' }],
+    });
+    const run = await output(() => runConfigSet({ pairs: ['keeper.color=red'] }, deps()));
+    expect(run.lines).toEqual(['set: keeper.color', 'restarted: keeper failed']);
   });
 });
 

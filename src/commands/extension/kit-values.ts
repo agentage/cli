@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 // Type only: startup never loads the kit.
-import type { ResolvedShared } from '@agentage/extension/tool';
+import type { ResolvedShared, SharedBuckets } from '@agentage/extension/tool';
 import { installationRows } from '../../core/loader/installed.js';
 import { getConfigDir } from '../../lib/fs/config.js';
 import { isRecord } from '../../lib/fs/json-file.js';
@@ -25,7 +25,12 @@ const rowsOf = (kind: 'settings' | 'secrets'): Rows => {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return {};
     throw err;
   }
-  const all: unknown = JSON.parse(text);
+  let all: unknown;
+  try {
+    all = JSON.parse(text);
+  } catch {
+    throw new Error(`${kind}.json is not valid JSON`);
+  }
   if (!isRecord(all) || !Object.values(all).every(isRecord))
     throw new Error(`${kind}.json is not an object of rows by id`);
   return all as Rows;
@@ -46,7 +51,10 @@ const installedOwners = async (tool: KitTool, own: string) => {
 const resolve = async (tool: KitTool, dir: string): Promise<KitValues> => {
   const { agentage } = await tool.readManifest(dir);
   const { manifests, dirs } = await installedOwners(tool, agentage.id);
-  const buckets = { settings: rowsOf('settings'), secrets: rowsOf('secrets') as never };
+  const buckets = {
+    settings: rowsOf('settings'),
+    secrets: rowsOf('secrets') as SharedBuckets['secrets'],
+  };
   return { shared: tool.resolveShared(agentage, manifests, buckets, process.env), owners: dirs };
 };
 
