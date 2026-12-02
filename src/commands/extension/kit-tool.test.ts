@@ -16,6 +16,9 @@ const USED = [
   'up',
   'down',
   'token',
+  'readManifest',
+  'resolveShared',
+  'types',
 ] as const;
 // Every runtime entry of the kit's exports map (schemas/* and package.json are data).
 const ENTRIES = [
@@ -26,12 +29,15 @@ const ENTRIES = [
 ];
 
 describe('the kit fixtures', () => {
-  it.each(['probe', 'pong'])('%s ranges over the kit installed here', (name) => {
-    const pkg = JSON.parse(readFileSync(join(fixture(name), 'package.json'), 'utf8')) as {
-      engines: { agentage: string };
-    };
-    expect(satisfies(kitVersion(), pkg.engines.agentage)).toBe(true);
-  });
+  it.each(['probe', 'pong', 'keeper', 'reader'])(
+    '%s ranges over the kit installed here',
+    (name) => {
+      const pkg = JSON.parse(readFileSync(join(fixture(name), 'package.json'), 'utf8')) as {
+        engines: { agentage: string };
+      };
+      expect(satisfies(kitVersion(), pkg.engines.agentage)).toBe(true);
+    }
+  );
 });
 
 describe('the kit tool library', () => {

@@ -13,11 +13,21 @@ import {
 export const ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 const DEFAULT_ENGINE = '^1';
 
-export const CORE_COMMANDS = ['setup', 'status', 'update', 'extension', 'add', 'remove', 'help'];
+export const CORE_COMMANDS = [
+  'setup',
+  'status',
+  'update',
+  'extension',
+  'config',
+  'add',
+  'remove',
+  'help',
+];
 const DEVICE_NAMES = ['con', 'prn', 'aux', 'nul'].concat(
   ...Array.from({ length: 10 }, (_, n) => [`com${n}`, `lpt${n}`])
 );
-const RESERVED_IDS: ReadonlySet<string> = new Set([...CORE_COMMANDS, ...DEVICE_NAMES]);
+// `shared` owns the shared.<key> values (D125.2): no verb, but never an id.
+const RESERVED_IDS: ReadonlySet<string> = new Set([...CORE_COMMANDS, 'shared', ...DEVICE_NAMES]);
 const SUBCOMMAND = /^[a-z0-9][a-z0-9-]*$/;
 
 // `api`: the 1.0 extension API, register(ctx); `kit`: built on the extension kit (agentage.parts).

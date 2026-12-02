@@ -1,0 +1,41 @@
+{
+  "name": "@agentage/fixture-reader",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "agentage": ">=0.2.0 <0.26.0"
+  },
+  "agentage": {
+    "id": "reader",
+    "parts": {
+      "api": true,
+      "cli": {
+        "entry": "./cli.js"
+      }
+    },
+    "commands": [
+      {
+        "name": "read",
+        "summary": "print what it reads of keeper"
+      }
+    ],
+    "settings": {
+      "shared.userNickName": {
+        "type": "string",
+        "default": "friend"
+      }
+    },
+    "uses": {
+      "settings": [
+        "keeper.color"
+      ],
+      "secrets": [
+        "keeper.token"
+      ],
+      "databases": [
+        "keeper.notes"
+      ]
+    }
+  }
+}

@@ -23,10 +23,12 @@ const harness = (over: Partial<ProgramDeps> = {}) => {
     extensionUp: ok,
     extensionDown: ok,
     extensionToken: ok,
+    extensionTypes: ok,
     extensionUpdate: ok,
     extensionEnabled: ok,
     extensionConfigure: ok,
     daemon: { start: ok, status: ok, stop: ok, restart: ok, run: ok },
+    config: { list: ok, get: ok, set: ok, unset: ok },
     kitTool: vi.fn(async () => {
       throw new Error('no kit');
     }),

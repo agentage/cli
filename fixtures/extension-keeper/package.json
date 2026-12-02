@@ -1,0 +1,53 @@
+{
+  "name": "@agentage/fixture-keeper",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "agentage": ">=0.2.0 <0.26.0"
+  },
+  "agentage": {
+    "id": "keeper",
+    "parts": {
+      "api": true,
+      "cli": {
+        "entry": "./cli.js"
+      }
+    },
+    "commands": [
+      {
+        "name": "note",
+        "summary": "add a note",
+        "args": [
+          {
+            "name": "text",
+            "type": "string",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "color": {
+        "type": "string",
+        "default": "red",
+        "share": "read"
+      },
+      "shared.userNickName": {
+        "type": "string",
+        "default": "friend"
+      }
+    },
+    "secrets": [
+      {
+        "name": "token",
+        "share": "read"
+      }
+    ],
+    "databases": {
+      "notes": {
+        "share": "read"
+      }
+    }
+  }
+}

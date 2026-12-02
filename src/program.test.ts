@@ -25,6 +25,7 @@ const makeDeps = (over: Partial<ProgramDeps> = {}) => {
     extensionUp: vi.fn(async () => undefined),
     extensionDown: vi.fn(async () => undefined),
     extensionToken: vi.fn(async () => undefined),
+    extensionTypes: vi.fn(async () => undefined),
     extensionUpdate: vi.fn(async () => undefined),
     extensionEnabled: vi.fn(async () => undefined),
     extensionConfigure: vi.fn(async () => undefined),
@@ -34,6 +35,12 @@ const makeDeps = (over: Partial<ProgramDeps> = {}) => {
       stop: vi.fn(async () => undefined),
       restart: vi.fn(async () => undefined),
       run: vi.fn(async () => undefined),
+    },
+    config: {
+      list: vi.fn(async () => undefined),
+      get: vi.fn(async () => undefined),
+      set: vi.fn(async () => undefined),
+      unset: vi.fn(async () => undefined),
     },
     kitTool: vi.fn(async () => {
       throw new Error('no kit in these tests');
@@ -184,6 +191,7 @@ describe('createProgram', () => {
         'update',
         'auth',
         'daemon',
+        'config',
         'extension',
       ]);
     }
@@ -201,6 +209,33 @@ describe('createProgram', () => {
     expect(h.stdout()).toMatch(/status \[options\] +Show the daemon/);
     expect(h.stdout()).not.toMatch(/^\s+run\b/m);
     expect(await h.exec('daemon', 'nope')).toBe(2);
+  });
+
+  test('extension types passes --dir, --check and each --owner', async () => {
+    const h = makeDeps();
+    const args = ['extension', 'types', '--dir', 'x', '--check', '--owner', 'a', '--owner', 'b'];
+    expect(await h.exec(...args)).toBe(0);
+    expect(h.deps.extensionTypes).toHaveBeenCalledWith({
+      dir: 'x',
+      check: true,
+      owner: ['a', 'b'],
+    });
+  });
+
+  test('config list, get, set and unset reach their deps; alone it prints help; unknown is usage', async () => {
+    const h = makeDeps();
+    expect(await h.exec('config', 'list', 'shared', '--json')).toBe(0);
+    expect(h.deps.config.list).toHaveBeenCalledWith({ owner: 'shared', json: true });
+    expect(await h.exec('config', 'get', 'a.b')).toBe(0);
+    expect(h.deps.config.get).toHaveBeenCalledWith({ key: 'a.b' });
+    expect(await h.exec('config', 'set', 'a.b=1', 'shared.c')).toBe(0);
+    expect(h.deps.config.set).toHaveBeenCalledWith({ pairs: ['a.b=1', 'shared.c'] });
+    expect(await h.exec('config', 'unset', 'a.b', '--json')).toBe(0);
+    expect(h.deps.config.unset).toHaveBeenCalledWith({ keys: ['a.b'], json: true });
+    expect(await h.exec('config')).toBe(0);
+    expect(h.stdout()).toMatch(/A key is <owner>\.<key>/);
+    expect(await h.exec('config', 'nope')).toBe(2);
+    expect(await h.exec('config', 'set')).toBe(2);
   });
 
   test('extension alone prints its help; list and doctor pass --json; an unknown subcommand is usage', async () => {

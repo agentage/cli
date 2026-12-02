@@ -6,6 +6,7 @@ import { type ExtensionDoctorOptions } from './doctor.js';
 import { addLifecycle, type LifecycleActions } from './lifecycle-commands.js';
 import { printWarnings, rowLines } from './row-lines.js';
 import { type ExtensionsGather } from './rows.js';
+import { addTypes, type ExtensionTypesOptions } from './types.js';
 import { addKitTools, type KitActions } from './up-commands.js';
 
 // The rows, or the whole report as JSON, on stdout; warnings on stderr (extension doctor).
@@ -35,6 +36,7 @@ export interface ExtensionActions extends KitActions, BuildActions, LifecycleAct
   doctor: (opts: ExtensionDoctorOptions) => Promise<void>;
   create: (opts: ExtensionCreateOptions) => Promise<void>;
   release: (opts: ExtensionReleaseOptions) => Promise<void>;
+  types: (opts: ExtensionTypesOptions) => Promise<void>;
 }
 
 const addDoctor = (group: Command, doctor: ExtensionActions['doctor']): void => {
@@ -59,4 +61,5 @@ export const registerExtension = (program: Command, actions: ExtensionActions): 
   addBuild(group, actions);
   addRelease(group, actions.release);
   addKitTools(group, actions);
+  addTypes(group, actions.types);
 };

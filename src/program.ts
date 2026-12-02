@@ -2,6 +2,10 @@ import chalk from 'chalk';
 import { Command, CommanderError } from 'commander';
 import { registerSetup, type SetupOptions } from './commands/auth/setup.js';
 import { registerAuth, type AuthTokenOptions } from './commands/auth/token.js';
+import { registerConfig } from './commands/config/config.js';
+import { type ConfigGetOptions } from './commands/config/config-get.js';
+import { type ConfigListOptions } from './commands/config/config-list.js';
+import { type ConfigSetOptions, type ConfigUnsetOptions } from './commands/config/config-set.js';
 import { registerDaemon, type DaemonOptions } from './commands/daemon/daemon.js';
 import {
   type ExtensionBuildOptions,
@@ -20,6 +24,7 @@ import { registerExtension } from './commands/extension/list.js';
 import { KIT_EXIT } from './commands/extension/kit-commands.js';
 import { type LoadKitTool } from './commands/extension/kit-tool.js';
 import { type ExtensionReleaseOptions } from './commands/extension/release.js';
+import { type ExtensionTypesOptions } from './commands/extension/types.js';
 import {
   type ExtensionDownOptions,
   type ExtensionTokenOptions,
@@ -61,7 +66,14 @@ export interface ProgramDeps {
   extensionUp: Run<ExtensionUpFlags>;
   extensionDown: Run<ExtensionDownOptions>;
   extensionToken: Run<ExtensionTokenOptions>;
+  extensionTypes: Run<ExtensionTypesOptions>;
   daemon: Record<'start' | 'status' | 'stop' | 'restart' | 'run', Run<DaemonOptions>>;
+  config: {
+    list: Run<ConfigListOptions>;
+    get: Run<ConfigGetOptions>;
+    set: Run<ConfigSetOptions>;
+    unset: Run<ConfigUnsetOptions>;
+  };
   // The kit's tool library, which runs the commands of kit-built extensions.
   kitTool: LoadKitTool;
   updateHint: () => string | null;
@@ -97,6 +109,7 @@ const addExtensions = (program: Command, deps: ProgramDeps, argv: string[]): voi
     up: withAction(deps, deps.extensionUp),
     down: withAction(deps, deps.extensionDown),
     token: withAction(deps, deps.extensionToken),
+    types: withAction(deps, deps.extensionTypes),
   });
   try {
     registerDelegates(program, argv, (fn) => withAction(deps, fn), deps.kitTool);
@@ -132,6 +145,12 @@ export const createProgram = (
     stop: daemon(deps.daemon.stop),
     restart: daemon(deps.daemon.restart),
     run: daemon(deps.daemon.run),
+  });
+  registerConfig(program, {
+    list: withAction(deps, deps.config.list),
+    get: withAction(deps, deps.config.get),
+    set: withAction(deps, deps.config.set),
+    unset: withAction(deps, deps.config.unset),
   });
   addExtensions(program, deps, argv);
   return program;

@@ -489,6 +489,23 @@ package does not conform. Until 0.42 this name was the old name of `doctor`. `--
 writes the contracts the package commits (the kit's `writeContracts`, `@agentage/extension` >=
 0.5.1) and prints `wrote <file>` for each (on stderr with `--json`), then checks.
 
+## extension types
+
+```bash
+agentage extension types [--dir <path>] [--owner <dir>...]   # write src/agentage-env.d.ts
+agentage extension types --check                             # compare only; exit 1 when it differs
+```
+
+Runs the kit's `types` tool: it writes `src/agentage-env.d.ts` from the manifest, the own keys and
+those of each owner in `agentage.uses`, so `ctx.setting()`, `ctx.secret()` and `ctx.db()` are
+typed. No code of another extension runs. The owners come from each `--owner` folder; with none,
+from the extensions installed on this machine (`installation.json`), then from `node_modules`.
+It prints `wrote src/agentage-env.d.ts` or `src/agentage-env.d.ts is up to date`. `--check`
+writes nothing and exits 1 with `not_conforming` when the file differs. A used key the owner no
+longer has or shares exits 1 with `not_conforming` and the kit's code in brackets
+(`KEY_NOT_FOUND`, `NOT_SHARED`); a used owner found nowhere exits 1 with `not_installed`
+(`OWNER_NOT_FOUND`).
+
 ## extension build
 
 ```bash
@@ -713,6 +730,45 @@ found there (`extension create`, `extension install <folder>`) is left as it was
 this package's, and names the one that is; `--issuer` asks that issuer and skips this check. An
 issuer that is not an `http:` or `https:` URL is a usage error.
 
+## config
+
+```bash
+agentage config list [<owner>]                 # each key: type, value, source, share
+agentage config get <owner>.<key>              # one value; never a secret
+agentage config set <owner>.<key>=<value> ...  # one or more settings
+agentage config set <owner>.<secret>           # a declared secret, from stdin or a hidden prompt
+agentage config unset <owner>.<key> ...        # back to the declared default
+```
+
+A key is `<owner>.<key>`, split on the first dot. The owner is an extension id, or `shared`: the
+bucket of the `shared.<key>` values (`shared.userNickName`), one value for every installed
+extension that declares that key. The ids `shared` and `config` are reserved. `config` is a client
+of the daemon's value API (`GET /host/values`, `PATCH /host/values`) and starts the daemon when
+none runs, as the lifecycle commands do.
+
+- **list** prints one line per key: the key, its type, the value, `default` or `set`, and the
+  share mode or, for a `shared.` key, the extensions that declare it. A secret shows its name and
+  `***` or `(not set)`, never a value. A `shared.<key>` that two extensions declare with another
+  type or enum adds a `conflict:` line. `--json` gives the daemon's rows, which hold no secret
+  value. An owner that is not installed is 404 `NOT_FOUND`.
+- **get** prints one value: text as it is, any other type as JSON; `--json` adds the type and the
+  source. A secret exits 1 with `secret_refused`; an undeclared key with `invalid_argument`.
+- **set** sends each `<owner>.<key>=<value>` as text; the daemon turns it into the declared type
+  and checks every key before it writes any. A wrong type or an undeclared key is 400
+  `INVALID_SETTING`, a secret it does not know `INVALID_SECRET`, a `shared.<key>` that two
+  extensions declare with another type `SHARED_CONFLICT`; nothing changes. A secret is set only
+  as a bare key, one per command: its value comes from stdin when stdin is not a terminal, else a
+  hidden prompt (with `--json` on a terminal: `confirmation_required`, never asked). A secret as
+  `<key>=<value>` is refused with `secret_refused` before anything is sent, as it would stay in
+  the shell history; a bare key that is not a secret, or an empty value, is `invalid_argument`.
+- **unset** removes the stored values; the declared default applies again. A key that no
+  installed extension declares is `invalid_argument`.
+
+After `set` and `unset` the line `set: <keys>` (or `unset:`) names the keys, never a value, then
+one `restarted: <id> <version> <state>` line for the owner and each extension that reads a
+changed value. A restart that failed exits 1 with `extension_failed` and its reason; the values
+stay written. `extension configure <id> k=v` still sets the bare keys of one extension.
+
 ## Extension commands
 
 ```bash
@@ -730,7 +786,7 @@ core commands, then each extension's:
 
 ```
 error: unknown command 'nope'
-core: setup, status, update, extension
+core: setup, status, update, daemon, config, extension
 hello: hello
 world: world
 ```
@@ -753,6 +809,18 @@ hands what follows the command, `--json` and `--help` included, to the kit untou
 parses the args, runs the handler the package's command entry (`parts.cli.entry`, else
 `./dist/cli/index.js`) returns from `create`, and its exit code is the CLI's: 0 ok, 2 usage, 1
 failure.
+
+A kit command gets the values a server part of the same extension gets: `ctx.settings` and
+`ctx.secrets` (its own), `ctx.setting('<owner>.<key>')`, `ctx.secret('<owner>.<key>')` and
+`ctx.db('<name>')`. The CLI resolves them itself, with no daemon, from `settings.json`,
+`secrets.json` and the manifests of the installed extensions (`installation.json`), as the daemon
+does when it starts a child: own keys over their defaults, the `shared.<key>` values, and what the
+owners `share` and the extension lists in `uses`. A value that is missing or not shared, a used
+owner that is not installed, a stored value that does not fit its declaration, or a value file
+that is not JSON exits 1 (`extension_failed`) with the kit's named error, and the command does
+not run; `--help` needs no values. A database is the SQLite file
+`data/<owner>/sqlite/<name>.db`; the owner's migrations run on first use, a used one opens read
+only unless the owner shares it to write. The command runs unsealed in the CLI process.
 
 A command whose name is a core command, an extension id, or a command an earlier-installed
 extension already took keeps only its namespaced form, `agentage <id> <command>`; the install says
@@ -948,8 +1016,8 @@ The cli's own codes:
 `invalid_argument`, `market_failed`, `market_timeout`, `market_unreachable`,
 `needed_by_dependents`, `network_unavailable`, `no_discovery`, `no_market`, `not_conforming`,
 `not_installed`, `not_pushed`, `permission_denied`, `port_in_use`, `profile_invalid`,
-`release_refused`, `stop_failed`, `timeout`, `token_request_failed`, `uncommitted_changes`,
-`usage`.
+`release_refused`, `secret_refused`, `stop_failed`, `timeout`, `token_request_failed`,
+`uncommitted_changes`, `usage`.
 <!-- /codes -->
 
 | Code                  | When                                                                                                                                                                                                                   |
@@ -964,6 +1032,7 @@ The cli's own codes:
 | `permission_denied`   | a file or folder (the config folder, a log) may not be read or written                                                                                                                                                 |
 | `disk_full`           | a write failed: no space left on the disk, or over the quota                                                                                                                                                           |
 | `already_installed`   | `install` of an id that the daemon runs from another folder                                                                                                                                                            |
+| `secret_refused`      | `config get` of a secret, or a secret as `<key>=<value>` to `config set`: never printed, never typed                                                                                                                   |
 | `stop_failed`         | `daemon stop` or `extension down`: the process still runs after the signals                                                                                                                                            |
 | `build_failed`        | npm (the build script, `npm ci`) failed (`exited 3`, `exited by signal SIGINT`), did not finish in 10 min (SIGTERM, then SIGKILL after 5 s), or is not on the PATH; also `extension up` when its watch stops           |
 | `daemon_unavailable`  | the daemon did not start, went away, answered a body that is no envelope (a 5xx page, another program), or `extension up` stopped after three failed reload calls                                                      |
@@ -983,7 +1052,9 @@ The daemon's codes (the kit's envelope, and the cli's installer, which runs in t
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `NOT_FOUND`                                             | no such extension (404); from the installer: no such id or version on npm                                                                                                                                |
 | `VALIDATION_ERROR`                                      | a body the daemon refuses (400); the package's `agentage.id` is another id                                                                                                                               |
-| `INVALID_SETTING`                                       | `configure` of an undeclared key, or a value of the wrong type (400)                                                                                                                                     |
+| `INVALID_SETTING`                                       | `configure` or `config set` of an undeclared key, or a value of the wrong type (400)                                                                                                                     |
+| `INVALID_SECRET`                                        | `config set` or `unset` of a secret no installed extension declares (400)                                                                                                                                |
+| `SHARED_CONFLICT`                                       | `config set` of a `shared.<key>` two extensions declare with another type or enum (400)                                                                                                                  |
 | `START_FAILED`                                          | a change whose new child did not start; the old one runs on (400)                                                                                                                                        |
 | `CONFLICT`                                              | the id is installed (409, the details name its id, version and folder); `install` turns it into "already installed". Or an install of that id still runs after a timeout: the line names `daemon status` |
 | `INSTALLATION_UNREADABLE`                               | `installation.json` cannot be read (409, `details.reason` such as `EACCES`); no change is written until it is fixed                                                                                      |
@@ -1082,8 +1153,10 @@ Everything lives in the config directory, `~/.agentage` by default:
 | `~/.agentage/extensions/`       | installed extensions, one tree per id and version     |
 | `~/.agentage/state/`            | the last run of each extension                        |
 | `~/.agentage/commands.json`     | cli 0.51's command holders; read, never written       |
-| `~/.agentage/secrets.json`      | extension secrets, owner-only                         |
+| `~/.agentage/settings.json`     | extension settings by id, `shared` for `shared.<key>` |
+| `~/.agentage/secrets.json`      | extension secrets, the same rows; owner-only          |
 | `~/.agentage/data/<id>/`        | what each extension keeps                             |
+| `~/.agentage/data/<id>/sqlite/` | its SQLite databases, `<name>.db`                     |
 | `~/.agentage/logs/`             | `daemon.log` and each extension's log                 |
 
 `status` writes `machine.json` even before you sign in.

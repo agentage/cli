@@ -287,6 +287,26 @@ kit's own documentation covers writing one; `agentage extension install .` links
 copy, `agentage extension up` runs it on the daemon and reloads each saved change, and
 `up --docker` runs the whole package on Docker.
 
+Its CLI commands get the same values as its server parts: `ctx.settings`, `ctx.secrets`,
+`ctx.setting('<owner>.<key>')`, `ctx.secret('<owner>.<key>')` and `ctx.db('<name>')`. A
+`shared.<key>` in `agentage.settings` (or `agentage.secrets`) is one value for every extension
+that declares it, such as `shared.userNickName`. An owner marks a setting, a secret or a database
+with `share`; another extension lists it in `uses` to read it. `databases` names SQLite files
+under `data/<id>/sqlite/<name>.db`, with migrations in `migrations/sqlite/<name>/*.sql`. The CLI
+resolves the values from the files with no daemon; a missing or unshared one exits 1 by name
+before the command runs. Users set them with `agentage config` (see
+[the reference](reference.md#config)):
+
+```bash
+agentage config set shared.userNickName=ann
+agentage config set keeper.token < token.txt   # a secret: stdin or a hidden prompt
+agentage config list keeper
+```
+
+`agentage extension types` writes `src/agentage-env.d.ts` so those keys are typed; it finds the
+owners in `uses` among the installed extensions, then in `node_modules` (or `--owner <dir>`).
+Run `agentage extension types --check` in CI: it exits 1 when the file is out of date.
+
 ## Author commands
 
 | Command                                                     | What it does                                                                                       |

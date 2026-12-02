@@ -23,6 +23,7 @@ Each command has `--help`. The full reference is [docs/reference.md](docs/refere
 | `agentage status`              | Show the cli, account, endpoint, machine, profile and extension status   |
 | `agentage update`              | Update `@agentage/cli` to the latest published version                   |
 | `agentage daemon`              | Start, show, stop or restart the local daemon that runs extensions       |
+| `agentage config`              | List, get, set or unset the settings and secrets of extensions           |
 | `extension install <name>`     | Install an extension (`<id>`, `<id>@<version>` or a folder) and run it   |
 | `extension list`               | Show each installed extension: id, version, source, state                |
 | `extension update [id]`        | Move each market extension, or one, to its newest version                |
@@ -33,6 +34,7 @@ Each command has `--help`. The full reference is [docs/reference.md](docs/refere
 | `extension doctor`             | Load every extension once and refresh its state: ok or failed            |
 | `extension create <id>`        | Create `./extension-<id>` from the extension template                    |
 | `extension check [dir]`        | Check that an extension package conforms, as every build does first      |
+| `extension types`              | Write `src/agentage-env.d.ts`, the typed keys; `--check` only compares   |
 | `extension build`              | Build the extension package; `--container` builds one image of all parts |
 | `extension release`            | Release an extension in CI; `--changed` releases each changed extension  |
 | `extension up`                 | Run the working copy on the daemon and reload each change                |

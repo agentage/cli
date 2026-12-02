@@ -34,6 +34,7 @@ export const CODES = [
   'port_in_use',
   'profile_invalid',
   'release_refused',
+  'secret_refused',
   'stop_failed',
   'timeout',
   'token_request_failed',
@@ -47,7 +48,8 @@ export type Code = (typeof CODES)[number];
 export class CliError extends Error {
   constructor(
     readonly code: Code,
-    message: string
+    message: string,
+    readonly details: Record<string, unknown> = {}
   ) {
     super(message);
   }
@@ -137,7 +139,10 @@ export const messageOf = (err: unknown): string => {
 };
 
 export const writeError = (io: JsonIo, err: unknown, code: string = codeOf(err)): void => {
-  const details = err instanceof DaemonError && Object.keys(err.details).length && err.details;
+  const details =
+    (err instanceof DaemonError || err instanceof CliError) &&
+    Object.keys(err.details).length &&
+    err.details;
   const error = { code, message: messageOf(err), ...(details && { details }) };
   io.writeOut(`${JSON.stringify({ success: false, error })}\n`);
 };
