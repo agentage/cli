@@ -4,6 +4,7 @@ import { repoVersion } from '../../lib/market/repo-version.js';
 import { output, test } from '../../test/config-dir.js';
 import { fakeHost, marketRow } from '../../test/host.js';
 import { manifest, pkgJson, remotes } from '../../test/git-repos.js';
+import { runInstall } from './lifecycle.js';
 import { runUpdate } from './lifecycle-list.js';
 import { repoMoves } from './lifecycle-repo.js';
 
@@ -69,5 +70,24 @@ describe('update with the site market down', () => {
     expect(fake.host.change).toHaveBeenCalledWith('hello', { version: newest });
     expect(got).toMatchObject({ code: 'extension_failed' });
     expect(got.error).toContain('cannot reach https://agentage.io');
+  });
+});
+
+describe('a bare install of an installed id with a repo market configured', () => {
+  test('answers already installed with no network: the site and the market are not asked', async ({
+    dir,
+  }) => {
+    const { repo } = market('1.0.0');
+    dir.write('installation.json', { extensions: [{ id: 'probe', version: '0.6.2' }] });
+    const fake = fakeHost([marketRow('probe', '0.6.2')]);
+    const git = vi.fn(repo.git);
+    const siteKnows = vi.fn(async () => {
+      throw new CliError('market_unreachable', 'cannot reach https://agentage.io');
+    });
+    const deps = { ...fake.deps, repo: { repo: { ...repo, git }, siteKnows } };
+    const got = await output(() => runInstall({ name: 'probe' }, deps));
+    expect(got.lines).toEqual(['probe 0.6.2 running (already installed)']);
+    expect(siteKnows).not.toHaveBeenCalled();
+    expect(git).not.toHaveBeenCalled();
   });
 });

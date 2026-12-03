@@ -1,3 +1,4 @@
+import { installVersion } from '../../core/loader/installed.js';
 import { CliError } from '../../lib/json-output.js';
 import { SITE_MARKET } from '../../lib/market/repo-manifest.js';
 import {
@@ -37,6 +38,8 @@ export const installSpec = async (name: string, deps?: RepoInstallDeps): Promise
     return version ? { id: spec.id, version } : spec;
   }
   if (qualified || spec.version || !deps) return spec;
+  // An installed id answers from installation.json: no network, as with no repo market.
+  if (installVersion(spec.id) !== null) return spec;
   const version = await resolveBare(deps.repo, spec.id, () => deps.siteKnows(spec.id));
   return version ? { id: spec.id, version } : spec;
 };
