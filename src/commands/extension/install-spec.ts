@@ -1,5 +1,6 @@
 import { isVersionSpec } from '../../core/installer/version-spec.js';
 import { kitIdProblem } from '../../core/kit-id.js';
+import { parseRepoVersion } from '../../lib/market/repo-version.js';
 import { CliError } from '../../lib/json-output.js';
 
 const ID = /^[a-z][a-z0-9-]*$/;
@@ -36,6 +37,9 @@ export const specOf = (name: string): { id: string; version?: string } => {
       'invalid_argument',
       `${name}: after @ only a version, a range or a dist-tag`
     );
+  // The cli builds `<version>+<market>.<commit>` from the clone; a typed one could name any version.
+  if (version !== undefined && parseRepoVersion(version))
+    throw new CliError('invalid_argument', `${name}: install <market>/${id} instead`);
   const owned = kitIdProblem(id);
   if (owned) throw new CliError('invalid_argument', `${name}: ${owned}`);
   return { id, ...(version && { version }) };

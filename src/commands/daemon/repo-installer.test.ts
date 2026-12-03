@@ -94,6 +94,18 @@ describe('the installer, for a repo-market version', () => {
     await expect(at('src', commit, 'gone')).rejects.toMatchObject({ code: 'MARKET_GONE' });
   });
 
+  test('a version that is not the package version at the commit is refused, no tree', async () => {
+    const { commit, step, install } = await setup();
+    await expect(
+      install({ id: 'plain', version: repoVersion('9.0.0', 'acme', commit) })
+    ).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+      message: expect.stringContaining(`is ${repoVersion('2.0.0', 'acme', commit)}`),
+    });
+    expect(step).not.toHaveBeenCalled();
+    expect(existsSync(join(packagesDir(), 'trees'))).toBe(false);
+  });
+
   test('an installed commit stays in the clone after a newer sync and a gc: a lost tree rebuilds', async () => {
     const { r, commit, install } = await setup();
     const version = repoVersion('2.0.0', 'acme', commit);

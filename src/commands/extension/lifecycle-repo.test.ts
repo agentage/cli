@@ -65,6 +65,14 @@ describe('install from a repo market', () => {
     expect((await output(() => installSpec('acme/hello'))).error).toContain('no market acme');
   });
 
+  test('a typed <version>+<market>.<commit> is refused: only the cli builds it', async () => {
+    const { repo, v1 } = setup();
+    const typed = await output(() =>
+      installSpec(`hello@${v1}`, { repo, siteKnows: async () => false })
+    );
+    expect(typed.error).toBe(`hello@${v1}: install <market>/hello instead`);
+  });
+
   test('runInstall sends the repo version to the daemon; again is already installed', async ({
     dir,
   }) => {

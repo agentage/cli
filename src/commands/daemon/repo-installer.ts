@@ -18,7 +18,7 @@ import { offersAt, type RepoOffer } from '../../lib/market/repo-entries.js';
 import { type Git } from '../../lib/market/repo-git.js';
 import { escapingLink } from '../../lib/market/repo-links.js';
 import { marketNamed } from '../../lib/market/repo-markets-file.js';
-import { parseRepoVersion, type RepoVersion } from '../../lib/market/repo-version.js';
+import { parseRepoVersion, repoVersion, type RepoVersion } from '../../lib/market/repo-version.js';
 
 export interface RepoInstallDeps {
   git: Git;
@@ -72,6 +72,13 @@ const offerAt = async (
   if (!offer)
     throw fail('NOT_FOUND', 404, `${id}: the market ${at.market} has no ${id} at ${at.commit}`);
   if (offer.problem) throw fail('VALIDATION_ERROR', 400, `${at.market}/${id}: ${offer.problem}`);
+  const full = repoVersion(at.version, at.market, at.commit);
+  if (offer.version !== full)
+    throw fail(
+      'VALIDATION_ERROR',
+      400,
+      `${id}@${full}: the package at that commit is ${offer.version}`
+    );
   return offer;
 };
 
