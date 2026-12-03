@@ -1,0 +1,56 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { configFlags, lastLines } from '../../core/installer/npm.js';
+import { childEnv } from '../child-env.js';
+import { isRecord, readJson } from '../fs/json-file.js';
+import { runNpm, type NpmResult } from '../npm/npm-cli.js';
+import { redact } from './repo-git.js';
+
+// One npm run in a folder: unit tests play it.
+export type NpmStep = (args: string[], cwd: string, timeoutMs: number) => Promise<NpmResult>;
+
+const BUILD_MS = 10 * 60_000;
+
+const hasDeps = (pkg: Record<string, unknown>, keys: string[]): boolean =>
+  keys.some((key) => isRecord(pkg[key]) && Object.keys(pkg[key]).length > 0);
+
+// A build script: install with scripts, then build. Else no script runs, and no dev dependency.
+export const buildPlan = (pkg: Record<string, unknown>, hasLock: boolean): string[][] => {
+  const install = hasLock ? 'ci' : 'install';
+  const scripts = isRecord(pkg['scripts']) ? pkg['scripts'] : {};
+  if (typeof scripts['build'] === 'string') {
+    const deps = hasDeps(pkg, ['dependencies', 'devDependencies', 'optionalDependencies']);
+    return [...(deps ? [[install]] : []), ['run', 'build']];
+  }
+  if (!hasDeps(pkg, ['dependencies', 'optionalDependencies'])) return [];
+  return [[install, '--ignore-scripts', '--omit=dev']];
+};
+
+// The repo's scripts run as this user, but never with a token: the cli's, git's or GitHub's.
+export const buildEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv =>
+  Object.fromEntries(
+    Object.entries(childEnv(env)).filter(
+      ([key]) => !/^(GH_TOKEN|GITHUB_TOKEN|GIT_CONFIG_.*|GIT_ASKPASS)$/.test(key)
+    )
+  );
+
+export const npmStep =
+  (env: NodeJS.ProcessEnv = process.env): NpmStep =>
+  (args, cwd, timeoutMs) =>
+    runNpm([...args, '--no-update-notifier', ...configFlags(env)], {
+      cwd,
+      timeoutMs,
+      baseEnv: buildEnv(env),
+    });
+
+// The plan of the folder, run in order within one bound; a failed step throws its last lines.
+export const runBuild = async (dir: string, step: NpmStep, now = Date.now): Promise<void> => {
+  const pkg = readJson(join(dir, 'package.json'), isRecord) ?? {};
+  const deadline = now() + BUILD_MS;
+  for (const args of buildPlan(pkg, existsSync(join(dir, 'package-lock.json')))) {
+    const res = await step(args, dir, Math.max(1, deadline - now()));
+    if (res.code === 0) continue;
+    const why = lastLines(`${res.stdout}\n${res.stderr}`);
+    throw new Error(`npm ${args.join(' ')} failed (exit ${res.code})\n${redact(why)}`);
+  }
+};

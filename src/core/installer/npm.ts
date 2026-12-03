@@ -36,7 +36,7 @@ const npmConfig = (env: NodeJS.ProcessEnv, key: string): string | null => {
 };
 
 // Carried as flags: runNpm drops every npm_config_* variable from the child env.
-const configFlags = (env: NodeJS.ProcessEnv): string[] => {
+export const configFlags = (env: NodeJS.ProcessEnv): string[] => {
   const userconfig = npmConfig(env, 'userconfig');
   const cache = npmConfig(env, 'cache');
   return [

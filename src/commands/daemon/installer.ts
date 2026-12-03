@@ -17,9 +17,13 @@ import { CliError, messageOf } from '../../lib/json-output.js';
 import { type Market } from '../../lib/net/market.js';
 import { npmFallbackLine, noSiteMarket } from '../../lib/net/market-error.js';
 import { siteFqdn } from '../../lib/net/origins.js';
+import { parseRepoVersion, type RepoVersion } from '../../lib/market/repo-version.js';
+import { installRepo, type RepoInstallDeps } from './repo-installer.js';
 
 export interface InstallerDeps {
   npm: () => Promise<Npm>;
+  // Repo markets: their clones and the npm runs of their builds.
+  repo?: RepoInstallDeps;
   manifest: () => Promise<NpmManifest>;
   // A new one per install: the daemon runs for days, a market outage must not stick.
   market: () => Market;
@@ -116,6 +120,13 @@ const fetched = async (id: string, found: Found, deps: InstallerDeps): Promise<s
   });
 };
 
+const fromRepo = async (id: string, version: string, ref: RepoVersion, deps: InstallerDeps) => {
+  if (!deps.repo) throw installError('VALIDATION_ERROR', 400, `${id}: no repo market installer`);
+  const dir = await installRepo(id, ref, version, { ...deps.repo, fail: installError });
+  checkId(dir, id);
+  return { id, version, dir };
+};
+
 // A version on disk needs no network; else the market, then npm into one folder per version.
 export const cliInstaller =
   (deps: InstallerDeps): Installer =>
@@ -128,6 +139,8 @@ export const cliInstaller =
       );
     const have = version ? installedDir(id, version) : null;
     if (version && have) return { id, version, dir: have };
+    const repo = version ? parseRepoVersion(version) : null;
+    if (repo && version) return fromRepo(id, version, repo, deps);
     const registry = registryLookup(deps.manifest, editableProfile().registries);
     const found = await exact(await inputOf(id, version, deps.market()), registry);
     const dir = packageDir(id, found.version) ?? (await fetched(id, found, deps));

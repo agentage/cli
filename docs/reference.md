@@ -384,6 +384,59 @@ Error codes: see [The --json envelope](#the---json-envelope).
 (`agentage <command>`) and `agentage --help` read `installation.json` directly, so they work while
 the daemon is down.
 
+### Repo markets
+
+```bash
+agentage extension market add acme/tools   # clone the GitHub repo, read its manifest
+agentage extension market list [--json]    # name, repo, extension count (no network)
+agentage extension market remove acme      # forget it; its installed extensions keep running
+agentage extension install acme/hello      # from that market
+agentage extension install hello           # the site market first, then the repo markets
+```
+
+A repo market is a GitHub repo (public or private) with `agentage-market.json` at its root:
+
+```json
+{
+  "version": 1,
+  "name": "acme",
+  "extensions": [{ "id": "hello", "path": "extensions/hello", "description": "optional" }]
+}
+```
+
+- `name` is the market's name (`^[a-z][a-z0-9-]*$`; `agentage` is the site market's). `path` is
+  the folder of the extension's `package.json` in the same repo: `.` or a relative path, never
+  `..`, an absolute path or a symlink out of the folder. Its `agentage.id` must be the entry's
+  `id`, else the entry lists as invalid and does not install.
+- The version is the newest release tag `v<x.y.z>` (no prerelease); a repo with no such tag gives
+  its default branch HEAD. The extension's version is its `package.json` `version` at that ref.
+- `market add` clones into `markets/<owner>/<repo>.git` in the config folder (shallow, bare, no
+  URL and no credential in it) and writes `markets.json` (`name`, `repo`, `added`). It prints one
+  line: installs from this market run its build scripts on this machine. No manifest is
+  `no_manifest`; a bad one `invalid_manifest`, naming the field; a name another repo has is
+  refused naming that repo; the same repo again changes nothing. A failed add writes nothing.
+- git runs with your own credentials (git config, credential helper) and `GIT_TERMINAL_PROMPT=0`.
+  `GH_TOKEN` or `GITHUB_TOKEN` reaches git only through its env config (an `http.extraheader`
+  for `https://github.com/`): never in argv, a file or the output; the cli stores no token. No
+  access, or no such repo, is `market_auth`. The clone URL is always
+  `https://github.com/<owner>/<repo>.git`, so git's `url.<base>.insteadOf` can redirect it.
+- `install <market>/<id>` takes that market's newest ref (a version after `@` is refused). A bare
+  `<id>` takes the site market when it lists the id; else the one repo market that lists it; in
+  two repo markets it is refused naming both `<market>/<id>`; in none it resolves as before.
+- The cli sends the daemon `<version>+<market>.<commit>` (semver build metadata), so the row in
+  `installation.json` names its market and commit. The daemon's installer reads that commit from
+  the clone (no network), copies the folder into a staged tree, and builds it: with a `build`
+  script, `npm ci` (`npm install` with no lockfile; skipped with no dependency) then
+  `npm run build`, with no token in their environment; with none, only the runtime dependencies,
+  `--ignore-scripts`. The tree is `extensions/packages/trees/<id>@<version>+<market>.<commit>`. A
+  failed build is `BUILD_FAILED` with npm's last lines; the staged tree goes and no row is added.
+- `list` shows the market of a repo row as its source; `--json` adds `market` and `commit`.
+  `list --available` with repo markets prints `ID VERSION MARKET` (the site market's rows as
+  `agentage`) and each invalid entry with its reason; a market that cannot be read is named in the
+  `skipped` line. With no repo market it prints as before.
+- `update` moves a repo row to its market's newest ref (a new commit is a new version). For a
+  row whose market was removed it says `the market <name> is gone` and changes nothing.
+
 ### The move from the old lists
 
 The first `daemon run` on a machine that ran cli 0.51 reads the old lists once, before the daemon
@@ -1013,8 +1066,9 @@ The cli's own codes:
 `already_installed`, `already_running`, `auth_required`, `auth_unavailable`, `build_failed`,
 `cancelled`, `confirmation_required`, `daemon_disabled`, `daemon_unavailable`,
 `daemon_unresponsive`, `disk_full`, `error` (any other), `extension_failed`, `integrity_drift`,
-`invalid_argument`, `market_failed`, `market_timeout`, `market_unreachable`,
-`needed_by_dependents`, `network_unavailable`, `no_discovery`, `no_market`, `not_conforming`,
+`invalid_argument`, `invalid_manifest`, `market_auth`, `market_failed`, `market_timeout`,
+`market_unreachable`, `needed_by_dependents`, `network_unavailable`, `no_discovery`,
+`no_manifest`, `no_market`, `not_conforming`,
 `not_installed`, `not_pushed`, `permission_denied`, `port_in_use`, `profile_invalid`,
 `release_refused`, `secret_refused`, `stop_failed`, `timeout`, `token_request_failed`,
 `uncommitted_changes`, `usage`.
@@ -1065,6 +1119,9 @@ The daemon's codes (the kit's envelope, and the cli's installer, which runs in t
 | `INSTALL_FAILED`                                        | npm could not install it; the message holds npm's last lines (502)                                                                                                                                       |
 | `PRIVATE_ENTRY`                                         | the market entry has no npm package (400)                                                                                                                                                                |
 | `MARKET_UNREACHABLE`, `MARKET_FAILED`, `MARKET_TIMEOUT` | the market codes above, from the installer (502): with no version, or a refused answer                                                                                                                   |
+| `MARKET_AUTH`                                           | not used by the installer: it reads only the repo market's clone, which the cli fetched                                                                                                                  |
+| `MARKET_GONE`                                           | a repo-market version whose market is no longer in `markets.json` and is not on disk (404)                                                                                                               |
+| `BUILD_FAILED`                                          | a repo-market extension did not build: the message holds npm's last lines; no tree and no row are left (400)                                                                                             |
 
 The installer runs in the daemon, so it uses the site the daemon had when it started: to install
 from another site, `AGENTAGE_SITE_FQDN=<site> agentage daemon restart`, then install.
@@ -1072,20 +1129,23 @@ from another site, `AGENTAGE_SITE_FQDN=<site> agentage daemon restart`, then ins
 A usage error (an unknown flag, a missing argument) exits 2 with no object; with `--json` it
 exits 1 with the error object, code `usage`, and the usage line on stderr.
 
-| Command                                               | `data`                                                                                                                              |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `setup`                                               | `{ extensions: [...] }`, the rows as `extension doctor` has them                                                                    |
-| `extension install`, `disable`, `enable`, `configure` | the daemon's row `{ id, version, source, state, enabled, error? }`                                                                  |
-| `extension list`                                      | the daemon's rows; a folder row has `source: "folder"` and `path`                                                                   |
-| `extension list --available`                          | `[{ id, version }]` from the market; `meta.skipped` is `[{ id, reason }]`; `meta.down` when silent                                  |
-| `extension update`                                    | `[{ id, from, to, updated }]`                                                                                                       |
-| `extension remove`                                    | `{ id, purged }`                                                                                                                    |
-| `update`                                              | `{ installed, status, latest, updated }`                                                                                            |
-| `extension create`                                    | `{ id, dir, from, kept, installed, url }`                                                                                           |
-| `extension build`                                     | `{ dir, built, contracts, conforms }`; the kit's result for images                                                                  |
-| `extension release`                                   | `{ id, version, tag, built, published }`; `--changed`: `{ released, unchanged }`, with `--dry-run` `{ dryRun, changed, unchanged }` |
-| `extension up`, `down`                                | `up`: `{ id, version, url, port, stoppedBy }` (`--docker`: `{ lines }`); `down`: `{ local, lines }`                                 |
-| `extension token`                                     | `{ token }`; nothing else is printed                                                                                                |
+| Command                                               | `data`                                                                                                                                                                                |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setup`                                               | `{ extensions: [...] }`, the rows as `extension doctor` has them                                                                                                                      |
+| `extension install`, `disable`, `enable`, `configure` | the daemon's row `{ id, version, source, state, enabled, error? }`                                                                                                                    |
+| `extension list`                                      | the daemon's rows; a folder row has `source: "folder"` and `path`                                                                                                                     |
+| `extension list --available`                          | `[{ id, version }]` from the market; `meta.skipped` is `[{ id, reason }]`; `meta.down` when silent; with repo markets each row adds `market` (and `commit`, `description`, `invalid`) |
+| `extension market add`                                | `{ name, repo, added, extensions, already }`                                                                                                                                          |
+| `extension market list`                               | `[{ name, repo, added, extensions }]`                                                                                                                                                 |
+| `extension market remove`                             | `{ name, repo }`                                                                                                                                                                      |
+| `extension update`                                    | `[{ id, from, to, updated }]`                                                                                                                                                         |
+| `extension remove`                                    | `{ id, purged }`                                                                                                                                                                      |
+| `update`                                              | `{ installed, status, latest, updated }`                                                                                                                                              |
+| `extension create`                                    | `{ id, dir, from, kept, installed, url }`                                                                                                                                             |
+| `extension build`                                     | `{ dir, built, contracts, conforms }`; the kit's result for images                                                                                                                    |
+| `extension release`                                   | `{ id, version, tag, built, published }`; `--changed`: `{ released, unchanged }`, with `--dry-run` `{ dryRun, changed, unchanged }`                                                   |
+| `extension up`, `down`                                | `up`: `{ id, version, url, port, stoppedBy }` (`--docker`: `{ lines }`); `down`: `{ local, lines }`                                                                                   |
+| `extension token`                                     | `{ token }`; nothing else is printed                                                                                                                                                  |
 
 `setup` with `--json` does not open a browser: when it must sign in it needs `--no-browser`, else
 it fails with `confirmation_required`. `extension remove --purge` with `--json` needs `--yes`, else
