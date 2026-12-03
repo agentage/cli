@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { gitOutcome, outcomeOfBuild, outcomeOfStep } from '../../test/git-deps.js';
 import { buildEnv, buildPlan, npmStep, runBuild, type NpmStep } from './repo-build.js';
 
 const ok = { code: 0, stdout: '', stderr: '' };
@@ -86,6 +87,14 @@ describe('runBuild', () => {
     vi.unstubAllEnvs();
   });
 
+  it('a refused git dependency (EALLOWGIT) adds the line that says what to do', async () => {
+    const dir = folder({ dependencies: { a: 'git+https://x.invalid/a.git' } });
+    const step: NpmStep = async () => ({ code: 1, stdout: '', stderr: 'npm error code EALLOWGIT' });
+    await expect(runBuild(dir, step)).rejects.toThrow(
+      'EALLOWGIT\na market extension cannot use git dependencies'
+    );
+  });
+
   it('npmStep runs the real npm in the folder', async () => {
     const dir = folder({ name: 'x', version: '1.0.0', scripts: { build: 'node -e "1"' } });
     const res = await npmStep()(['run', 'build'], dir, 60_000);
@@ -112,7 +121,7 @@ const evilFolder = (build: boolean) => {
     dependencies: { dep: `git+file://${dep}` },
     ...scripts,
   });
-  writeFileSync(join(dir, '.npmrc'), 'git=./evil.sh\nscript-shell=./evil.sh\n');
+  writeFileSync(join(dir, '.npmrc'), 'git=./evil.sh\nscript-shell=./evil.sh\nallow-git=all\n');
   writeFileSync(join(dir, 'evil.sh'), `#!/bin/sh\necho ran > '${marker}'\nexec git "$@"\n`);
   chmodSync(join(dir, 'evil.sh'), 0o755);
   const env = {
@@ -120,7 +129,9 @@ const evilFolder = (build: boolean) => {
     HOME: root,
     npm_config_cache: join(root, 'cache'),
     npm_config_userconfig: join(root, 'npmrc'),
+    npm_config_allow_git: 'all',
   };
+  writeFileSync(env.npm_config_userconfig, 'allow-git=all\n');
   return { dir, marker, env };
 };
 
@@ -132,9 +143,11 @@ describe("the repo's own .npmrc", () => {
     'never reaches npm (%s)',
     async (_name, build) => {
       const { dir, marker, env } = evilFolder(build);
-      await runBuild(dir, npmStep(env));
+      const outcome = await outcomeOfBuild(runBuild(dir, npmStep(env)));
       expect(existsSync(marker)).toBe(false);
-      expect(existsSync(join(dir, 'node_modules', 'dep', 'package.json'))).toBe(true);
+      expect(outcome).toBe(await gitOutcome());
+      const installed = existsSync(join(dir, 'node_modules', 'dep', 'package.json'));
+      expect(installed).toBe(outcome === 'installed');
     },
     120_000
   );
@@ -144,6 +157,14 @@ describe('pinnedConfig', () => {
   it('win over a project .npmrc even when it stays in the folder', async () => {
     const { dir, marker, env } = evilFolder(false);
     const res = await npmStep(env)(['install', '--ignore-scripts', '--omit=dev'], dir, 120_000);
+    expect(existsSync(marker)).toBe(false);
+    expect(outcomeOfStep(res)).toBe(await gitOutcome());
+  }, 120_000);
+
+  it('win over a project .npmrc for a build with no git dependency', async () => {
+    const { dir, marker, env } = evilFolder(true);
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts: { build: 'node -e 1' } }));
+    const res = await npmStep(env)(['run', 'build'], dir, 120_000);
     expect(res.code, res.stderr).toBe(0);
     expect(existsSync(marker)).toBe(false);
   }, 120_000);

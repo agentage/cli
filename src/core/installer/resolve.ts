@@ -129,9 +129,13 @@ export const resolveName = async (input: string, registry: Registry): Promise<Re
   return HTTPS.test(input) ? fromUrl(input, registry.find) : fromName(input, registry);
 };
 
+// npm 10 and 11 print an array of packs; npm 12 an object keyed by package name.
+const firstPack = (value: unknown): unknown =>
+  Array.isArray(value) ? value[0] : isRecord(value) ? Object.values(value)[0] : undefined;
+
 const parseFound = (stdout: string): Found | null => {
   try {
-    const [first] = JSON.parse(stdout) as unknown[];
+    const first = firstPack(JSON.parse(stdout));
     const { name, version }: Record<string, unknown> = isRecord(first) ? first : {};
     return typeof name === 'string' && typeof version === 'string' ? { name, version } : null;
   } catch {

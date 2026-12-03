@@ -129,9 +129,9 @@ export const packFolders = async (folders: string[], destination: string, root: 
   const args = ['pack', ...folders, '--pack-destination', destination, '--json'];
   const packed = await runNpm(args, { env, timeoutMs: 120_000 });
   if (packed.code !== 0) throw new Error(`npm pack failed:\n${packed.stderr}`);
-  return (JSON.parse(packed.stdout) as { filename: string }[]).map((p) =>
-    join(destination, p.filename)
-  );
+  // npm 12 prints an object keyed by package name; npm 10 and 11 an array.
+  const packs = Object.values(JSON.parse(packed.stdout) as Record<string, { filename: string }>);
+  return packs.map((p) => join(destination, p.filename));
 };
 
 // Every fixtures/extension-* packed under `root`; returns the folder holding the tarballs.

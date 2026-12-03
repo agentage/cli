@@ -16,6 +16,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { refusesGit } from '../registry/npm-cli.js';
 import { expect, test, type Machine } from './cli.js';
 import { rowsOf, treesOf } from './markets.js';
 
@@ -85,6 +86,13 @@ test.describe('a repo market folder on install @offline', () => {
     await published(cli, folder);
     const run = await cli.run('extension install prebuilt');
     expect(existsSync(marker)).toBe(false);
+    if (await refusesGit()) {
+      expect(run.code).toBe(1);
+      expect(run.stderr).toContain('npm error code EALLOWGIT');
+      expect(run.stderr).toContain('a market extension cannot use git dependencies');
+      expect(rowsOf(cli)).toEqual([]);
+      return;
+    }
     expect(run.code, run.stderr).toBe(0);
     expect((await cli.run('greet')).lines).toContain('prebuilt, no build');
   });

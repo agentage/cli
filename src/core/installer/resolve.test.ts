@@ -208,6 +208,19 @@ describe('the registry lookup', () => {
     ]);
   });
 
+  test("npm 12's pack answer, an object keyed by name, is read like npm 10's array", async () => {
+    const pack = { [HELLO]: { name: HELLO, version: '1.2.0' } };
+    const npm12 = async (): Promise<NpmManifest> => async () => ({
+      code: 0,
+      stdout: JSON.stringify(pack),
+      stderr: '',
+    });
+    await expect(registryLookup(npm12, {}).find(`${HELLO}@^1`)).resolves.toEqual({
+      name: HELLO,
+      version: '1.2.0',
+    });
+  });
+
   test('an answer npm printed but did not explain is reported with its output', async () => {
     const odd = async (): Promise<NpmManifest> => async () => ({
       code: 0,

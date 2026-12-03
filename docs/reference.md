@@ -463,6 +463,9 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
 - The repo's `.npmrc` is ignored: the copy drops it before npm runs. `git`, `script-shell`,
   `node-gyp` and `globalconfig` are pinned at npm's own defaults, as flags and as `npm_config_*`
   env, so no `.npmrc` (the repo's, or that of a git dependency npm prepares) can name a program.
+- `allow-git=none` is pinned the same way: on an npm that knows the key (npm 12, late npm 11) a git
+  dependency fails the build with `EALLOWGIT` and a line that says to publish or bundle it; an
+  older npm ignores the key.
 - A failed build is `BUILD_FAILED` with npm's last lines; the staged tree goes and no row is
   added.
 - An installed commit is kept in the clone (`refs/agentage/installed/<id>/<commit>`) while a row
