@@ -1,9 +1,9 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { configFlags, lastLines } from '../../core/installer/npm.js';
 import { childEnv } from '../child-env.js';
 import { isRecord, readJson } from '../fs/json-file.js';
-import { runNpm, type NpmResult } from '../npm/npm-cli.js';
+import { resolveNpmCli, runNpm, type NpmResult } from '../npm/npm-cli.js';
 import { redact } from './repo-git.js';
 
 // One npm run in a folder: unit tests play it.
@@ -34,17 +34,31 @@ export const buildEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEn
     )
   );
 
+// npm's own defaults, as flags: a config file can set none of these to a program of the repo.
+export const pinnedFlags = (npmCli: string, env: NodeJS.ProcessEnv): string[] => {
+  const win = process.platform === 'win32';
+  const prefix =
+    env['PREFIX'] ?? (win ? dirname(process.execPath) : dirname(dirname(process.execPath)));
+  const gyp = join(dirname(npmCli), '..', 'node_modules', 'node-gyp', 'bin', 'node-gyp.js');
+  return [
+    '--git=git',
+    `--script-shell=${win ? (env['ComSpec'] ?? 'cmd.exe') : 'sh'}`,
+    `--node-gyp=${gyp}`,
+    `--globalconfig=${join(prefix, 'etc', 'npmrc')}`,
+  ];
+};
+
 export const npmStep =
   (env: NodeJS.ProcessEnv = process.env): NpmStep =>
-  (args, cwd, timeoutMs) =>
-    runNpm([...args, '--no-update-notifier', ...configFlags(env)], {
-      cwd,
-      timeoutMs,
-      baseEnv: buildEnv(env),
-    });
+  (args, cwd, timeoutMs) => {
+    const npmCli = resolveNpmCli({ env });
+    const flags = ['--no-update-notifier', ...configFlags(env), ...pinnedFlags(npmCli, env)];
+    return runNpm([...args, ...flags], { cwd, timeoutMs, npmCli, baseEnv: buildEnv(env) });
+  };
 
-// The plan of the folder, run in order within one bound; a failed step throws its last lines.
+// The plan of the folder, run in order within one bound, with no project npm config of the repo.
 export const runBuild = async (dir: string, step: NpmStep, now = Date.now): Promise<void> => {
+  rmSync(join(dir, '.npmrc'), { force: true });
   const pkg = readJson(join(dir, 'package.json'), isRecord) ?? {};
   const deadline = now() + BUILD_MS;
   for (const args of buildPlan(pkg, existsSync(join(dir, 'package-lock.json')))) {

@@ -406,8 +406,10 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
 
 - `name` is the market's name (`^[a-z][a-z0-9-]*$`; `agentage` is the site market's). `path` is
   the folder of the extension's `package.json` in the same repo: `.` or a relative path, never
-  `..`, an absolute path or a symlink out of the folder. Its `agentage.id` must be the entry's
-  `id`, else the entry lists as invalid and does not install.
+  `..` or an absolute path. Its `agentage.id` must be the entry's `id`, else the entry lists as
+  invalid and does not install. Each symlink in the folder must resolve (through any other link)
+  to a place inside it: one that leaves it, dangles or loops fails the install naming the link.
+  The check runs on the copy before the build and again on the built tree.
 - The version is the newest release tag `v<x.y.z>` (no prerelease); a repo with no such tag gives
   its default branch HEAD. The extension's version is its `package.json` `version` at that ref.
 - `market add` clones into `markets/<owner>/<repo>.git` in the config folder (shallow, bare, no
@@ -433,7 +435,8 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   the clone (no network), copies the folder into a staged tree, and builds it: with a `build`
   script, `npm ci` (`npm install` with no lockfile; skipped with no dependency) then
   `npm run build`, with no token in their environment; with none, only the runtime dependencies,
-  `--ignore-scripts`. The tree is `extensions/packages/trees/<id>@<version>+<market>.<commit>`. A
+  `--ignore-scripts`. The repo's `.npmrc` is ignored: the copy drops it before npm runs, and npm
+  gets `git`, `script-shell`, `node-gyp` and `globalconfig` as flags at npm's own defaults. The tree is `extensions/packages/trees/<id>@<version>+<market>.<commit>`. A
   failed build is `BUILD_FAILED` with npm's last lines; the staged tree goes and no row is added.
   An installed commit is kept in the clone (`refs/agentage/installed/<id>`), so a tree lost on
   disk is built again from it at the next daemon start, with no network. A commit that is not in

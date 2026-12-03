@@ -1,4 +1,5 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -72,4 +73,60 @@ describe('runBuild', () => {
     const res = await npmStep()(['run', 'build'], dir, 60_000);
     expect(res.code).toBe(0);
   });
+});
+
+// A folder whose .npmrc names its own git, with a git+file dependency: npm would run it.
+const evilFolder = (build: boolean) => {
+  const root = mkdtempSync(join(tmpdir(), 'agentage-npmrc-'));
+  const dep = join(root, 'dep');
+  mkdirSync(dep);
+  writeFileSync(join(dep, 'package.json'), JSON.stringify({ name: 'dep', version: '1.0.0' }));
+  const git = (...args: string[]) =>
+    execFileSync('git', ['-C', dep, '-c', 'user.name=t', '-c', 'user.email=t@x.invalid', ...args]);
+  git('init', '-q');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'c');
+  const marker = join(root, 'ran');
+  const scripts = build ? { scripts: { build: 'node -e 1' } } : {};
+  const dir = folder({
+    name: 'x',
+    version: '1.0.0',
+    dependencies: { dep: `git+file://${dep}` },
+    ...scripts,
+  });
+  writeFileSync(join(dir, '.npmrc'), 'git=./evil.sh\nscript-shell=./evil.sh\n');
+  writeFileSync(join(dir, 'evil.sh'), `#!/bin/sh\necho ran > '${marker}'\nexec git "$@"\n`);
+  chmodSync(join(dir, 'evil.sh'), 0o755);
+  const env = {
+    ...process.env,
+    HOME: root,
+    npm_config_cache: join(root, 'cache'),
+    npm_config_userconfig: join(root, 'npmrc'),
+  };
+  return { dir, marker, env };
+};
+
+describe("the repo's own .npmrc", () => {
+  it.each([
+    ['no build script: install --ignore-scripts', false],
+    ['a build script: the install, then the build', true],
+  ])(
+    'never reaches npm (%s)',
+    async (_name, build) => {
+      const { dir, marker, env } = evilFolder(build);
+      await runBuild(dir, npmStep(env));
+      expect(existsSync(marker)).toBe(false);
+      expect(existsSync(join(dir, 'node_modules', 'dep', 'package.json'))).toBe(true);
+    },
+    120_000
+  );
+});
+
+describe('pinnedFlags', () => {
+  it('win over a project .npmrc even when it stays in the folder', async () => {
+    const { dir, marker, env } = evilFolder(false);
+    const res = await npmStep(env)(['install', '--ignore-scripts', '--omit=dev'], dir, 120_000);
+    expect(res.code, res.stderr).toBe(0);
+    expect(existsSync(marker)).toBe(false);
+  }, 120_000);
 });
