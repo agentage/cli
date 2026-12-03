@@ -1,9 +1,9 @@
-import { existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, vi } from 'vitest';
 import { packagesDir } from '../../core/installer/package-dir.js';
 import { npmStep, type NpmStep } from '../../lib/market/repo-build.js';
-import { syncRepo } from '../../lib/market/repo-cache.js';
+import { cacheDir, syncRepo } from '../../lib/market/repo-cache.js';
 import { writeMarkets } from '../../lib/market/repo-markets-file.js';
 import { repoVersion } from '../../lib/market/repo-version.js';
 import { fixture, test } from '../../test/config-dir.js';
@@ -81,6 +81,28 @@ describe('the installer, for a repo-market version', () => {
     await expect(at('nope')).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(at('src', 'f'.repeat(40))).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(at('src', commit, 'gone')).rejects.toMatchObject({ code: 'MARKET_GONE' });
+  });
+
+  test('an installed commit stays in the clone after a newer sync and a gc: a lost tree rebuilds', async () => {
+    const { r, commit, install } = await setup();
+    const version = repoVersion('2.0.0', 'acme', commit);
+    const got = await install({ id: 'plain', version });
+    r.commit('acme/tools', { 'plain/new.txt': 'x' }, ['v2.0.0']);
+    await syncRepo(r.git, 'acme/tools');
+    const dir = ['--git-dir', cacheDir('acme/tools')];
+    await r.git([...dir, 'reflog', 'expire', '--expire=now', '--all']);
+    expect((await r.git([...dir, 'gc', '-q', '--prune=now'])).code).toBe(0);
+    rmSync(join(packagesDir(), 'trees'), { recursive: true, force: true });
+    expect(await install({ id: 'plain', version })).toEqual(got);
+  });
+
+  test('a commit gone from the clone names the update that moves it', async () => {
+    const { install } = await setup();
+    const lost = install({ id: 'plain', version: repoVersion('2.0.0', 'acme', 'f'.repeat(40)) });
+    await expect(lost).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: expect.stringContaining('agentage extension update plain installs its newest ref'),
+    });
   });
 
   test('without repo deps the version is refused, never sent to npm', async () => {

@@ -12,7 +12,7 @@ import {
 } from '../../core/installer/tree.js';
 import { messageOf } from '../../lib/json-output.js';
 import { runBuild, type NpmStep } from '../../lib/market/repo-build.js';
-import { commitOf, exportFolder } from '../../lib/market/repo-cache.js';
+import { commitOf, exportFolder, keepCommit } from '../../lib/market/repo-cache.js';
 import { offersAt, type RepoOffer } from '../../lib/market/repo-entries.js';
 import { type Git } from '../../lib/market/repo-git.js';
 import { marketNamed } from '../../lib/market/repo-markets-file.js';
@@ -96,7 +96,11 @@ const cloneOf = async (
   if (!market)
     throw deps.fail('MARKET_GONE', 404, `${id}: the market ${ref.market} is not on this machine`);
   if (!(await commitOf(deps.git, market.repo, ref.commit)))
-    throw deps.fail('NOT_FOUND', 404, `${id}: commit ${ref.commit} is not in the market's clone`);
+    throw deps.fail(
+      'NOT_FOUND',
+      404,
+      `${id}: commit ${ref.commit} is no longer in the clone of ${ref.market}; agentage extension update ${id} installs its newest ref`
+    );
   return { ...ref, repo: market.repo };
 };
 
@@ -110,7 +114,7 @@ export const installRepo = async (
   const at = await cloneOf(id, ref, deps);
   const offer = await offerAt(id, at, deps.git, deps.fail);
   mkdirSync(packagesDir(), { recursive: true, mode: 0o700 });
-  return withInstallLock(packagesDir(), async () => {
+  const dir = await withInstallLock(packagesDir(), async () => {
     const have = packageDir(id, full);
     if (have) return have;
     const built = await buildTree(offer, at, deps).catch((err: unknown) => {
@@ -119,4 +123,6 @@ export const installRepo = async (
     commitTree(packagesDir(), built.staging, `${id}@${full}`);
     return join(treePath(packagesDir(), `${id}@${full}`), 'node_modules', built.name);
   });
+  await keepCommit(deps.git, at.repo, id, at.commit);
+  return dir;
 };

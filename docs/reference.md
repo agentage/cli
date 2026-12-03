@@ -435,6 +435,10 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   `npm run build`, with no token in their environment; with none, only the runtime dependencies,
   `--ignore-scripts`. The tree is `extensions/packages/trees/<id>@<version>+<market>.<commit>`. A
   failed build is `BUILD_FAILED` with npm's last lines; the staged tree goes and no row is added.
+  An installed commit is kept in the clone (`refs/agentage/installed/<id>`), so a tree lost on
+  disk is built again from it at the next daemon start, with no network. A commit that is not in
+  the clone (the market was removed and added again) leaves the row `failed`, naming
+  `agentage extension update <id>`, which installs the market's newest ref.
 - `list` shows the market of a repo row as its source; `--json` adds `market` and `commit`.
   `list --available` with repo markets prints `ID VERSION MARKET` (the site market's rows as
   `agentage`) and each invalid entry with its reason; a market that cannot be read is named in the
@@ -1109,7 +1113,7 @@ The daemon's codes (the kit's envelope, and the cli's installer, which runs in t
 
 | Code                                                    | When                                                                                                                                                                                                     |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NOT_FOUND`                                             | no such extension (404); from the installer: no such id or version on npm                                                                                                                                |
+| `NOT_FOUND`                                             | no such extension (404); from the installer: no such id or version on npm, or a repo-market commit no longer in its clone                                                                                |
 | `VALIDATION_ERROR`                                      | a body the daemon refuses (400); the package's `agentage.id` is another id                                                                                                                               |
 | `INVALID_SETTING`                                       | `configure` or `config set` of an undeclared key, or a value of the wrong type (400)                                                                                                                     |
 | `INVALID_SECRET`                                        | `config set` or `unset` of a secret no installed extension declares (400)                                                                                                                                |

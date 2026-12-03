@@ -60,6 +60,12 @@ export const syncRepo = (
     }
   });
 
+// An installed commit stays reachable, so no gc of the clone drops what a lost tree needs.
+export const keepCommit = async (git: Git, repo: string, id: string, commit: string) => {
+  const res = await git([...gitDir(repo), 'update-ref', `refs/agentage/installed/${id}`, commit]);
+  return res.code === 0;
+};
+
 // A file at a commit in the cache, or null when the commit or the file is not there.
 export const showFile = async (git: Git, repo: string, rev: string, path: string) => {
   const res = await git([...gitDir(repo), 'show', `${rev}:${path}`]);
