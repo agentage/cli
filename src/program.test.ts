@@ -26,6 +26,11 @@ const makeDeps = (over: Partial<ProgramDeps> = {}) => {
     extensionDown: vi.fn(async () => undefined),
     extensionToken: vi.fn(async () => undefined),
     extensionTypes: vi.fn(async () => undefined),
+    market: {
+      add: vi.fn(async () => undefined),
+      list: vi.fn(async () => undefined),
+      remove: vi.fn(async () => undefined),
+    },
     extensionUpdate: vi.fn(async () => undefined),
     extensionEnabled: vi.fn(async () => undefined),
     extensionConfigure: vi.fn(async () => undefined),
@@ -284,6 +289,16 @@ describe('createProgram', () => {
     expect(await h.exec('extension', 'token', '--scope', 'x:y', '--issuer', 'ftp://x')).toBe(2);
     expect(h.stderr()).toContain('not an http: or https: URL.');
     expect(await makeDeps({ extensionUp: boom }).exec('extension', 'up')).toBe(1);
+  });
+
+  test('extension market add, list and remove pass their arguments', async () => {
+    const h = makeDeps();
+    expect(await h.exec('extension', 'market', 'add', 'acme/tools', '--json')).toBe(0);
+    expect(h.deps.market.add).toHaveBeenCalledWith({ repo: 'acme/tools', json: true });
+    expect(await h.exec('extension', 'market', 'list')).toBe(0);
+    expect(h.deps.market.list).toHaveBeenCalledWith({});
+    expect(await h.exec('extension', 'market', 'remove', 'acme')).toBe(0);
+    expect(h.deps.market.remove).toHaveBeenCalledWith({ name: 'acme' });
   });
 
   test('the lifecycle commands pass their arguments and flags; extension --help lists C1 in order', async () => {

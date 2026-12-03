@@ -4,7 +4,13 @@ import { CliError, messageOf, WithMeta } from '../../lib/json-output.js';
 import { type Market, type MarketListing } from '../../lib/net/market.js';
 import { fromNpmLine, noSiteMarket } from '../../lib/net/market-error.js';
 import { siteFqdn } from '../../lib/net/origins.js';
+import { type RepoDeps } from '../../lib/market/repo-resolve.js';
+import { printAll, repoRows } from './available.js';
 import { pruneUnused, type LifecycleDeps } from './lifecycle.js';
+import { repoMoves, repoOf, shortVersion, withMarket, type Move } from './lifecycle-repo.js';
+import { table } from './table.js';
+
+export { table } from './table.js';
 
 export interface ListOptions {
   available?: boolean;
@@ -22,30 +28,30 @@ export interface ListDeps extends LifecycleDeps {
   market: () => Market;
   // A site with no market: the newest version on npm, by the 0.51 names.
   npmNewest: (id: string) => Promise<string>;
+  // This machine's repo markets, fetched for --available and update.
+  repo?: RepoDeps;
 }
 
 // The daemon's rows as they are; a folder entry says `folder` and keeps its path.
 const shown = (row: HostRow): HostRow =>
   row.source === 'market' ? row : { ...row, source: 'folder', path: row.source };
 
-export const table = (rows: string[][]): string[] => {
-  const widths = rows[0]?.map((_, i) => Math.max(...rows.map((r) => (r[i] ?? '').length))) ?? [];
-  return rows.map((r) =>
-    r
-      .map((cell, i) => cell.padEnd(widths[i] ?? 0))
-      .join('  ')
-      .trimEnd()
-  );
-};
-
 const printRows = (rows: HostRow[]): void => {
-  const cells = rows.map((r) => [r.id, r.version, r.source, r.state, r.error ?? '']);
+  const cells = rows.map((r) => [
+    r.id,
+    r.version,
+    String(r['market'] ?? r.source),
+    r.state,
+    r.error ?? '',
+  ]);
   const lines = table([['ID', 'VERSION', 'SOURCE', 'STATE', ''], ...cells]);
   for (const line of rows.length > 0 ? lines : ['no extensions']) console.log(line);
 };
 
 // A silent market is one stderr line and an empty list (exit 0), never a failed command.
 const available = async (deps: ListDeps): Promise<WithMeta> => {
+  if (deps.repo && deps.repo.markets().length > 0)
+    return printAll(await deps.available(), await repoRows(deps.repo));
   const { offered, skipped, down } = await deps.available();
   if (down) {
     console.error(down.message);
@@ -69,17 +75,11 @@ const goneHints = (rows: HostRow[]): void => {
 
 export const runList = async (opts: ListOptions, deps: ListDeps) => {
   if (opts.available) return available(deps);
-  const rows = (await (await deps.host()).list()).map(shown);
+  const rows = (await (await deps.host()).list()).map(shown).map(withMarket);
   printRows(rows);
   goneHints(rows);
   return rows;
 };
-
-interface Move {
-  id: string;
-  from: string;
-  to: string;
-}
 
 // The market's newest. A market that answers without the id keeps the installed version (one
 // line); only a site with no market asks npm, by the name the row was installed under.
@@ -110,6 +110,18 @@ const movesOf = async (rows: HostRow[], deps: ListDeps) => {
   return { moves, failed };
 };
 
+// Repo-market rows go to their markets, the others to the site market (or npm).
+const allMoves = async (rows: HostRow[], deps: ListDeps) => {
+  const repo = deps.repo ? rows.filter((r) => repoOf(r) !== null) : [];
+  const site = await movesOf(
+    rows.filter((r) => !repo.includes(r)),
+    deps
+  );
+  if (repo.length === 0 || !deps.repo) return site;
+  const more = await repoMoves(repo, deps.repo);
+  return { moves: [...site.moves, ...more.moves], failed: [...site.failed, ...more.failed] };
+};
+
 const marketRows = async (opts: ExtensionUpdateOptions, rows: HostRow[]): Promise<HostRow[]> => {
   const chosen = rows.filter((r) => r.source === 'market' && (!opts.id || r.id === opts.id));
   if (opts.id && chosen.length === 0)
@@ -121,10 +133,11 @@ const marketRows = async (opts: ExtensionUpdateOptions, rows: HostRow[]): Promis
 // On a site with no market, an id npm cannot resolve fails the run at the end (exit 1).
 export const runUpdate = async (opts: ExtensionUpdateOptions, deps: ListDeps) => {
   const host = await deps.host();
-  const { moves, failed } = await movesOf(await marketRows(opts, await host.list()), deps);
+  const { moves, failed } = await allMoves(await marketRows(opts, await host.list()), deps);
   for (const { id, from, to } of moves) {
     if (!opts.check) await host.change(id, { version: to }).then(() => pruneUnused(id));
-    console.log(`${id} ${from} to ${to}${opts.check ? ' (available)' : ''}`);
+    const line = `${id} ${shortVersion(from)} to ${shortVersion(to)}`;
+    console.log(`${line}${opts.check ? ' (available)' : ''}`);
   }
   if (moves.length === 0 && failed.length === 0)
     console.log('every extension is at its newest version');

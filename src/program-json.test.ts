@@ -24,6 +24,7 @@ const harness = (over: Partial<ProgramDeps> = {}) => {
     extensionDown: ok,
     extensionToken: ok,
     extensionTypes: ok,
+    market: { add: ok, list: ok, remove: ok },
     extensionUpdate: ok,
     extensionEnabled: ok,
     extensionConfigure: ok,

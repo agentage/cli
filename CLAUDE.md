@@ -28,6 +28,10 @@ Each row names the doc first, then the code that proves it. Read the doc before 
 - The lifecycle (C1: install, list, update, disable, enable, configure, remove) and the move from
   0.51: `docs/reference.md` "Extension lifecycle"; `src/commands/extension/lifecycle*.ts`,
   `configure.ts`, `src/commands/daemon/installer.ts`, `move.ts`, `src/lib/daemon/host-client.ts`.
+- Repo markets (`extension market add | list | remove`, `install <market>/<id>`, the build on
+  install): `docs/reference.md` "Repo markets"; `src/lib/market/`,
+  `src/commands/extension/market.ts`, `install-repo.ts`, `lifecycle-repo.ts`, `available.ts`,
+  `src/commands/daemon/repo-installer.ts`.
 - The other `extension` subcommands (doctor, check, build, release, up, down, token):
   `docs/reference.md`; `src/commands/extension/` (`check` is in `build.ts`, `down` and `token`
   in `up.ts`), `src/lib/net/market.ts`.

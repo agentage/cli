@@ -38,6 +38,9 @@ export const versionsInUse = (id: string): string[] =>
     isRecord(row) && row['id'] === id && typeof row['version'] === 'string' ? [row['version']] : []
   );
 
+// The version installation.json names for id (a repo market's carries its market), or null.
+export const installVersion = (id: string): string | null => versionsInUse(id)[0] ?? null;
+
 // Each row's id and package folder, disabled ones too (null: its version is on no disk here).
 export const installationRows = (): { id: string; dir: string | null }[] =>
   rows().flatMap((row) =>

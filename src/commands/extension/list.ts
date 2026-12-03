@@ -4,6 +4,7 @@ import { addRelease, type ExtensionReleaseOptions } from './release.js';
 import { addCreate, type ExtensionCreateOptions } from './create.js';
 import { type ExtensionDoctorOptions } from './doctor.js';
 import { addLifecycle, type LifecycleActions } from './lifecycle-commands.js';
+import { addMarket, type MarketActions } from './market-commands.js';
 import { printWarnings, rowLines } from './row-lines.js';
 import { type ExtensionsGather } from './rows.js';
 import { addTypes, type ExtensionTypesOptions } from './types.js';
@@ -37,6 +38,7 @@ export interface ExtensionActions extends KitActions, BuildActions, LifecycleAct
   create: (opts: ExtensionCreateOptions) => Promise<void>;
   release: (opts: ExtensionReleaseOptions) => Promise<void>;
   types: (opts: ExtensionTypesOptions) => Promise<void>;
+  market: MarketActions;
 }
 
 const addDoctor = (group: Command, doctor: ExtensionActions['doctor']): void => {
@@ -48,7 +50,7 @@ const addDoctor = (group: Command, doctor: ExtensionActions['doctor']): void => 
     .action(doctor);
 };
 
-// Help order: C1 (install to remove), then doctor, create, check, build, release, up, down, token.
+// Help order: C1 (install to remove), market, then doctor, create, check, build, release, up, down, token.
 export const registerExtension = (program: Command, actions: ExtensionActions): void => {
   const group = program
     .command('extension')
@@ -56,6 +58,7 @@ export const registerExtension = (program: Command, actions: ExtensionActions): 
     .allowExcessArguments()
     .action(helpOrUnknown);
   addLifecycle(group, actions);
+  addMarket(group, actions.market);
   addDoctor(group, actions.doctor);
   addCreate(group, actions.create);
   addBuild(group, actions);
