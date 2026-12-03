@@ -1,7 +1,13 @@
 import { rmSync } from 'node:fs';
 import { CliError } from '../../lib/json-output.js';
-import { cacheDir, CURRENT, syncRepo, withCloneLock } from '../../lib/market/repo-cache.js';
-import { manifestAt, offersAt } from '../../lib/market/repo-entries.js';
+import {
+  cacheDir,
+  CURRENT,
+  manifestAt,
+  syncRepo,
+  withCloneLock,
+} from '../../lib/market/repo-cache.js';
+import { offersAt } from '../../lib/market/repo-entries.js';
 import { type Git } from '../../lib/market/repo-git.js';
 import {
   marketsToWrite,

@@ -1,8 +1,7 @@
 import { isRecord } from '../fs/json-file.js';
-import { CliError } from '../json-output.js';
-import { objectType, showFile } from './repo-cache.js';
+import { manifestAt, objectType, showFile } from './repo-cache.js';
 import { type Git } from './repo-git.js';
-import { MANIFEST_FILE, parseManifest, type MarketEntry } from './repo-manifest.js';
+import { type MarketEntry } from './repo-manifest.js';
 import { oneLine } from './repo-text.js';
 import { PLAIN_VERSION, repoVersion } from './repo-version.js';
 
@@ -55,14 +54,6 @@ const offerOf = async (git: Git, at: MarketAt, entry: MarketEntry): Promise<Repo
   if (problem || !pkg) return { ...base, problem: problem ?? 'no package.json' };
   const version = repoVersion(String(pkg['version']), at.name, at.commit);
   return { ...base, name: String(pkg['name']), version };
-};
-
-// The manifest at a commit; none is no_manifest, a bad one invalid_manifest.
-export const manifestAt = async (git: Git, at: Omit<MarketAt, 'name'>) => {
-  const text = await showFile(git, at.repo, at.commit, MANIFEST_FILE);
-  if (text === null)
-    throw new CliError('no_manifest', `${at.repo}: no ${MANIFEST_FILE} at the repo root`);
-  return parseManifest(text);
 };
 
 // Every entry of the market at a commit, the invalid ones with their problem.

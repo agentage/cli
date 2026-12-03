@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, vi } from 'vitest';
 import { output, test } from '../../test/config-dir.js';
 import { manifest, pkgJson, remotes } from '../../test/git-repos.js';
-import { cacheDir, commitOf, CURRENT, exportFolder, syncRepo } from './repo-cache.js';
-import { manifestAt, offersAt } from './repo-entries.js';
+import { cacheDir, commitOf, CURRENT, exportFolder, manifestAt, syncRepo } from './repo-cache.js';
+import { offersAt } from './repo-entries.js';
 import { readMarkets, writeMarkets, type RepoMarket } from './repo-markets-file.js';
 import { qualifiedOf, resolveBare, resolveQualified } from './repo-resolve.js';
 
@@ -87,12 +87,12 @@ describe('repo markets on real git (no network)', () => {
     expect(deps.markets()).toHaveLength(2);
   });
 
-  test('a repo with no manifest is no_manifest', async () => {
+  test('a repo with no manifest is no_manifest, and its first sync leaves no clone', async () => {
     const { r } = twoMarkets();
-    const commit = r.commit('acme/empty', { 'README.md': 'x' });
-    await syncRepo(r.git, 'acme/empty');
-    const got = await output(() => manifestAt(r.git, { repo: 'acme/empty', commit }));
+    r.commit('acme/empty', { 'README.md': 'x' });
+    const got = await output(() => syncRepo(r.git, 'acme/empty'));
     expect(got.code).toBe('no_manifest');
+    expect(existsSync(cacheDir('acme/empty'))).toBe(false);
   });
 
   test('exportFolder writes the folder of the commit, nothing else', async ({ dir }) => {

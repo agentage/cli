@@ -4,6 +4,7 @@ import { withLongLock } from '../../core/installer/tree.js';
 import { getConfigDir } from '../fs/config.js';
 import { CliError } from '../json-output.js';
 import { cloneUrl, gitOk, type Git } from './repo-git.js';
+import { MANIFEST_FILE, parseManifest } from './repo-manifest.js';
 import { newestRef } from './repo-version.js';
 
 // The ref the last sync moved: what `market list` reads with no network.
@@ -29,7 +30,6 @@ const fetchNewest = async (git: Git, repo: string): Promise<Synced> => {
   const commit = (
     await gitOk(git, repo, [...gitDir(repo), 'rev-parse', 'FETCH_HEAD^{commit}'])
   ).trim();
-  await gitOk(git, repo, [...gitDir(repo), 'update-ref', CURRENT, commit]);
   return { ref: newest.ref, commit };
 };
 
@@ -39,7 +39,7 @@ export const withCloneLock = <T>(repo: string, fn: () => Promise<T>): Promise<T>
   return withLongLock(cacheDir(repo), `another sync of ${repo}`, fn);
 };
 
-// The newest ref fetched into the cache, under the clone's lock; `check` runs on it there.
+// The newest ref, under the clone's lock; CURRENT moves only once its manifest and `check` pass.
 // A first sync that fails, or whose check fails, leaves no folder behind.
 export const syncRepo = (
   git: Git,
@@ -52,7 +52,9 @@ export const syncRepo = (
     try {
       if (fresh) await gitOk(git, repo, ['init', '-q', '--bare', '--', dir]);
       const synced = await fetchNewest(git, repo);
+      await manifestAt(git, { repo, commit: synced.commit });
       await check(synced.commit);
+      await gitOk(git, repo, [...gitDir(repo), 'update-ref', CURRENT, synced.commit]);
       return synced;
     } catch (err) {
       if (fresh) rmSync(dir, { recursive: true, force: true });
@@ -64,6 +66,14 @@ export const syncRepo = (
 export const keepCommit = async (git: Git, repo: string, id: string, commit: string) => {
   const res = await git([...gitDir(repo), 'update-ref', `refs/agentage/installed/${id}`, commit]);
   return res.code === 0;
+};
+
+// The manifest at a commit; none is no_manifest, a bad one invalid_manifest.
+export const manifestAt = async (git: Git, at: { repo: string; commit: string }) => {
+  const text = await showFile(git, at.repo, at.commit, MANIFEST_FILE);
+  if (text === null)
+    throw new CliError('no_manifest', `${at.repo}: no ${MANIFEST_FILE} at the repo root`);
+  return parseManifest(text);
 };
 
 // A file at a commit in the cache, or null when the commit or the file is not there.
