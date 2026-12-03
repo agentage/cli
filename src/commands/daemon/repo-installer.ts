@@ -1,7 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { packageDir, packagesDir } from '../../core/installer/package-dir.js';
-import { installedVersions } from '../../core/loader/installed.js';
 import {
   clearStaging,
   commitTree,
@@ -13,12 +12,13 @@ import {
 } from '../../core/installer/tree.js';
 import { messageOf } from '../../lib/json-output.js';
 import { runBuild, type NpmStep } from '../../lib/market/repo-build.js';
-import { commitOf, exportFolder, keepCommit, withCloneLock } from '../../lib/market/repo-cache.js';
+import { commitOf, exportFolder } from '../../lib/market/repo-cache.js';
 import { offersAt, type RepoOffer } from '../../lib/market/repo-entries.js';
 import { type Git } from '../../lib/market/repo-git.js';
 import { escapingLink } from '../../lib/market/repo-links.js';
 import { marketNamed } from '../../lib/market/repo-markets-file.js';
-import { parseRepoVersion, repoVersion, type RepoVersion } from '../../lib/market/repo-version.js';
+import { repoVersion, type RepoVersion } from '../../lib/market/repo-version.js';
+import { pinCommit } from './repo-pins.js';
 
 export interface RepoInstallDeps {
   git: Git;
@@ -26,6 +26,7 @@ export interface RepoInstallDeps {
 }
 
 type InstallError = (code: string, status: 400 | 404 | 502, message: string) => Error;
+type InstallDeps = RepoInstallDeps & { fail: InstallError };
 
 const noEscape = (dir: string): void => {
   const link = escapingLink(dir);
@@ -84,11 +85,7 @@ const offerAt = async (
 };
 
 // The market by name and the commit in its clone: the cli fetched it, so no network here.
-const cloneOf = async (
-  id: string,
-  ref: RepoVersion,
-  deps: RepoInstallDeps & { fail: InstallError }
-) => {
+const cloneOf = async (id: string, ref: RepoVersion, deps: InstallDeps) => {
   const market = marketNamed(ref.market);
   if (!market)
     throw deps.fail('MARKET_GONE', 404, `${id}: the market ${ref.market} is not on this machine`);
@@ -101,35 +98,49 @@ const cloneOf = async (
   return { ...ref, repo: market.repo };
 };
 
-// `<id>/<commit>` of each row from this market: the commits installed versions still need.
-const usedPins = (market: string): Set<string> =>
-  new Set(
-    installedVersions().flatMap(({ id, version }) => {
-      const at = parseRepoVersion(version);
-      return at?.market === market ? [`${id}/${at.commit}`] : [];
-    })
-  );
+// A commit with no pin can go at the next gc, and a lost tree could not be built again.
+const pinned = async (id: string, at: RepoVersion & { repo: string }, deps: InstallDeps) => {
+  if (!(await pinCommit(deps.git, at, id)))
+    throw deps.fail(
+      'INSTALL_FAILED',
+      502,
+      `${id}: cannot keep commit ${at.commit} in the clone of ${at.market}; nothing installed`
+    );
+};
+
+// Pinned before the commit of the tree, so a failed pin leaves no tree a retry would reuse.
+const builtTree = async (
+  id: string,
+  full: string,
+  at: RepoVersion & { repo: string; offer: RepoOffer },
+  deps: InstallDeps
+): Promise<string> => {
+  const built = await buildTree(at.offer, at, deps).catch((err: unknown) => {
+    throw deps.fail('BUILD_FAILED', 400, `${id}: ${messageOf(err)}`);
+  });
+  await pinned(id, at, deps).catch((err: unknown) => {
+    discardTree(built.staging);
+    throw err;
+  });
+  commitTree(packagesDir(), built.staging, `${id}@${full}`);
+  return join(treePath(packagesDir(), `${id}@${full}`), 'node_modules', built.name);
+};
 
 // `<version>+<market>.<commit>`: built from the market's clone, never from npm.
+// Pin and prune run under the install lock: an install in flight has its tree on disk.
 export const installRepo = async (
   id: string,
   ref: RepoVersion,
   full: string,
-  deps: RepoInstallDeps & { fail: InstallError }
+  deps: InstallDeps
 ): Promise<string> => {
   const at = await cloneOf(id, ref, deps);
   const offer = await offerAt(id, at, deps.git, deps.fail);
   mkdirSync(packagesDir(), { recursive: true, mode: 0o700 });
-  const dir = await withInstallLock(packagesDir(), async () => {
+  return withInstallLock(packagesDir(), async () => {
     const have = packageDir(id, full);
-    if (have) return have;
-    const built = await buildTree(offer, at, deps).catch((err: unknown) => {
-      throw deps.fail('BUILD_FAILED', 400, `${id}: ${messageOf(err)}`);
-    });
-    commitTree(packagesDir(), built.staging, `${id}@${full}`);
-    return join(treePath(packagesDir(), `${id}@${full}`), 'node_modules', built.name);
+    if (!have) return builtTree(id, full, { ...at, offer }, deps);
+    await pinned(id, at, deps);
+    return have;
   });
-  const pin = { id, commit: at.commit };
-  await withCloneLock(at.repo, () => keepCommit(deps.git, at.repo, usedPins(at.market), pin));
-  return dir;
 };

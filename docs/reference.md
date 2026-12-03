@@ -462,8 +462,9 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
 - A failed build is `BUILD_FAILED` with npm's last lines; the staged tree goes and no row is
   added.
 - An installed commit is kept in the clone (`refs/agentage/installed/<id>/<commit>`) while a row
-  of `installation.json` names it; each install drops the pins no row names any more, never the
-  one it installs. So a tree lost on disk is built again from it at the next daemon start: with no
+  of `installation.json` or a tree on disk names it; each install drops the pins that neither
+  names any more, never the one it installs. The pin is written before the tree is committed: a
+  pin that cannot be written fails the install (`INSTALL_FAILED`) and leaves no tree. So a tree lost on disk is built again from it at the next daemon start: with no
   network only when the extension has no dependency to install (else npm needs its registry, or
   its cache). A commit that is not in the clone (the market was removed and added again) leaves
   the row `failed`, naming `agentage extension update <id>`, which installs the market's newest
