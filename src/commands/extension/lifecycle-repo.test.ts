@@ -70,7 +70,7 @@ describe('install from a repo market', () => {
     const typed = await output(() =>
       installSpec(`hello@${v1}`, { repo, siteKnows: async () => false })
     );
-    expect(typed.error).toBe(`hello@${v1}: install <market>/hello instead`);
+    expect(typed.error).toBe(`hello@${v1}: install acme/hello instead`);
   });
 
   test('runInstall sends the repo version to the daemon; again is already installed', async ({

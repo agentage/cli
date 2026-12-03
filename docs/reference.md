@@ -445,6 +445,9 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   bare `<id>`, a repo market that cannot be fetched now answers from its last good fetch: a fetch
   whose manifest is missing or invalid fails and keeps the one before, for this and for
   `market list`.
+- A typed `<version>+<market>.<commit>` is refused (`install acme/hello instead`): only the cli
+  builds it. The daemon refuses a version that differs from the `package.json` version at the
+  commit.
 - The cli sends the daemon `<version>+<market>.<commit>` (semver build metadata), so the row in
   `installation.json` names its market and commit. The daemon's installer reads that commit from
   the clone (no network), copies the folder into a staged tree, and builds it: with a `build`
@@ -478,7 +481,9 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   version at another commit. When the newest ref is an older version (a tag was deleted), it says
   so and changes nothing. For a row whose market was removed it says `the market <name> is gone`
   and changes nothing. A site market that cannot be reached does not stop the repo rows: they
-  update, and the command then exits 1 (`extension_failed`, naming the site's failure).
+  update and are listed. The command then exits with the site's own code (`market_unreachable`,
+  `market_timeout` or `market_failed`) when that is its only failure; when a repo row fails too, it
+  exits 1 (`extension_failed`).
 - Known limit: a row names its market by name, not by repo. After `market remove acme`, a
   different repo added under the name `acme` takes over the rows `acme` installed: `update` moves
   them to that repo's extension of the same id.

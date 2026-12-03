@@ -126,8 +126,7 @@ const builtTree = async (
   return join(treePath(packagesDir(), `${id}@${full}`), 'node_modules', built.name);
 };
 
-// `<version>+<market>.<commit>`: built from the market's clone, never from npm.
-// Pin and prune run under the install lock: an install in flight has its tree on disk.
+// `<version>+<market>.<commit>` is built from the clone, never from npm; pin and prune hold the lock.
 export const installRepo = async (
   id: string,
   ref: RepoVersion,

@@ -53,7 +53,7 @@ describe('update of a repo row moves only forward', () => {
 });
 
 describe('update with the site market down', () => {
-  test('a repo row still moves; the site failure fails the run at the end', async ({ dir }) => {
+  test('a repo row still moves; the site code ends the run', async ({ dir }) => {
     const { repo, newest } = market('1.0.0');
     const from = repoVersion('0.9.0', 'acme', 'a'.repeat(40));
     dir.write('installation.json', {
@@ -68,8 +68,21 @@ describe('update with the site market down', () => {
     const deps = { ...fake.deps, available: vi.fn(), npmNewest: vi.fn(), repo };
     const got = await output(() => runUpdate({}, { ...deps, market: () => site }));
     expect(fake.host.change).toHaveBeenCalledWith('hello', { version: newest });
-    expect(got).toMatchObject({ code: 'extension_failed' });
+    expect(got).toMatchObject({ code: 'market_unreachable' });
     expect(got.error).toContain('cannot reach https://agentage.io');
+  });
+
+  test('a failing repo row too makes it extension_failed', async ({ dir }) => {
+    const { repo } = market('1.0.0');
+    const from = repoVersion('0.9.0', 'acme', 'a'.repeat(40));
+    dir.write('installation.json', { extensions: [{ id: 'hello', version: from }] });
+    const fake = fakeHost([marketRow('hello', '0.9.0')]);
+    const down = new CliError('market_unreachable', 'cannot reach https://agentage.io');
+    const site = { latest: async () => null, down: () => down };
+    const broken = { ...repo, git: vi.fn().mockRejectedValue(new Error('git is broken')) };
+    const deps = { ...fake.deps, available: vi.fn(), npmNewest: vi.fn(), repo: broken };
+    const got = await output(() => runUpdate({}, { ...deps, market: () => site }));
+    expect(got).toMatchObject({ code: 'extension_failed' });
   });
 });
 

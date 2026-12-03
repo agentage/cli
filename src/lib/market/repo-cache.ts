@@ -39,8 +39,7 @@ export const withCloneLock = <T>(repo: string, fn: () => Promise<T>): Promise<T>
   return withLongLock(cacheDir(repo), `another sync of ${repo}`, fn);
 };
 
-// The sync for a caller that holds the clone lock already (`market add`).
-// CURRENT moves only after the manifest and `check` pass; a failed first sync leaves no clone.
+// The sync for a caller that holds the clone lock (`market add`); CURRENT moves only after `check`.
 export const syncLocked = async (
   git: Git,
   repo: string,

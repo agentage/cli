@@ -110,18 +110,29 @@ const movesOf = async (rows: HostRow[], deps: ListDeps) => {
   return { moves, failed };
 };
 
-// Repo-market rows go to their markets, the others to the site market (or npm).
-// With repo rows, a site outage is one failed line at the end: the repo markets still update.
-const allMoves = async (rows: HostRow[], deps: ListDeps) => {
+interface Moves {
+  moves: Move[];
+  failed: string[];
+  outage?: CliError;
+}
+
+const siteMoves = (rows: HostRow[], deps: ListDeps): Promise<Moves> =>
+  movesOf(rows, deps).catch((err: unknown) => ({
+    moves: [],
+    failed: [messageOf(err)],
+    ...(err instanceof CliError && { outage: err }),
+  }));
+
+// With repo rows, a site outage is one failed line at the end and the repo markets still update.
+const allMoves = async (rows: HostRow[], deps: ListDeps): Promise<Moves> => {
   const repo = deps.repo ? rows.filter((r) => repoOf(r) !== null) : [];
   const siteRows = rows.filter((r) => !repo.includes(r));
   if (repo.length === 0 || !deps.repo) return movesOf(siteRows, deps);
-  const site = await movesOf(siteRows, deps).catch((err: unknown) => ({
-    moves: [] as Move[],
-    failed: [messageOf(err)],
-  }));
+  const site = await siteMoves(siteRows, deps);
   const more = await repoMoves(repo, deps.repo);
-  return { moves: [...site.moves, ...more.moves], failed: [...site.failed, ...more.failed] };
+  const failed = [...site.failed, ...more.failed];
+  const outage = more.failed.length === 0 ? site.outage : undefined;
+  return { moves: [...site.moves, ...more.moves], failed, outage };
 };
 
 const marketRows = async (opts: ExtensionUpdateOptions, rows: HostRow[]): Promise<HostRow[]> => {
@@ -135,7 +146,7 @@ const marketRows = async (opts: ExtensionUpdateOptions, rows: HostRow[]): Promis
 // On a site with no market, an id npm cannot resolve fails the run at the end (exit 1).
 export const runUpdate = async (opts: ExtensionUpdateOptions, deps: ListDeps) => {
   const host = await deps.host();
-  const { moves, failed } = await allMoves(await marketRows(opts, await host.list()), deps);
+  const { moves, failed, outage } = await allMoves(await marketRows(opts, await host.list()), deps);
   for (const { id, from, to } of moves) {
     if (!opts.check) await host.change(id, { version: to }).then(() => pruneUnused(id));
     const line = `${id} ${shortVersion(from)} to ${shortVersion(to)}`;
@@ -143,6 +154,7 @@ export const runUpdate = async (opts: ExtensionUpdateOptions, deps: ListDeps) =>
   }
   if (moves.length === 0 && failed.length === 0)
     console.log('every extension is at its newest version');
+  if (outage) throw outage;
   if (failed.length > 0)
     throw new CliError('extension_failed', `no newest version found:\n  ${failed.join('\n  ')}`);
   return moves.map((move) => ({ ...move, updated: !opts.check }));
