@@ -62,10 +62,21 @@ export const syncRepo = (
     }
   });
 
-// An installed commit stays reachable, so no gc of the clone drops what a lost tree needs.
-export const keepCommit = async (git: Git, repo: string, id: string, commit: string) => {
-  const res = await git([...gitDir(repo), 'update-ref', `refs/agentage/installed/${id}`, commit]);
-  return res.code === 0;
+const PINS = 'refs/agentage/installed/';
+
+// One ref per installed `<id>/<commit>` keeps it from a gc; pins no row names go first.
+export const keepCommit = async (
+  git: Git,
+  repo: string,
+  used: Set<string>,
+  pin: { id: string; commit: string }
+) => {
+  const kept = `${pin.id}/${pin.commit}`;
+  const listed = await git([...gitDir(repo), 'for-each-ref', '--format=%(refname)', PINS]);
+  for (const ref of listed.stdout.split('\n').filter((r) => r.startsWith(PINS)))
+    if (!used.has(ref.slice(PINS.length)) && ref !== `${PINS}${kept}`)
+      await git([...gitDir(repo), 'update-ref', '-d', ref]);
+  return (await git([...gitDir(repo), 'update-ref', `${PINS}${kept}`, pin.commit])).code === 0;
 };
 
 // The manifest at a commit; none is no_manifest, a bad one invalid_manifest.

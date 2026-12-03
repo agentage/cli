@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { packageDir, packagesDir } from '../../core/installer/package-dir.js';
+import { installedVersions } from '../../core/loader/installed.js';
 import {
   clearStaging,
   commitTree,
@@ -17,7 +18,7 @@ import { offersAt, type RepoOffer } from '../../lib/market/repo-entries.js';
 import { type Git } from '../../lib/market/repo-git.js';
 import { escapingLink } from '../../lib/market/repo-links.js';
 import { marketNamed } from '../../lib/market/repo-markets-file.js';
-import { type RepoVersion } from '../../lib/market/repo-version.js';
+import { parseRepoVersion, type RepoVersion } from '../../lib/market/repo-version.js';
 
 export interface RepoInstallDeps {
   git: Git;
@@ -92,6 +93,15 @@ const cloneOf = async (
   return { ...ref, repo: market.repo };
 };
 
+// `<id>/<commit>` of each row from this market: the commits installed versions still need.
+const usedPins = (market: string): Set<string> =>
+  new Set(
+    installedVersions().flatMap(({ id, version }) => {
+      const at = parseRepoVersion(version);
+      return at?.market === market ? [`${id}/${at.commit}`] : [];
+    })
+  );
+
 // `<version>+<market>.<commit>`: built from the market's clone, never from npm.
 export const installRepo = async (
   id: string,
@@ -111,6 +121,7 @@ export const installRepo = async (
     commitTree(packagesDir(), built.staging, `${id}@${full}`);
     return join(treePath(packagesDir(), `${id}@${full}`), 'node_modules', built.name);
   });
-  await withCloneLock(at.repo, () => keepCommit(deps.git, at.repo, id, at.commit));
+  const pin = { id, commit: at.commit };
+  await withCloneLock(at.repo, () => keepCommit(deps.git, at.repo, usedPins(at.market), pin));
   return dir;
 };
