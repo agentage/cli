@@ -40,3 +40,17 @@ export const filesUnder = (dir: string): string[] =>
   });
 
 export const textOf = (path: string): string => readFileSync(path, 'latin1');
+
+const b64 = (text: string): string => Buffer.from(text).toString('base64');
+
+// The token as text and in each form a Basic or extraheader value carries it.
+export const tokenForms = (token: string, user = 'x-access-token'): string[] => [
+  token,
+  b64(`${user}:${token}`),
+  b64(`x-access-token:${token}`),
+  b64(token),
+];
+
+// The files that hold the token in any of its forms.
+export const leakedIn = (files: string[], token: string, user?: string): string[] =>
+  files.filter((f) => tokenForms(token, user).some((form) => textOf(f).includes(form)));

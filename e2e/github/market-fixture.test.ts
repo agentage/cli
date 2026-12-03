@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { assertCliBuilt, createCliMachine, plain, type CliMachine } from '../helpers.js';
 import { daemonEnv, stopDaemon } from '../core/daemon.js';
-import { filesUnder, textOf } from '../core/markets.js';
+import { filesUnder, leakedIn, tokenForms } from '../core/markets.js';
 
 const TOKEN = process.env['MARKET_FIXTURE_TOKEN'];
 const NO_CREDENTIAL = { GH_TOKEN: undefined, GITHUB_TOKEN: undefined };
@@ -88,9 +88,11 @@ test.describe('the private repo agentage/market-fixture on github.com @github', 
     expect(runs[4]?.code, runs[4]?.stderr).toBe(0);
     runs.push(await run('greet', env));
     expect(runs[5]?.lines).toContain('prebuilt, no build');
-    for (const r of runs) expect(`${r.stdout}${r.stderr}`).not.toContain(TOKEN);
+    for (const r of runs)
+      for (const form of tokenForms(TOKEN ?? '?'))
+        expect(`${r.stdout}${r.stderr}`).not.toContain(form);
     const files = [...filesUnder(host.configDir), ...filesUnder(host.home)];
-    expect(files.filter((f) => textOf(f).includes(TOKEN ?? '?'))).toEqual([]);
+    expect(leakedIn(files, TOKEN ?? '?')).toEqual([]);
   });
 
   test("agentage extension market add with a stale GH_TOKEN still answers through git's own credential; with none it is market_auth", async () => {

@@ -4,7 +4,15 @@
  * adds nothing; `GH_TOKEN` never reaches a host that is not github.com.
  */
 import { expect, test, type Machine, type Run } from './cli.js';
-import { errorOf, filesUnder, marketsOf, rowsOf, textOf, treesOf } from './markets.js';
+import {
+  errorOf,
+  filesUnder,
+  leakedIn,
+  marketsOf,
+  rowsOf,
+  tokenForms,
+  treesOf,
+} from './markets.js';
 
 const TOKEN = 'ghs_e2eSecretToken0123456789';
 const PRIVATE = {
@@ -56,11 +64,13 @@ test.describe('a private repo market @offline', () => {
     expect(runs.map((r) => r.code)).toEqual([0, 0, 0, 0, 0]);
     expect(runs[4]?.lines).toContain('PRIVATE');
     expect(rowsOf(cli)[0]?.version).toMatch(/^0\.1\.0\+acme\./);
-    for (const run of runs) expect(`${run.stdout}${run.stderr}`).not.toContain(TOKEN);
+    for (const run of runs)
+      for (const form of tokenForms(TOKEN))
+        expect(`${run.stdout}${run.stderr}`).not.toContain(form);
     const files = filesUnder(cli.configDir);
     expect(files.filter((f) => f.endsWith('.git/config'))).toHaveLength(1);
     expect(files.filter((f) => f.endsWith('logs/daemon.log'))).toHaveLength(1);
-    expect(files.filter((f) => textOf(f).includes(TOKEN))).toEqual([]);
+    expect(leakedIn(files, TOKEN)).toEqual([]);
   });
 
   test('agentage extension market add with GH_TOKEN set sends no Authorization header to a host that is not github.com', async ({
@@ -72,7 +82,7 @@ test.describe('a private repo market @offline', () => {
     expect((await cli.run('extension market add acme/open', env)).code).toBe(0);
     const run = await cli.run('extension market add acme/secret --json', env);
     expect(refused(run)).toMatch(NO_ACCESS);
-    expect(run.stdout + run.stderr).not.toContain(TOKEN);
+    for (const form of tokenForms(TOKEN)) expect(run.stdout + run.stderr).not.toContain(form);
     const requests = cli.git.requests();
     expect(requests.length).toBeGreaterThan(2);
     expect(requests.filter((r) => r.auth)).toEqual([]);
