@@ -19,6 +19,7 @@ kit (`src/test/config-dir.ts`) copies them into hand-placed trees.
 | `extension-keeper`     | `keeper`      | kit-shaped owner: setting `color` and secret `token` shared to read, `shared.userNickName`, database `notes` (one migration, row `first`) shared to read; command `note <text>` adds a row and prints `color=<color> notes=<count>`                       |
 | `extension-reader`     | `reader`      | kit-shaped consumer: declares `shared.userNickName`, uses `keeper.color`, `keeper.token` and `keeper.notes`; command `read` prints `nick=<nick> color=<color> token=<secret length> notes=<rows>`                                                         |
 | `extension-source`     | `source`      | kit-shaped, TypeScript source only (`src/*.ts`, no `dist`): its `build` script (`node build.js`, no dependency, no network) strips the types into `dist/`; command `shout [text]` prints the text in upper case. A repo market installs it by building it |
+| `extension-prebuilt`   | `prebuilt`    | kit-shaped, prebuilt: plain `api.js` and `cli.js`, no `build` script and no `dist`; command `greet` prints `prebuilt, no build`. A repo market installs it with no build; e2e also publishes it as `@agentage/extension-prebuilt` for a site market       |
 
 Each entry is plain ESM, type-checked against `@agentage/cli/extension` by `tsc -p fixtures`
 (with the `.d.ts` files, so `extension-world` checks the typed `ctx.use`).
