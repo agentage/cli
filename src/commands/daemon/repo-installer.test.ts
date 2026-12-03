@@ -154,7 +154,7 @@ describe('the installer, for a repo-market version', () => {
 });
 
 describe('fixtures/extension-source', () => {
-  test('installs from a repo market: TypeScript source, built by the real npm', async () => {
+  test('installs from a repo market: source only, built by the real npm', async () => {
     const r = remotes();
     r.copy('acme/src', fixture('source'), 'ext');
     const commit = r.commit('acme/src', {

@@ -74,7 +74,7 @@ const rename = (dir: string, id: string): void => {
       .replace('fixture-source', `fixture-${id}`)
       .replace('"shout"', `"${id}-shout"`)
   );
-  change(dir, 'src/cli.ts', (t) => t.replace('shout:', `'${id}-shout':`));
+  change(dir, 'src/cli.js', (t) => t.replace('shout:', `'${id}-shout':`));
 };
 
 const edited = (dir: string, edit: SourceEdit): void => {
