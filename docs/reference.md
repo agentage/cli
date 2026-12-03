@@ -409,36 +409,36 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   `..` or an absolute path. Its `agentage.id` must be the entry's `id`, else the entry lists as
   invalid and does not install. Each symlink in the folder must resolve (through any other link)
   to a place inside it: one that leaves it, dangles or loops fails the install naming the link.
-  The check runs on the copy before the build and again on the built tree.
-  `description` prints as one line: control characters (ESC among them) are removed and it is
-  cut at 200 characters; a `path` with a control character is invalid. Repo text in an error
-  (an `agentage.id`, git's or npm's lines, a link name) prints with no control character.
+  The check runs on the copy before the build and again on the built tree. `description` prints as
+  one line: control characters (ESC among them) are removed and it is cut at 200 characters; a
+  `path` with a control character is invalid. Repo text in an error (an `agentage.id`, git's or
+  npm's lines, a link name) prints with no control character.
 - The version is the newest release tag `v<x.y.z>` (no prerelease); a repo with no such tag gives
   its default branch HEAD. The extension's version is its `package.json` `version` at that ref.
 - `market add` clones into `markets/<owner>/<repo>.git` in the config folder (shallow, bare, no
   URL and no credential in it) and writes `markets.json` (`name`, `repo`, `added`). It prints one
-  line: installs from this market run its build scripts as you, outside the seal, with your
-  files in reach; add only a market you trust. No manifest is
-  `no_manifest`; a bad one `invalid_manifest`, naming the field; a name another repo has is
-  refused naming that repo; the same repo again changes nothing. A failed add writes nothing.
-  A fetch, a failed first add and `market remove` hold `markets/<owner>/<repo>.git.lock` beside
-  the clone, so two cli processes never change one clone at once (the second waits).
-  `markets.json` changes only under its own lock (`markets.json.lock`), read again under it, so
-  two adds at once both land. A `markets.json` with a row this cli cannot read (a hand edit) is
-  never rewritten: `market add` and `market remove` refuse, naming the file.
+  line: installs from this market run its build scripts as you, outside the seal, with your files
+  in reach; add only a market you trust. No manifest is `no_manifest`; a bad one
+  `invalid_manifest`, naming the field; a name another repo has is refused naming that repo; the
+  same repo again changes nothing. A failed add writes nothing. A fetch, a failed first add and
+  `market remove` hold `markets/<owner>/<repo>.git.lock` beside the clone, so two cli processes
+  never change one clone at once (the second waits). `markets.json` changes only under its own
+  lock (`markets.json.lock`), read again under it, so two adds at once both land. A `markets.json`
+  with a row this cli cannot read (a hand edit) is never rewritten: `market add` and
+  `market remove` refuse, naming the file.
 - git runs with your own credentials (git config, credential helper) and `GIT_TERMINAL_PROMPT=0`.
-  `GH_TOKEN` or `GITHUB_TOKEN` reaches git only through its env config (an `http.extraheader`
-  for `https://github.com/`): never in argv, a file or the output; the cli stores no token; a
-  URL that `insteadOf` sends to another host gets no header. When GitHub refuses the token (a
-  stale one), git runs once more without it, on its own credentials or none. No access, or no
-  such repo, is `market_auth`, with one message (`no such repo, or no access to it`): git's 401
-  and 403, and its 404, which is how GitHub answers a private repo you cannot see. The clone URL is always
+  `GH_TOKEN` or `GITHUB_TOKEN` reaches git only through its env config (an `http.extraheader` for
+  `https://github.com/`): never in argv, a file or the output; the cli stores no token; a URL that
+  `insteadOf` sends to another host gets no header. When GitHub refuses the token (a stale one),
+  git runs once more without it, on its own credentials or none. No access, or no such repo, is
+  `market_auth`, with one message (`no such repo, or no access to it`): git's 401 and 403, and its
+  404, which is how GitHub answers a private repo you cannot see. The clone URL is always
   `https://github.com/<owner>/<repo>.git`, so git's `url.<base>.insteadOf` can redirect it.
 - `install <market>/<id>` takes that market's newest ref (a version after `@` is refused). A bare
   `<id>` takes the site market when it lists the id; else the one repo market that lists it; in
-  two repo markets it is refused naming both `<market>/<id>`; in none it resolves as before. For
-  a bare `<id>`, a repo market that cannot be fetched now answers from its last good fetch: a
-  fetch whose manifest is missing or invalid fails and keeps the one before, for this and for
+  two repo markets it is refused naming both `<market>/<id>`; in none it resolves as before. For a
+  bare `<id>`, a repo market that cannot be fetched now answers from its last good fetch: a fetch
+  whose manifest is missing or invalid fails and keeps the one before, for this and for
   `market list`.
 - The cli sends the daemon `<version>+<market>.<commit>` (semver build metadata), so the row in
   `installation.json` names its market and commit. The daemon's installer reads that commit from
@@ -447,33 +447,33 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   `npm run build`; with none, only the runtime dependencies, `--ignore-scripts`. The tree is
   `extensions/packages/trees/<id>@<version>+<market>.<commit>`.
 - A build script and the install scripts of its dependencies are code the repo chooses. They run
-  as you, outside the seal (the seal starts with the extension, after the build), so they can
-  read and write what you can. Its environment holds no
-  credential the cli can see: no `SSH_AUTH_SOCK`, no git env config or askpass, no `AGENTAGE_*`,
-  and no variable whose name ends in `TOKEN`, `SECRET`, `PASSWORD`, `PASSWD`, `API_KEY` or
-  `ACCESS_KEY`; `GIT_TERMINAL_PROMPT=0`. Files such as `~/.npmrc`, `~/.ssh` or a git credential
-  store stay in reach. Add only a market you trust.
+  as you, outside the seal (the seal starts with the extension, after the build), so they can read
+  and write what you can. Its environment holds no credential the cli can see: no `SSH_AUTH_SOCK`,
+  no git env config or askpass, no `AGENTAGE_*`, and no variable whose name ends in `TOKEN`,
+  `SECRET`, `PASSWORD`, `PASSWD`, `API_KEY` or `ACCESS_KEY`; `GIT_TERMINAL_PROMPT=0`. Files such
+  as `~/.npmrc`, `~/.ssh` or a git credential store stay in reach. Add only a market you trust.
 - The repo's `.npmrc` is ignored: the copy drops it before npm runs, and npm gets `git`,
-  `script-shell`, `node-gyp` and `globalconfig` as flags at npm's own defaults. A
-  failed build is `BUILD_FAILED` with npm's last lines; the staged tree goes and no row is added.
-  An installed commit is kept in the clone (`refs/agentage/installed/<id>/<commit>`) while a row
+  `script-shell`, `node-gyp` and `globalconfig` as flags at npm's own defaults.
+- A failed build is `BUILD_FAILED` with npm's last lines; the staged tree goes and no row is
+  added.
+- An installed commit is kept in the clone (`refs/agentage/installed/<id>/<commit>`) while a row
   of `installation.json` names it; each install drops the pins no row names any more, never the
-  one it installs. So a tree lost on disk is built again from it at the next daemon start: with
-  no network only when the extension has no dependency to install (else npm needs its registry,
-  or its cache). A commit that is not in the clone (the market was removed and added again)
-  leaves the row `failed`, naming
-  `agentage extension update <id>`, which installs the market's newest ref.
+  one it installs. So a tree lost on disk is built again from it at the next daemon start: with no
+  network only when the extension has no dependency to install (else npm needs its registry, or
+  its cache). A commit that is not in the clone (the market was removed and added again) leaves
+  the row `failed`, naming `agentage extension update <id>`, which installs the market's newest
+  ref.
 - `list` shows the market of a repo row as its source; `--json` adds `market` and `commit`.
   `list --available` with repo markets prints `ID VERSION MARKET` (the site market's rows as
   `agentage`) and each invalid entry with its reason; a market that cannot be read is named in the
   `skipped` line. With no repo market it prints as before.
-- `update` moves a repo row to its market's newest ref when that is a newer version, or the
-  same version at another commit. When the newest ref is an older version (a tag was deleted),
-  it says so and changes nothing. For a row whose market was removed it says
-  `the market <name> is gone` and changes nothing.
+- `update` moves a repo row to its market's newest ref when that is a newer version, or the same
+  version at another commit. When the newest ref is an older version (a tag was deleted), it says
+  so and changes nothing. For a row whose market was removed it says `the market <name> is gone`
+  and changes nothing.
 - Known limit: a row names its market by name, not by repo. After `market remove acme`, a
-  different repo added under the name `acme` takes over the rows `acme` installed: `update`
-  moves them to that repo's extension of the same id.
+  different repo added under the name `acme` takes over the rows `acme` installed: `update` moves
+  them to that repo's extension of the same id.
 
 ### The move from the old lists
 
