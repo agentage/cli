@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { gitOutcome, outcomeOfBuild } from '../../test/git-deps.js';
 import { npmStep, runBuild } from './repo-build.js';
 
 const gitRepo = (dir: string, files: Record<string, string>, exec: string[] = []): string => {
@@ -53,8 +54,9 @@ describe("a git dependency's own .npmrc", () => {
     'never picks the git of the inner npm (%s)',
     async (_name, build) => {
       const { dir, marker, env } = nested(build);
-      await runBuild(dir, npmStep(env));
+      const outcome = await outcomeOfBuild(runBuild(dir, npmStep(env)));
       expect(existsSync(marker)).toBe(false);
+      expect(outcome).toBe(await gitOutcome());
     },
     120_000
   );

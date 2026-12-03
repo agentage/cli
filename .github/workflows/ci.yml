@@ -71,3 +71,34 @@ jobs:
       # A 0.51.1 user updates (D6): every entry moves and runs, the 0.51 files stay; reads npm.
       - name: 🔁 Update from 0.51.1 over its own state
         run: scripts/update-smoke.sh /tmp/pack/*.tgz
+
+  # The release job publishes with npm@latest (prepublishOnly runs verify); a user may run it too.
+  npm-latest:
+    name: 🆕 npm latest (verify, e2e offline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v7
+
+      - name: 🔧 Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.x
+          cache: 'npm'
+
+      - name: ⬆️ Upgrade npm
+        run: npm install -g npm@latest && npm --version
+
+      - name: 📦 Install dependencies
+        run: npm ci
+
+      - name: ✅ Verify
+        run: npm run verify
+
+      - name: 🌐 Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: 🧪 Run offline e2e
+        run: npm run test:e2e -- --grep @offline

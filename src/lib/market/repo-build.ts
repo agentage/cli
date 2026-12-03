@@ -37,7 +37,7 @@ export const buildEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEn
   GIT_TERMINAL_PROMPT: '0',
 });
 
-// npm's own defaults for the keys that name a program: a config file can set none of them.
+// npm's defaults for the keys that name a program, and no git dependency: no config file changes them.
 export const pinnedConfig = (npmCli: string, env: NodeJS.ProcessEnv): Record<string, string> => {
   const win = process.platform === 'win32';
   const prefix =
@@ -47,6 +47,7 @@ export const pinnedConfig = (npmCli: string, env: NodeJS.ProcessEnv): Record<str
     'script-shell': win ? (env['ComSpec'] ?? 'cmd.exe') : 'sh',
     'node-gyp': join(dirname(npmCli), '..', 'node_modules', 'node-gyp', 'bin', 'node-gyp.js'),
     globalconfig: join(prefix, 'etc', 'npmrc'),
+    'allow-git': 'none',
   };
 };
 
@@ -64,6 +65,14 @@ export const npmStep =
     return runNpm(all, { cwd, timeoutMs, npmCli, baseEnv: buildEnv(env), env: pinEnv });
   };
 
+const GIT_REFUSED =
+  'a market extension cannot use git dependencies: publish them to a registry or bundle them';
+
+const why = (res: NpmResult): string => {
+  const tail = lastLines(`${res.stdout}\n${res.stderr}`);
+  return tail.includes('EALLOWGIT') ? `${tail}\n${GIT_REFUSED}` : tail;
+};
+
 // The plan of the folder, run in order within one bound, with no project npm config of the repo.
 export const runBuild = async (dir: string, step: NpmStep, now = Date.now): Promise<void> => {
   rmSync(join(dir, '.npmrc'), { force: true });
@@ -72,7 +81,8 @@ export const runBuild = async (dir: string, step: NpmStep, now = Date.now): Prom
   for (const args of buildPlan(pkg, existsSync(join(dir, 'package-lock.json')))) {
     const res = await step(args, dir, Math.max(1, deadline - now()));
     if (res.code === 0) continue;
-    const why = lastLines(`${res.stdout}\n${res.stderr}`);
-    throw new Error(`npm ${args.join(' ')} failed (exit ${res.code})\n${printable(redact(why))}`);
+    throw new Error(
+      `npm ${args.join(' ')} failed (exit ${res.code})\n${printable(redact(why(res)))}`
+    );
   }
 };
