@@ -1,6 +1,7 @@
 import { kitIdProblem } from '../../core/kit-id.js';
 import { isRecord } from '../fs/json-file.js';
 import { CliError } from '../json-output.js';
+import { oneLine } from './repo-text.js';
 
 export const MANIFEST_FILE = 'agentage-market.json';
 export const MARKET_NAME = /^[a-z][a-z0-9-]*$/;
@@ -24,6 +25,7 @@ const invalid = (field: string, why: string): CliError =>
 // `.` or a relative folder that never leaves the repo; git refuses a symlink in the way.
 export const pathProblem = (path: string): string | null => {
   if (path === '.') return null;
+  if (oneLine(path, Infinity) !== path) return 'has a control character';
   if (/^([/\\]|[A-Za-z]:)/.test(path)) return 'is an absolute path';
   const parts = path.replace(/\/$/, '').split(/[/\\]/);
   if (parts.includes('..')) return 'leaves the repo';
@@ -50,7 +52,8 @@ const entryOf = (raw: unknown, at: number): MarketEntry => {
   if (problem) throw invalid(`${field}.path`, problem);
   if (description !== undefined && typeof description !== 'string')
     throw invalid(`${field}.description`, 'is not text');
-  return { id, path: path.replace(/\/$/, ''), ...(description !== undefined && { description }) };
+  const text = description === undefined ? {} : { description: oneLine(description) };
+  return { id, path: path.replace(/\/$/, ''), ...text };
 };
 
 const entriesOf = (raw: unknown): MarketEntry[] => {

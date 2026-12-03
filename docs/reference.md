@@ -410,6 +410,9 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   invalid and does not install. Each symlink in the folder must resolve (through any other link)
   to a place inside it: one that leaves it, dangles or loops fails the install naming the link.
   The check runs on the copy before the build and again on the built tree.
+  `description` prints as one line: control characters (ESC among them) are removed and it is
+  cut at 200 characters; a `path` with a control character is invalid. Repo text in an error
+  (an `agentage.id`, git's or npm's lines, a link name) prints with no control character.
 - The version is the newest release tag `v<x.y.z>` (no prerelease); a repo with no such tag gives
   its default branch HEAD. The extension's version is its `package.json` `version` at that ref.
 - `market add` clones into `markets/<owner>/<repo>.git` in the config folder (shallow, bare, no

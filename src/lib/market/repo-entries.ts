@@ -3,6 +3,7 @@ import { CliError } from '../json-output.js';
 import { objectType, showFile } from './repo-cache.js';
 import { type Git } from './repo-git.js';
 import { MANIFEST_FILE, parseManifest, type MarketEntry } from './repo-manifest.js';
+import { oneLine } from './repo-text.js';
 import { PLAIN_VERSION, repoVersion } from './repo-version.js';
 
 export interface MarketAt {
@@ -36,7 +37,8 @@ const parsed = (text: string | null): Record<string, unknown> | null => {
 const packageProblem = (pkg: Record<string, unknown> | null, id: string): string | null => {
   if (!pkg) return 'its folder has no package.json';
   const agentage = isRecord(pkg['agentage']) ? pkg['agentage'] : {};
-  if (agentage['id'] !== id) return `agentage.id is ${String(agentage['id'])}, not ${id}`;
+  if (agentage['id'] !== id)
+    return `agentage.id is ${oneLine(String(agentage['id']), 64)}, not ${id}`;
   if (typeof pkg['name'] !== 'string' || !NPM_NAME.test(pkg['name']))
     return 'package.json has no valid name';
   if (typeof pkg['version'] !== 'string' || !PLAIN_VERSION.test(pkg['version']))

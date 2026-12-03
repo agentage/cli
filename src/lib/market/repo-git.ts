@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { childEnv } from '../child-env.js';
 import { CliError } from '../json-output.js';
+import { oneLine } from './repo-text.js';
 
 export interface GitResult {
   code: number;
@@ -86,7 +87,7 @@ const lastLine = (text: string): string =>
 
 // git's failure as the cli's code: no access is market_auth, nothing written by the caller.
 export const gitError = (repo: string, res: GitResult): CliError => {
-  const why = lastLine(res.stderr);
+  const why = oneLine(lastLine(res.stderr), 400);
   if (AUTH.test(res.stderr))
     return new CliError(
       'market_auth',

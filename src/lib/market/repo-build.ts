@@ -5,6 +5,7 @@ import { childEnv } from '../child-env.js';
 import { isRecord, readJson } from '../fs/json-file.js';
 import { resolveNpmCli, runNpm, type NpmResult } from '../npm/npm-cli.js';
 import { redact } from './repo-git.js';
+import { printable } from './repo-text.js';
 
 // One npm run in a folder: unit tests play it.
 export type NpmStep = (args: string[], cwd: string, timeoutMs: number) => Promise<NpmResult>;
@@ -67,6 +68,6 @@ export const runBuild = async (dir: string, step: NpmStep, now = Date.now): Prom
     const res = await step(args, dir, Math.max(1, deadline - now()));
     if (res.code === 0) continue;
     const why = lastLines(`${res.stdout}\n${res.stderr}`);
-    throw new Error(`npm ${args.join(' ')} failed (exit ${res.code})\n${redact(why)}`);
+    throw new Error(`npm ${args.join(' ')} failed (exit ${res.code})\n${printable(redact(why))}`);
   }
 };

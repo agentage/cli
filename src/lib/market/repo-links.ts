@@ -1,5 +1,6 @@
 import { lstatSync, readdirSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
+import { oneLine } from './repo-text.js';
 
 const inside = (root: string, path: string): boolean => {
   const rel = relative(root, path);
@@ -19,7 +20,8 @@ const walk = (root: string, realRoot: string, dir: string): string | null => {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     const stat = lstatSync(path);
-    if (stat.isSymbolicLink() && !landsInside(realRoot, path)) return relative(root, path);
+    if (stat.isSymbolicLink() && !landsInside(realRoot, path))
+      return oneLine(relative(root, path), 400);
     const deeper = stat.isDirectory() ? walk(root, realRoot, path) : null;
     if (deeper) return deeper;
   }
