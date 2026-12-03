@@ -47,17 +47,6 @@ const repoOf = (input: string): string => {
 
 const sameRepo = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 
-// The manifest name, read at the newest ref; a failed first add leaves no clone behind.
-const nameAt = async (repo: string, had: boolean, deps: MarketCmdDeps) => {
-  const { commit } = await syncRepo(deps.git, repo);
-  try {
-    return { commit, name: (await manifestAt(deps.git, { repo, commit })).name };
-  } catch (err) {
-    if (!had) rmSync(cacheDir(repo), { recursive: true, force: true });
-    throw err;
-  }
-};
-
 const claimed = (markets: RepoMarket[], name: string, repo: string): void => {
   const other = markets.find((m) => m.name === name && !sameRepo(m.repo, repo));
   if (other)
@@ -67,13 +56,25 @@ const claimed = (markets: RepoMarket[], name: string, repo: string): void => {
     );
 };
 
+// The manifest name, read at the newest ref; a failed first add leaves no clone behind.
+const nameAt = async (repo: string, markets: RepoMarket[], had: boolean, deps: MarketCmdDeps) => {
+  const { commit } = await syncRepo(deps.git, repo);
+  try {
+    const { name } = await manifestAt(deps.git, { repo, commit });
+    claimed(markets, name, repo);
+    return { commit, name };
+  } catch (err) {
+    if (!had) rmSync(cacheDir(repo), { recursive: true, force: true });
+    throw err;
+  }
+};
+
 // Clones the repo, reads its manifest; the same repo again changes nothing.
 export const runMarketAdd = async (opts: MarketAddOptions, deps: MarketCmdDeps) => {
   const repo = repoOf(opts.repo);
   const markets = readMarkets();
   const had = markets.find((m) => sameRepo(m.repo, repo));
-  const { commit, name } = await nameAt(repo, had !== undefined, deps);
-  claimed(markets, name, repo);
+  const { commit, name } = await nameAt(repo, markets, had !== undefined, deps);
   const row = had ?? { name, repo, added: (deps.now?.() ?? new Date()).toISOString() };
   if (!had) writeMarkets([...markets, row]);
   const offers = await offersAt(deps.git, { name: row.name, repo, commit });

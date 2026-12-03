@@ -130,6 +130,19 @@ describe('resolve', () => {
     expect(twice.error).toBe('twin is in more than one market: install acme/twin, beta/twin');
   });
 
+  test('a market that cannot be fetched answers from its last fetch, or not at all', async () => {
+    const { r, tools, deps } = twoMarkets();
+    await syncRepo(r.git, 'acme/tools');
+    const failing: typeof r.git = (args, extra) =>
+      args.includes('ls-remote')
+        ? Promise.resolve({ code: 128, stdout: '', stderr: 'x' })
+        : r.git(args, extra);
+    const site = async () => false;
+    expect(await resolveBare({ ...deps, git: failing }, 'hello', site)).toBe(`1.2.0+acme.${tools}`);
+    const fresh = { ...deps, git: failing, markets: () => [market('new', 'acme/never')] };
+    expect(await resolveBare(fresh, 'hello', site)).toBeNull();
+  });
+
   test('the site market wins a bare id it knows; with no repo market nothing is asked', async () => {
     const { deps } = twoMarkets();
     expect(await resolveBare(deps, 'hello', async () => true)).toBeNull();

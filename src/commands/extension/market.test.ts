@@ -50,6 +50,7 @@ describe('extension market add', () => {
     const got = await output(() => runMarketAdd({ repo: 'acme/fork' }, deps));
     expect(got.error).toBe('the market name acme is taken by acme/tools; nothing added');
     expect(readMarkets()).toHaveLength(1);
+    expect(existsSync(cacheDir('acme/fork'))).toBe(false);
   });
 
   test.each([

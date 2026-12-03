@@ -422,7 +422,8 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   `https://github.com/<owner>/<repo>.git`, so git's `url.<base>.insteadOf` can redirect it.
 - `install <market>/<id>` takes that market's newest ref (a version after `@` is refused). A bare
   `<id>` takes the site market when it lists the id; else the one repo market that lists it; in
-  two repo markets it is refused naming both `<market>/<id>`; in none it resolves as before.
+  two repo markets it is refused naming both `<market>/<id>`; in none it resolves as before. For
+  a bare `<id>`, a repo market that cannot be fetched now answers from its last fetch.
 - The cli sends the daemon `<version>+<market>.<commit>` (semver build metadata), so the row in
   `installation.json` names its market and commit. The daemon's installer reads that commit from
   the clone (no network), copies the folder into a staged tree, and builds it: with a `build`

@@ -1,5 +1,5 @@
 import { CliError } from '../json-output.js';
-import { syncRepo } from './repo-cache.js';
+import { commitOf, CURRENT, syncRepo } from './repo-cache.js';
 import { offersAt, type RepoOffer } from './repo-entries.js';
 import { type Git } from './repo-git.js';
 import { MARKET_NAME, SITE_MARKET } from './repo-manifest.js';
@@ -26,6 +26,13 @@ export const qualifiedOf = (name: string): Qualified | null => {
 export const marketOffers = async (deps: RepoDeps, market: RepoMarket): Promise<RepoOffer[]> => {
   const { commit } = await syncRepo(deps.git, market.repo);
   return offersAt(deps.git, { name: market.name, repo: market.repo, commit });
+};
+
+// A market that cannot be fetched now answers from its last fetch, so it blocks no other install.
+const lastOffers = async (deps: RepoDeps, market: RepoMarket): Promise<RepoOffer[]> => {
+  const commit = await commitOf(deps.git, market.repo, CURRENT);
+  if (!commit) return [];
+  return offersAt(deps.git, { name: market.name, repo: market.repo, commit }).catch(() => []);
 };
 
 const installable = (offer: RepoOffer): string => {
@@ -61,7 +68,9 @@ export const resolveBare = async (
 ) => {
   const markets = deps.markets();
   if (markets.length === 0 || (await siteKnows())) return null;
-  const offers = await Promise.all(markets.map((m) => marketOffers(deps, m)));
+  const offers = await Promise.all(
+    markets.map((m) => marketOffers(deps, m).catch(() => lastOffers(deps, m)))
+  );
   const hits = offers.flat().filter((o) => o.id === id);
   if (hits.length > 1) {
     const named = hits.map((o) => `${o.market}/${id}`).join(', ');

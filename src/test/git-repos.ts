@@ -8,7 +8,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { runGit } from '../lib/market/repo-git.js';
 
+// Never the developer's own git config: its insteadOf or signing would change what runs.
+const ISOLATED = { GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+
 const COMMIT_ENV = {
+  ...ISOLATED,
   GIT_AUTHOR_NAME: 't',
   GIT_AUTHOR_EMAIL: 't@example.invalid',
   GIT_COMMITTER_NAME: 't',
@@ -45,6 +49,7 @@ export const remotes = (extra: NodeJS.ProcessEnv = {}): Remotes => {
   const root = mkdtempSync(join(tmpdir(), 'agentage-remotes-'));
   const env = {
     ...process.env,
+    ...ISOLATED,
     GIT_CONFIG_COUNT: '1',
     GIT_CONFIG_KEY_0: `url.file://${root}/remotes/.insteadOf`,
     GIT_CONFIG_VALUE_0: 'https://github.com/',
