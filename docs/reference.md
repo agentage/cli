@@ -471,7 +471,8 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
 - `update` moves a repo row to its market's newest ref when that is a newer version, or the same
   version at another commit. When the newest ref is an older version (a tag was deleted), it says
   so and changes nothing. For a row whose market was removed it says `the market <name> is gone`
-  and changes nothing.
+  and changes nothing. A site market that cannot be reached does not stop the repo rows: they
+  update, and the command then exits 1 (`extension_failed`, naming the site's failure).
 - Known limit: a row names its market by name, not by repo. After `market remove acme`, a
   different repo added under the name `acme` takes over the rows `acme` installed: `update` moves
   them to that repo's extension of the same id.
