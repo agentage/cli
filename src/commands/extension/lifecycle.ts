@@ -10,6 +10,7 @@ import { type HostClient, type HostSummary } from '../../lib/daemon/host-client.
 import { installFolder, installId } from './install-once.js';
 import { CliError, isJsonRun } from '../../lib/json-output.js';
 import { specOf, unscoped, UNSCOPED } from './install-spec.js';
+import { installSpec, type RepoInstallDeps } from './install-repo.js';
 
 // Every lifecycle command is a client of the daemon; `host` starts it when none runs.
 export interface LifecycleDeps {
@@ -73,12 +74,14 @@ export interface InstallDeps extends LifecycleDeps {
   hasMarket?: (id: string) => Promise<boolean>;
   // C2: the daemon's reason when it runs children with no seal (below the Node floor).
   sealOff?: () => Promise<string | null>;
+  // Repo markets: `<market>/<id>`, and a bare id the site market lacks.
+  repo?: RepoInstallDeps;
 }
 
 // The install string is checked before the daemon starts: a bad one starts nothing.
 export const runInstall = async (opts: InstallOptions, deps: InstallDeps) => {
   const folder = LOCAL.test(opts.name) || isAbsolute(opts.name) ? folderOf(opts.name) : null;
-  const spec = folder ? null : specOf(opts.name);
+  const spec = folder ? null : await installSpec(opts.name, deps.repo);
   if (spec && opts.name.startsWith(UNSCOPED) && (await deps.hasMarket?.(spec.id)))
     throw unscoped(opts.name);
   const host = await deps.host();

@@ -2,6 +2,7 @@ import { realpathSync } from 'node:fs';
 import { existingOf, type Existing } from '../../lib/daemon/daemon-answer.js';
 import { type HostClient, type HostRow, type HostSummary } from '../../lib/daemon/host-client.js';
 import { CliError, DaemonError } from '../../lib/json-output.js';
+import { installVersion } from '../../core/loader/installed.js';
 
 export interface IdBody {
   id: string;
@@ -43,7 +44,7 @@ export const installId = async (host: HostClient, spec: IdBody): Promise<Install
   if (!got.already) return got;
   const { id, source } = got.row as HostRow;
   if (source !== 'market') throw elsewhere(`${id} runs from the folder ${source}`, id);
-  if (spec.version && spec.version !== got.row.version)
+  if (spec.version && spec.version !== (installVersion(id) ?? got.row.version))
     return { row: await host.change(id, { version: spec.version }), already: false };
   return got;
 };

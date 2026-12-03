@@ -21,6 +21,7 @@ import {
   type ListOptions,
 } from './commands/extension/lifecycle-list.js';
 import { registerExtension } from './commands/extension/list.js';
+import { type MarketRuns } from './commands/extension/market.js';
 import { KIT_EXIT } from './commands/extension/kit-commands.js';
 import { type LoadKitTool } from './commands/extension/kit-tool.js';
 import { type ExtensionReleaseOptions } from './commands/extension/release.js';
@@ -67,6 +68,7 @@ export interface ProgramDeps {
   extensionDown: Run<ExtensionDownOptions>;
   extensionToken: Run<ExtensionTokenOptions>;
   extensionTypes: Run<ExtensionTypesOptions>;
+  market: MarketRuns;
   daemon: Record<'start' | 'status' | 'stop' | 'restart' | 'run', Run<DaemonOptions>>;
   config: {
     list: Run<ConfigListOptions>;
@@ -110,6 +112,11 @@ const addExtensions = (program: Command, deps: ProgramDeps, argv: string[]): voi
     down: withAction(deps, deps.extensionDown),
     token: withAction(deps, deps.extensionToken),
     types: withAction(deps, deps.extensionTypes),
+    market: {
+      add: withAction(deps, deps.market.add),
+      list: withAction(deps, deps.market.list),
+      remove: withAction(deps, deps.market.remove),
+    },
   });
   try {
     registerDelegates(program, argv, (fn) => withAction(deps, fn), deps.kitTool);

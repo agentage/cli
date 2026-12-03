@@ -16,6 +16,7 @@ import { readHidden, runConfigure, stdinInput } from './commands/extension/confi
 import { runEnabled, runInstall, runRemove, terminalIo } from './commands/extension/lifecycle.js';
 import { runList, runUpdate as runExtensionUpdate } from './commands/extension/lifecycle-list.js';
 import { loadKitTool } from './commands/extension/kit-tool.js';
+import { runMarketAdd, runMarketList, runMarketRemove } from './commands/extension/market.js';
 import { runRelease } from './commands/extension/release.js';
 import { runExtensionTypes } from './commands/extension/types.js';
 import { runExtensionSetup } from './commands/extension/setup.js';
@@ -28,6 +29,9 @@ import { ensureDaemon } from './lib/daemon/daemon-client.js';
 import { sealOffLine } from './lib/daemon/daemon-health.js';
 import { hostClient } from './lib/daemon/host-client.js';
 import { listMarket, openMarket } from './lib/net/market.js';
+import { npmStep } from './lib/market/repo-build.js';
+import { runGit } from './lib/market/repo-git.js';
+import { readMarkets } from './lib/market/repo-markets-file.js';
 import { noSiteMarket, npmFallbackLine } from './lib/net/market-error.js';
 import { siteFqdn } from './lib/net/origins.js';
 import { refreshUpdateCache, updateHint } from './lib/update/update-cache.js';
@@ -48,7 +52,20 @@ const installer = () =>
     npm: () => prepareNpm(),
     manifest: () => prepareManifest(),
     market: () => openMarket(),
+    repo: { git: runGit(), step: npmStep() },
   });
+
+// This machine's repo markets: git with the user's own credentials, markets.json.
+const repo = { git: runGit(), markets: () => readMarkets() };
+
+// The site market lists the id; an outage is its error, as an install without repo markets has it.
+const siteKnows = async (id: string): Promise<boolean> => {
+  const market = openMarket();
+  if (await market.latest(id)) return true;
+  const down = market.down();
+  if (down && !noSiteMarket(down)) throw down;
+  return false;
+};
 
 // The daemon is started on request by every lifecycle command.
 const lifecycle = { host: async () => hostClient(await ensureDaemon()) };
@@ -58,6 +75,7 @@ const listDeps = {
   available: () => listMarket(),
   market: () => openMarket(),
   npmNewest: npmNewest(() => prepareManifest()),
+  repo,
 };
 
 // After a bare-id install: the line when npm resolved it (no market, or one without the id).
@@ -86,7 +104,8 @@ export const defaultDeps: ProgramDeps = {
   status: (opts) => runStatus(opts),
   update: (opts) => runUpdate(opts),
   authToken: (opts) => runAuthToken(opts),
-  extensionInstall: (opts) => runInstall(opts, { ...lifecycle, fromNpm, hasMarket, sealOff }),
+  extensionInstall: (opts) =>
+    runInstall(opts, { ...lifecycle, fromNpm, hasMarket, sealOff, repo: { repo, siteKnows } }),
   extensionRemove: (opts) => runRemove(opts, { ...lifecycle, io: terminalIo() }),
   extensionList: (opts) => runList(opts, listDeps),
   extensionUpdate: (opts) => runExtensionUpdate(opts, listDeps),
@@ -101,6 +120,11 @@ export const defaultDeps: ProgramDeps = {
   extensionDown: (opts) => runExtensionDown(opts),
   extensionToken: (opts) => runExtensionToken(opts),
   extensionTypes: (opts) => runExtensionTypes(opts),
+  market: {
+    add: (opts) => runMarketAdd(opts, repo),
+    list: (opts) => runMarketList(opts, repo),
+    remove: (opts) => runMarketRemove(opts),
+  },
   daemon: {
     start: () => runDaemonStart(),
     status: () => runDaemonStatus(),

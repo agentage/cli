@@ -3,18 +3,10 @@
  * and the lists exit 0, the market list says market not reachable; an install that needs the
  * market fails (exit 1) and changes nothing.
  */
-import { createServer } from 'node:net';
 import { expect, test } from '@playwright/test';
+import { freePort } from './core/daemon.js';
 import { assertCliBuilt, createCliMachine, type CliMachine } from './helpers.js';
 import { startStubSite, stubEnv, type StubSite } from './stub/auth-server.js';
-
-const freePort = (): Promise<number> =>
-  new Promise((resolve) => {
-    const server = createServer().listen(0, '127.0.0.1', () => {
-      const { port } = server.address() as { port: number };
-      server.close(() => resolve(port));
-    });
-  });
 
 let stub: StubSite;
 let machine: CliMachine;

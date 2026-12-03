@@ -1,5 +1,6 @@
 import { isVersionSpec } from '../../core/installer/version-spec.js';
 import { kitIdProblem } from '../../core/kit-id.js';
+import { parseRepoVersion } from '../../lib/market/repo-version.js';
 import { CliError } from '../../lib/json-output.js';
 
 const ID = /^[a-z][a-z0-9-]*$/;
@@ -22,13 +23,7 @@ const refusedName = (name: string): string | null => {
   return null;
 };
 
-// `probe`, `probe@0.6.2`, or a package name of the id.
-export const specOf = (name: string): { id: string; version?: string } => {
-  const refused = refusedName(name);
-  if (refused) throw new CliError('invalid_argument', refused);
-  const at = name.indexOf('@', 1);
-  const id = (at < 0 ? name : name.slice(0, at)).replace(PACKAGE_PREFIX, '');
-  const version = at < 0 ? undefined : name.slice(at + 1);
+const checked = (name: string, id: string, version: string | undefined): void => {
   if (!ID.test(id) || version === '')
     throw new CliError('invalid_argument', `${name}: not an id, id@version or a folder (./path)`);
   if (version !== undefined && !isVersionSpec(version))
@@ -36,6 +31,20 @@ export const specOf = (name: string): { id: string; version?: string } => {
       'invalid_argument',
       `${name}: after @ only a version, a range or a dist-tag`
     );
+  // The cli builds `<version>+<market>.<commit>` from the clone; a typed one could name any version.
+  const typed = version === undefined ? null : parseRepoVersion(version);
+  if (typed)
+    throw new CliError('invalid_argument', `${name}: install ${typed.market}/${id} instead`);
+};
+
+// `probe`, `probe@0.6.2`, or a package name of the id.
+export const specOf = (name: string): { id: string; version?: string } => {
+  const refused = refusedName(name);
+  if (refused) throw new CliError('invalid_argument', refused);
+  const at = name.indexOf('@', 1);
+  const id = (at < 0 ? name : name.slice(0, at)).replace(PACKAGE_PREFIX, '');
+  const version = at < 0 ? undefined : name.slice(at + 1);
+  checked(name, id, version);
   const owned = kitIdProblem(id);
   if (owned) throw new CliError('invalid_argument', `${name}: ${owned}`);
   return { id, ...(version && { version }) };

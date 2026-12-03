@@ -11,6 +11,8 @@ export interface NpmResult {
 export interface RunNpmOptions {
   cwd?: string;
   env?: NodeJS.ProcessEnv;
+  // The env the child starts from (default: this process's); npm_config_* is removed from it.
+  baseEnv?: NodeJS.ProcessEnv;
   timeoutMs: number;
   // A path from resolveNpmCli, so a caller that resolved once is not resolved again.
   npmCli?: string;
@@ -82,7 +84,7 @@ export const runNpm = (args: string[], opts: RunNpmOptions): Promise<NpmResult> 
     const argv = [opts.npmCli ?? resolveNpmCli(), ...args, '--no-audit', '--no-fund'];
     const options = {
       cwd: opts.cwd,
-      env: scrubNpmEnv(process.env, opts.env),
+      env: scrubNpmEnv(opts.baseEnv ?? process.env, opts.env),
       timeout: opts.timeoutMs,
       maxBuffer: MAX_BUFFER,
       windowsHide: true,

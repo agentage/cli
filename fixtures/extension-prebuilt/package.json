@@ -1,0 +1,26 @@
+{
+  "name": "@agentage/fixture-prebuilt",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "agentage": ">=0.2.0 <0.26.0"
+  },
+  "agentage": {
+    "id": "prebuilt",
+    "parts": {
+      "api": {
+        "entry": "./api.js"
+      },
+      "cli": {
+        "entry": "./cli.js"
+      }
+    },
+    "commands": [
+      {
+        "name": "greet",
+        "summary": "print that it runs with no build"
+      }
+    ]
+  }
+}

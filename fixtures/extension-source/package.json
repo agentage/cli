@@ -1,0 +1,34 @@
+{
+  "name": "@agentage/fixture-source",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "engines": {
+    "agentage": ">=0.2.0 <0.26.0"
+  },
+  "agentage": {
+    "id": "source",
+    "parts": {
+      "api": true,
+      "cli": {
+        "entry": "./dist/cli.js"
+      }
+    },
+    "commands": [
+      {
+        "name": "shout",
+        "summary": "print the text in upper case",
+        "args": [
+          {
+            "name": "text",
+            "type": "string",
+            "required": false
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -8,15 +8,16 @@ not repeat them here.
 
 ## Commands
 
-| Task                | Command                                                                                       |
-| ------------------- | --------------------------------------------------------------------------------------------- |
-| Verify (every push) | `npm run verify` (type-check, e2e type-check, lint, format:check, test, build)                |
-| Coverage (CI)       | `npm run test:coverage` (floors in `vitest.config.ts`)                                        |
-| e2e, PR tier        | `npm run build && npm run test:e2e -- --grep @offline`                                        |
-| e2e, live tier      | `npm run test:e2e -- --grep @smoke` (`AGENTAGE_SITE_FQDN` = target; CI: dispatch `e2e.yml`)   |
-| Pack smoke          | `scripts/pack-smoke.sh`, `scripts/update-smoke.sh` (reads npm) on a packed tarball (`ci.yml`) |
-| Mutation check      | `node scripts/mutate.mjs [ids]`; it edits `src`, so never run it beside verify                |
-| Release             | dispatch `prepare-release.yml`; `release.yml` publishes on the merge (see `docs/release.md`)  |
+| Task                | Command                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| Verify (every push) | `npm run verify` (type-check, e2e type-check, lint, format:check, test, build)                        |
+| Coverage (CI)       | `npm run test:coverage` (floors in `vitest.config.ts`)                                                |
+| e2e, PR tier        | `npm run build && npm run test:e2e -- --grep @offline`                                                |
+| e2e, live tier      | `npm run test:e2e -- --grep @smoke` (`AGENTAGE_SITE_FQDN` = target; CI: dispatch `e2e.yml`)           |
+| e2e, GitHub tier    | `MARKET_FIXTURE_TOKEN=$(gh auth token) npm run test:e2e -- --grep @github` (real private repo; no CI) |
+| Pack smoke          | `scripts/pack-smoke.sh`, `scripts/update-smoke.sh` (reads npm) on a packed tarball (`ci.yml`)         |
+| Mutation check      | `node scripts/mutate.mjs [ids]`; it edits `src`, so never run it beside verify                        |
+| Release             | dispatch `prepare-release.yml`; `release.yml` publishes on the merge (see `docs/release.md`)          |
 
 ## Where facts live
 
@@ -28,6 +29,10 @@ Each row names the doc first, then the code that proves it. Read the doc before 
 - The lifecycle (C1: install, list, update, disable, enable, configure, remove) and the move from
   0.51: `docs/reference.md` "Extension lifecycle"; `src/commands/extension/lifecycle*.ts`,
   `configure.ts`, `src/commands/daemon/installer.ts`, `move.ts`, `src/lib/daemon/host-client.ts`.
+- Repo markets (`extension market add | list | remove`, `install <market>/<id>`, the build on
+  install): `docs/reference.md` "Repo markets"; `src/lib/market/`,
+  `src/commands/extension/market.ts`, `install-repo.ts`, `lifecycle-repo.ts`, `available.ts`,
+  `src/commands/daemon/repo-installer.ts`.
 - The other `extension` subcommands (doctor, check, build, release, up, down, token):
   `docs/reference.md`; `src/commands/extension/` (`check` is in `build.ts`, `down` and `token`
   in `up.ts`), `src/lib/net/market.ts`.
@@ -92,7 +97,7 @@ Each row names the doc first, then the code that proves it. Read the doc before 
 - `src/package-guard.test.ts`: no product or agent-runtime imports; the exact runtime dependency
   list (the core set, plus what the kit daemon and the kit's app build run on); no file in `src`
   imports `express`; the kit is 0.16.0 or newer.
-- `src/lib/json-output.test.ts`: `CODES` in `src/lib/json-output.ts` equals the
+- `src/lib/json-output.test.ts`: `CODES` in `src/lib/json-codes.ts` equals the
   `<!-- codes -->` block of `docs/reference.md`, in order. A new error code changes both.
 - `src/extension-test.test.ts`: the `ctx` members equal the list `docs/reference.md` documents.
 - `src/core/` imports nothing product-shaped.

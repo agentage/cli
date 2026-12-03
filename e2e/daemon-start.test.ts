@@ -3,18 +3,10 @@
  * desktop when AGENTAGE_STARTED_BY=desktop; a second start connects to the same pid.
  */
 import { readFileSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { freePort } from './core/daemon.js';
 import { assertCliBuilt, createCliMachine, type CliMachine } from './helpers.js';
-
-const freePort = (): Promise<number> =>
-  new Promise((resolve) => {
-    const server = createServer().listen(0, '127.0.0.1', () => {
-      const { port } = server.address() as { port: number };
-      server.close(() => resolve(port));
-    });
-  });
 
 let machine: CliMachine;
 let port: number;
