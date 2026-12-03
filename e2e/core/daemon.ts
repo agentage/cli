@@ -1,6 +1,6 @@
 /**
- * A daemon of the test's own: a free loopback port (never 4243), and a stop that proves the
- * daemon and every process under it are gone, by the pids it started.
+ * A daemon of the test's own: a loopback port from its worker's band (never 4243), and a stop
+ * that proves the daemon and every process under it are gone, by the pids it started.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -8,13 +8,27 @@ import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { type CliMachine } from '../helpers.js';
 
-export const freePort = (): Promise<number> =>
+const BAND = 400;
+let turn = 0;
+
+const bindable = (port: number): Promise<boolean> =>
   new Promise((resolve) => {
-    const server = createServer().listen(0, '127.0.0.1', () => {
-      const { port } = server.address() as { port: number };
-      server.close(() => resolve(port));
-    });
+    const server = createServer();
+    server.once('error', () => resolve(false));
+    server.listen(port, '127.0.0.1', () => server.close(() => resolve(true)));
   });
+
+// A band of ports per worker, below the ephemeral range, so no worker and no listen(0) takes it.
+export const freePort = async (
+  worker = Number(process.env['TEST_PARALLEL_INDEX'] ?? 0)
+): Promise<number> => {
+  const base = 20_000 + (worker % 30) * BAND;
+  for (let tries = 0; tries < BAND; tries++) {
+    const port = base + (turn++ % BAND);
+    if (await bindable(port)) return port;
+  }
+  throw new Error(`no free port in ${base}-${base + BAND - 1}`);
+};
 
 // The env that lets a machine start its daemon on a port of its own.
 export const daemonEnv = async (env: NodeJS.ProcessEnv = {}): Promise<NodeJS.ProcessEnv> => ({
@@ -61,4 +75,11 @@ export const stopDaemon = async (host: CliMachine): Promise<void> => {
   const leaked = tree.filter(alive);
   for (const left of leaked) process.kill(left, 'SIGKILL');
   if (leaked.length > 0) throw new Error(`processes left after daemon stop: ${leaked.join(' ')}`);
+};
+
+// Every cleanup runs, also after one throws; then the first error is thrown.
+export const cleanupAll = async (cleanups: (() => Promise<void>)[]): Promise<void> => {
+  const errors: unknown[] = [];
+  for (const cleanup of cleanups) await cleanup().catch((err: unknown) => errors.push(err));
+  if (errors.length > 0) throw errors[0];
 };

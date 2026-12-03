@@ -20,7 +20,7 @@ import {
 import { packFixtures } from '../registry/registry.js';
 import { startStubSite, stubEnv, type StubSite } from '../stub/auth-server.js';
 import { signInVia, type SignInRun } from '../stub/client.js';
-import { daemonEnv, stopDaemon } from './daemon.js';
+import { cleanupAll, daemonEnv, stopDaemon } from './daemon.js';
 import { configFiles, fixtureCopy, hashTree, type ConfigFiles } from './files.js';
 import { machineGit, startTestGit, type MachineGit, type TestGit } from './git.js';
 import { expand, profileDoc, profileWriter, type ProfileSpec } from './profiles.js';
@@ -183,7 +183,7 @@ export const test = base.extend<
       machines.push(made);
       return made.cli;
     });
-    for (const made of machines) await made.cleanup();
+    await cleanupAll(machines.map((made) => made.cleanup));
   },
   cli: async ({ anotherMachine, daemon }, use) =>
     use(anotherMachine(daemon ? await daemonEnv() : {})),

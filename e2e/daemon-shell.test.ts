@@ -2,17 +2,9 @@
  * @offline - the daemon serves the shell package of @agentage/apphost (shell-dashboard 0.6.3): rendered
  * in Chromium, the page names that version and the nav foot holds the Inbox bell.
  */
-import { createServer } from 'node:net';
 import { expect, test } from '@playwright/test';
+import { freePort } from './core/daemon.js';
 import { assertCliBuilt, createCliMachine, type CliMachine } from './helpers.js';
-
-const freePort = (): Promise<number> =>
-  new Promise((resolve) => {
-    const server = createServer().listen(0, '127.0.0.1', () => {
-      const { port } = server.address() as { port: number };
-      server.close(() => resolve(port));
-    });
-  });
 
 let machine: CliMachine;
 let url: string;

@@ -37,8 +37,10 @@ the one file that proves it.
   mid-test. A private repo answers 401 without its credential; `forbidden: true` answers 403;
   `cli.git.credential(user, token)` gives the machine's git a credential helper.
   `cli.git.requests()` lists each request (path, status, whether it carried Authorization).
-- `test.use({ daemon: true })` gives `cli` a daemon on a free port (never 4243); the test's end runs
-  `daemon stop` and fails if a process the daemon started is left (`daemon.ts`, by pid).
+- `test.use({ daemon: true })` gives `cli` a daemon on a free port from its worker's band
+  (20000 to 31999, below the ephemeral range, never 4243); the test's end runs `daemon stop` for
+  each machine, also after one fails, and fails if a process the daemon started is left
+  (`daemon.ts`, by pid; `daemon-port.test.ts` checks the bands and the cleanup).
   `anotherMachine(await daemonEnv(env))` does the same for another machine.
 - `cli.site` is the account the machine signs in to (`cli.signIn()` runs `setup --no-browser`
   through it), the same for every machine of the test: `cli.site.requests('/v1/profile')` lists
@@ -60,14 +62,17 @@ ping`, the name clash, `extension up`, `down` and `token` reaching the kit), `st
   machine in your account (register, seen, disconnected; failures change nothing);
   `platform-token.test.ts` - a site naming a platform (`cli.site.platform()`): the JWT PAT setup
   mints with the session, reuses, replaces and revokes. `market-repo*.test.ts` - repo markets
-  (`extension market add | list | remove`, install, update, a private repo, a lost tree), on
-  `cli.git` and a daemon of their own; `markets.ts` reads their files.
+  (`extension market add | list | remove`, install, update, a private repo, a lost tree, and in
+  `market-repo-safety.test.ts` a link out of the folder and the repo's `.npmrc`), on `cli.git`
+  and a daemon of their own; `markets.ts` reads their files and scans them for a token in each
+  form it can take (`market-repo-leaks.test.ts` checks the scan).
 
 Run: `npm run build && npx playwright test e2e/core`. Every spec is `@offline`: loopback only, no
 secrets.
 
 `e2e/github/market-fixture.test.ts` is `@github`, not `@offline`: it runs the built cli against real
 github.com and the private repo `agentage/market-fixture`, with a throwaway HOME and an empty git
-config. It needs `MARKET_FIXTURE_TOKEN` (passed to the cli as `GH_TOKEN`) and fails without it.
+config. It needs `MARKET_FIXTURE_TOKEN` (passed to the cli as `GH_TOKEN`) and fails without it;
+its last test also proves that a stale `GH_TOKEN` falls back to git's own credential.
 Run: `npm run build && MARKET_FIXTURE_TOKEN=$(gh auth token) npm run test:e2e -- --grep @github`.
 No CI job runs it yet.
