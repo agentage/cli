@@ -12,7 +12,7 @@ import {
 } from '../../core/installer/tree.js';
 import { messageOf } from '../../lib/json-output.js';
 import { runBuild, type NpmStep } from '../../lib/market/repo-build.js';
-import { commitOf, exportFolder, keepCommit } from '../../lib/market/repo-cache.js';
+import { commitOf, exportFolder, keepCommit, withCloneLock } from '../../lib/market/repo-cache.js';
 import { offersAt, type RepoOffer } from '../../lib/market/repo-entries.js';
 import { type Git } from '../../lib/market/repo-git.js';
 import { marketNamed } from '../../lib/market/repo-markets-file.js';
@@ -123,6 +123,6 @@ export const installRepo = async (
     commitTree(packagesDir(), built.staging, `${id}@${full}`);
     return join(treePath(packagesDir(), `${id}@${full}`), 'node_modules', built.name);
   });
-  await keepCommit(deps.git, at.repo, id, at.commit);
+  await withCloneLock(at.repo, () => keepCommit(deps.git, at.repo, id, at.commit));
   return dir;
 };
