@@ -8,15 +8,16 @@ not repeat them here.
 
 ## Commands
 
-| Task                | Command                                                                                       |
-| ------------------- | --------------------------------------------------------------------------------------------- |
-| Verify (every push) | `npm run verify` (type-check, e2e type-check, lint, format:check, test, build)                |
-| Coverage (CI)       | `npm run test:coverage` (floors in `vitest.config.ts`)                                        |
-| e2e, PR tier        | `npm run build && npm run test:e2e -- --grep @offline`                                        |
-| e2e, live tier      | `npm run test:e2e -- --grep @smoke` (`AGENTAGE_SITE_FQDN` = target; CI: dispatch `e2e.yml`)   |
-| Pack smoke          | `scripts/pack-smoke.sh`, `scripts/update-smoke.sh` (reads npm) on a packed tarball (`ci.yml`) |
-| Mutation check      | `node scripts/mutate.mjs [ids]`; it edits `src`, so never run it beside verify                |
-| Release             | dispatch `prepare-release.yml`; `release.yml` publishes on the merge (see `docs/release.md`)  |
+| Task                | Command                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| Verify (every push) | `npm run verify` (type-check, e2e type-check, lint, format:check, test, build)                        |
+| Coverage (CI)       | `npm run test:coverage` (floors in `vitest.config.ts`)                                                |
+| e2e, PR tier        | `npm run build && npm run test:e2e -- --grep @offline`                                                |
+| e2e, live tier      | `npm run test:e2e -- --grep @smoke` (`AGENTAGE_SITE_FQDN` = target; CI: dispatch `e2e.yml`)           |
+| e2e, GitHub tier    | `MARKET_FIXTURE_TOKEN=$(gh auth token) npm run test:e2e -- --grep @github` (real private repo; no CI) |
+| Pack smoke          | `scripts/pack-smoke.sh`, `scripts/update-smoke.sh` (reads npm) on a packed tarball (`ci.yml`)         |
+| Mutation check      | `node scripts/mutate.mjs [ids]`; it edits `src`, so never run it beside verify                        |
+| Release             | dispatch `prepare-release.yml`; `release.yml` publishes on the merge (see `docs/release.md`)          |
 
 ## Where facts live
 

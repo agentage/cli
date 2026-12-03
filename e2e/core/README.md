@@ -65,3 +65,9 @@ ping`, the name clash, `extension up`, `down` and `token` reaching the kit), `st
 
 Run: `npm run build && npx playwright test e2e/core`. Every spec is `@offline`: loopback only, no
 secrets.
+
+`e2e/github/market-fixture.test.ts` is `@github`, not `@offline`: it runs the built cli against real
+github.com and the private repo `agentage/market-fixture`, with a throwaway HOME and an empty git
+config. It needs `MARKET_FIXTURE_TOKEN` (passed to the cli as `GH_TOKEN`) and fails without it.
+Run: `npm run build && MARKET_FIXTURE_TOKEN=$(gh auth token) npm run test:e2e -- --grep @github`.
+No CI job runs it yet.
