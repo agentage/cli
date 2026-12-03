@@ -420,6 +420,9 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   refused naming that repo; the same repo again changes nothing. A failed add writes nothing.
   A fetch, a failed first add and `market remove` hold `markets/<owner>/<repo>.git.lock` beside
   the clone, so two cli processes never change one clone at once (the second waits).
+  `markets.json` changes only under its own lock (`markets.json.lock`), read again under it, so
+  two adds at once both land. A `markets.json` with a row this cli cannot read (a hand edit) is
+  never rewritten: `market add` and `market remove` refuse, naming the file.
 - git runs with your own credentials (git config, credential helper) and `GIT_TERMINAL_PROMPT=0`.
   `GH_TOKEN` or `GITHUB_TOKEN` reaches git only through its env config (an `http.extraheader`
   for `https://github.com/`): never in argv, a file or the output; the cli stores no token; a

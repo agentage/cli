@@ -1,6 +1,9 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ensureConfigDir, getConfigDir } from '../fs/config.js';
+import { withFileLock } from '../fs/file-lock.js';
 import { isRecord, readJson, writeJsonAtomic } from '../fs/json-file.js';
+import { CliError } from '../json-output.js';
 import { MARKET_NAME } from './repo-manifest.js';
 
 // One repo market of this machine: no token, no account call.
@@ -28,9 +31,26 @@ export const readMarkets = (): RepoMarket[] => {
   return Array.isArray(doc?.['markets']) ? doc['markets'].filter(isMarket) : [];
 };
 
+// Every row for a rewrite: a row the reader would drop is someone's edit, never written away.
+export const marketsToWrite = (): RepoMarket[] => {
+  if (!existsSync(marketsPath())) return [];
+  const rows = readJson(marketsPath(), isRecord)?.['markets'];
+  if (Array.isArray(rows) && rows.every(isMarket)) return rows;
+  throw new CliError(
+    'market_failed',
+    `${marketsPath()} holds rows this cli cannot read; fix or remove them (nothing changed)`
+  );
+};
+
 export const writeMarkets = (markets: RepoMarket[]): void => {
   ensureConfigDir();
   writeJsonAtomic(marketsPath(), { version: 1, markets });
+};
+
+// A read-modify-write of markets.json: under its lock, from the file as it is now.
+export const withMarkets = <T>(fn: (markets: RepoMarket[]) => T): Promise<T> => {
+  ensureConfigDir();
+  return withFileLock(marketsPath(), () => fn(marketsToWrite()));
 };
 
 export const marketNamed = (name: string): RepoMarket | null =>
