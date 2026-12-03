@@ -420,10 +420,12 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   line: installs from this market run its build scripts as you, outside the seal, with your files
   in reach; add only a market you trust. No manifest is `no_manifest`; a bad one
   `invalid_manifest`, naming the field; a name another repo has is refused naming that repo; the
-  same repo again changes nothing. A failed add writes nothing. A fetch, a failed first add and
+  same repo again changes nothing. A failed add writes nothing. A fetch, `market add` and
   `market remove` hold `markets/<owner>/<repo>.git.lock` beside the clone, so two cli processes
   never change one clone at once (the second waits). `markets.json` changes only under its own
-  lock (`markets.json.lock`), read again under it, so two adds at once both land. A `markets.json`
+  lock (`markets.json.lock`), read again under it, so two adds at once both land. Add and remove
+  take the clone lock first, then the `markets.json` lock, so a repo's row and its clone change
+  together: a remove and an add of one repo at once leave both or neither. A `markets.json`
   with a row this cli cannot read (a hand edit) is never rewritten: `market add` and
   `market remove` refuse, naming the file.
 - git runs with your own credentials (git config, credential helper) and `GIT_TERMINAL_PROMPT=0`.

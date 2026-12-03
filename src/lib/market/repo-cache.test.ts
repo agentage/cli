@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect } from 'vitest';
 import { test } from '../../test/config-dir.js';
 import { manifest, remotes } from '../../test/git-repos.js';
-import { cacheDir, syncRepo, withCloneLock } from './repo-cache.js';
+import { cacheDir, syncLocked, syncRepo, withCloneLock } from './repo-cache.js';
 import { type Git } from './repo-git.js';
 
 // git as given, counting the runs in flight at once that write the clone.
@@ -50,9 +50,11 @@ describe('the clone lock', () => {
   test('a first sync whose check fails leaves no clone and no lock', async () => {
     const r = remotes();
     r.commit('acme/tools', { 'agentage-market.json': manifest('acme', []) });
-    const refused = syncRepo(r.git, 'acme/tools', async () => {
-      throw new Error('not this one');
-    });
+    const refused = withCloneLock('acme/tools', () =>
+      syncLocked(r.git, 'acme/tools', async () => {
+        throw new Error('not this one');
+      })
+    );
     await expect(refused).rejects.toThrow('not this one');
     expect(existsSync(cacheDir('acme/tools'))).toBe(false);
     expect(existsSync(`${cacheDir('acme/tools')}.lock`)).toBe(false);

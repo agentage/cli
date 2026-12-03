@@ -39,27 +39,30 @@ export const withCloneLock = <T>(repo: string, fn: () => Promise<T>): Promise<T>
   return withLongLock(cacheDir(repo), `another sync of ${repo}`, fn);
 };
 
+// The sync for a caller that holds the clone lock already (`market add`).
 // CURRENT moves only after the manifest and `check` pass; a failed first sync leaves no clone.
-export const syncRepo = (
+export const syncLocked = async (
   git: Git,
   repo: string,
   check: (commit: string) => Promise<void> = async () => {}
-): Promise<Synced> =>
-  withCloneLock(repo, async () => {
-    const dir = cacheDir(repo);
-    const fresh = !existsSync(dir);
-    try {
-      if (fresh) await gitOk(git, repo, ['init', '-q', '--bare', '--', dir]);
-      const synced = await fetchNewest(git, repo);
-      await manifestAt(git, { repo, commit: synced.commit });
-      await check(synced.commit);
-      await gitOk(git, repo, [...gitDir(repo), 'update-ref', CURRENT, synced.commit]);
-      return synced;
-    } catch (err) {
-      if (fresh) rmSync(dir, { recursive: true, force: true });
-      throw err;
-    }
-  });
+): Promise<Synced> => {
+  const dir = cacheDir(repo);
+  const fresh = !existsSync(dir);
+  try {
+    if (fresh) await gitOk(git, repo, ['init', '-q', '--bare', '--', dir]);
+    const synced = await fetchNewest(git, repo);
+    await manifestAt(git, { repo, commit: synced.commit });
+    await check(synced.commit);
+    await gitOk(git, repo, [...gitDir(repo), 'update-ref', CURRENT, synced.commit]);
+    return synced;
+  } catch (err) {
+    if (fresh) rmSync(dir, { recursive: true, force: true });
+    throw err;
+  }
+};
+
+export const syncRepo = (git: Git, repo: string): Promise<Synced> =>
+  withCloneLock(repo, () => syncLocked(git, repo));
 
 const PINS = 'refs/agentage/installed/';
 
