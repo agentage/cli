@@ -413,8 +413,9 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   one line: control characters (ESC among them) are removed and it is cut at 200 characters; a
   `path` with a control character is invalid. Repo text in an error (an `agentage.id`, git's or
   npm's lines, a link name) prints with no control character.
-- The version is the newest release tag `v<x.y.z>` (no prerelease); a repo with no such tag gives
-  its default branch HEAD. The extension's version is its `package.json` `version` at that ref.
+- The newest release tag `v<x.y.z>` (no prerelease) picks the commit; a repo with no such tag
+  gives its default branch HEAD. The tag names no version: the extension's version is its
+  `package.json` `version` at that commit.
 - `market add` clones into `markets/<owner>/<repo>.git` in the config folder (shallow, bare, no
   URL and no credential in it) and writes `markets.json` (`name`, `repo`, `added`). It prints one
   line: installs from this market run its build scripts as you, outside the seal, with your files
