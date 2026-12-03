@@ -27,6 +27,19 @@ the one file that proves it.
   for `extension install <path>`; `anotherMachine(env)` makes another machine in the same test.
   `files.ts` holds the kit's config-dir, hash and fixture-copy helpers, `profiles.ts` the profile
   documents, `registry.ts` the test's registry and `publish`.
+- `cli.git` is GitHub on loopback (`git.ts`, `git-server.ts`): `git http-backend` behind a test
+  server, with each machine's own gitconfig (outside HOME) sending `https://github.com/` there by
+  `insteadOf`; no git config of the developer is read. `cli.git.repo('acme/tools', { name, extensions:
+{ 'extensions/x': 'x' }, tags: ['v1.0.0'], private: { user, token } })` pushes a repo whose
+  manifest lists each folder (`'x'` is `cli.git.source('x')`, a copy of `fixtures/extension-source`
+  as extension `x` with command `x-shout`; `{ id, folder }` lists any folder under any id);
+  `manifest` writes the file as given (`null`: none). `repo.commit(files, tags)` adds a commit
+  mid-test. A private repo answers 401 without its credential, 403 with another;
+  `cli.git.credential(user, token)` gives the machine's git a credential helper.
+  `cli.git.requests()` lists each request (path, status, whether it carried Authorization).
+- `test.use({ daemon: true })` gives `cli` a daemon on a free port (never 4243); the test's end runs
+  `daemon stop` and fails if a process the daemon started is left (`daemon.ts`, by pid).
+  `anotherMachine(await daemonEnv(env))` does the same for another machine.
 - `cli.site` is the account the machine signs in to (`cli.signIn()` runs `setup --no-browser`
   through it), the same for every machine of the test: `cli.site.requests('/v1/profile')` lists
   what the CLI sent to the account routes (method, path, status, `ifMatch`, `ifNoneMatch`, `body`),
@@ -46,7 +59,9 @@ ping`, the name clash, `extension up`, `down` and `token` reaching the kit), `st
   (pull, create, the account check); `machines.test.ts` - this
   machine in your account (register, seen, disconnected; failures change nothing);
   `platform-token.test.ts` - a site naming a platform (`cli.site.platform()`): the JWT PAT setup
-  mints with the session, reuses, replaces and revokes.
+  mints with the session, reuses, replaces and revokes. `market-repo*.test.ts` - repo markets
+  (`extension market add | list | remove`, install, update, a private repo, a lost tree), on
+  `cli.git` and a daemon of their own; `markets.ts` reads their files.
 
 Run: `npm run build && npx playwright test e2e/core`. Every spec is `@offline`: loopback only, no
 secrets.

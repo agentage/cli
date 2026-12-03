@@ -2,7 +2,9 @@
  * The test kit for e2e/core. Every test starts on a new machine: `cli` has its own config dir,
  * HOME, npm cache and npm userconfig, and its own loopback site, which is also the account
  * (`cli.site`), and its own loopback npm registry serving the fixtures (`cli.registry`), packed
- * once per worker. `anotherMachine(env)` adds a machine of the same account and registry.
+ * once per worker, and its own loopback GitHub (`cli.git`). `anotherMachine(env)` adds a machine of
+ * the same account, registry and GitHub. `test.use({ daemon: true })` gives `cli` a daemon of its
+ * own on a free port, stopped (with every process under it) when the test ends.
  */
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,7 +20,9 @@ import {
 import { packFixtures } from '../registry/registry.js';
 import { startStubSite, stubEnv, type StubSite } from '../stub/auth-server.js';
 import { signInVia, type SignInRun } from '../stub/client.js';
+import { daemonEnv, stopDaemon } from './daemon.js';
 import { configFiles, fixtureCopy, hashTree, type ConfigFiles } from './files.js';
+import { machineGit, startTestGit, type MachineGit, type TestGit } from './git.js';
 import { expand, profileDoc, profileWriter, type ProfileSpec } from './profiles.js';
 import { oldSetup } from './old-setup.js';
 import { testRegistry, type TestRegistry } from './registry.js';
@@ -39,6 +43,10 @@ export interface Run {
 export interface Machine extends ConfigFiles {
   // The loopback npm registry the profiles send `@agentage` to: its `url`, and `publish`.
   registry: TestRegistry;
+  // The config dir itself, for a search of every file in it.
+  configDir: string;
+  // GitHub on loopback: `repo`, `source`, `requests`, and `credential` for this machine's git.
+  git: MachineGit;
   // One command line, split on spaces (no shell); `env` is added for this run, undefined unsets.
   run: (command: string, env?: NodeJS.ProcessEnv) => Promise<Run>;
   start: (command: string) => SetupProcess;
@@ -82,12 +90,15 @@ const machine = (
   host: CliMachine,
   scratch: string,
   registry: TestRegistry,
-  site: StubSite
+  site: StubSite,
+  git: MachineGit
 ): Machine => {
   const files = configFiles(host.configDir);
   const docOf = profileDoc(registry.url, files);
   return {
     registry,
+    git,
+    configDir: host.configDir,
     run: async (command, env = {}) => toRun(await host.exec(words(command), 90_000, env)),
     start: (command) => host.startSetup(words(command)),
     signIn: () => signInVia(host),
@@ -103,26 +114,37 @@ const machine = (
 
 // A new machine: config dir and HOME from createCliMachine, plus its own npm cache and
 // userconfig outside HOME, so a spec can assert HOME stays empty.
-const newMachine = (site: StubSite, registry: TestRegistry, env: NodeJS.ProcessEnv) => {
+const newMachine = (
+  site: StubSite,
+  registry: TestRegistry,
+  git: TestGit,
+  env: NodeJS.ProcessEnv
+) => {
   const scratch = mkdtempSync(join(tmpdir(), 'agentage-e2e-npm-'));
+  const own = machineGit(git, scratch);
   const host = createCliMachine({
     ...stubEnv(site),
+    ...own.env,
     AGENTAGE_EXTENSIONS_DIR: undefined,
     npm_config_cache: join(scratch, 'cache'),
     npm_config_userconfig: join(scratch, 'npmrc'),
     ...env,
   });
-  const cleanup = (): void => {
-    host.cleanup();
-    rmSync(scratch, { recursive: true, force: true });
+  const cleanup = async (): Promise<void> => {
+    await stopDaemon(host).finally(() => {
+      host.cleanup();
+      rmSync(scratch, { recursive: true, force: true });
+    });
   };
-  return { cli: machine(host, scratch, registry, site), cleanup };
+  return { cli: machine(host, scratch, registry, site, own.git), cleanup };
 };
 
 export const test = base.extend<
   {
     site: StubSite;
     registry: TestRegistry;
+    git: TestGit;
+    daemon: boolean;
     anotherMachine: (env?: NodeJS.ProcessEnv) => Machine;
     cli: Machine;
   },
@@ -148,14 +170,21 @@ export const test = base.extend<
     await use(registry);
     await close();
   },
-  anotherMachine: async ({ site, registry }, use) => {
-    const machines: { cleanup: () => void }[] = [];
+  git: async ({}, use) => {
+    const { git, close } = await startTestGit();
+    await use(git);
+    await close();
+  },
+  daemon: [false, { option: true }],
+  anotherMachine: async ({ site, registry, git }, use) => {
+    const machines: { cleanup: () => Promise<void> }[] = [];
     await use((env = {}) => {
-      const made = newMachine(site, registry, env);
+      const made = newMachine(site, registry, git, env);
       machines.push(made);
       return made.cli;
     });
-    for (const made of machines) made.cleanup();
+    for (const made of machines) await made.cleanup();
   },
-  cli: async ({ anotherMachine }, use) => use(anotherMachine()),
+  cli: async ({ anotherMachine, daemon }, use) =>
+    use(anotherMachine(daemon ? await daemonEnv() : {})),
 });
