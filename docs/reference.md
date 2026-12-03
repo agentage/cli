@@ -1099,7 +1099,7 @@ there) has its own code and a one-line message, never a stack trace.
 
 The cli's own codes:
 
-<!-- codes: the same list as CODES in src/lib/json-output.ts; a test keeps them equal -->
+<!-- codes: the same list as CODES in src/lib/json-codes.ts; a test keeps them equal -->
 
 `already_installed`, `already_running`, `auth_required`, `auth_unavailable`, `build_failed`,
 `cancelled`, `confirmation_required`, `daemon_disabled`, `daemon_unavailable`,

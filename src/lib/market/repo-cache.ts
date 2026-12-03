@@ -39,8 +39,7 @@ export const withCloneLock = <T>(repo: string, fn: () => Promise<T>): Promise<T>
   return withLongLock(cacheDir(repo), `another sync of ${repo}`, fn);
 };
 
-// The newest ref, under the clone's lock; CURRENT moves only once its manifest and `check` pass.
-// A first sync that fails, or whose check fails, leaves no folder behind.
+// CURRENT moves only after the manifest and `check` pass; a failed first sync leaves no clone.
 export const syncRepo = (
   git: Git,
   repo: string,

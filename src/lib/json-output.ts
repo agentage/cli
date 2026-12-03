@@ -2,50 +2,9 @@ import { CommanderError, type Command } from 'commander';
 import { NotPushedError } from '../core/profile/cloud.js';
 import { AuthRequiredError, TransientAuthError } from './auth/auth-errors.js';
 import { TokenRequestError } from './auth/oauth.js';
+import { type Code } from './json-codes.js';
 
-// Every code of the cli's own: docs/reference.md lists the same, and a test keeps them equal.
-export const CODES = [
-  'already_installed',
-  'already_running',
-  'auth_required',
-  'auth_unavailable',
-  'build_failed',
-  'cancelled',
-  'confirmation_required',
-  'daemon_disabled',
-  'daemon_unavailable',
-  'daemon_unresponsive',
-  'disk_full',
-  'error',
-  'extension_failed',
-  'integrity_drift',
-  'invalid_argument',
-  'invalid_manifest',
-  'market_auth',
-  'market_failed',
-  'market_timeout',
-  'market_unreachable',
-  'needed_by_dependents',
-  'network_unavailable',
-  'no_discovery',
-  'no_manifest',
-  'no_market',
-  'not_conforming',
-  'not_installed',
-  'not_pushed',
-  'permission_denied',
-  'port_in_use',
-  'profile_invalid',
-  'release_refused',
-  'secret_refused',
-  'stop_failed',
-  'timeout',
-  'token_request_failed',
-  'uncommitted_changes',
-  'usage',
-] as const;
-
-export type Code = (typeof CODES)[number];
+export { CODES, type Code } from './json-codes.js';
 
 // An error with a stable snake_case code for `--json`; any other error is `error`.
 export class CliError extends Error {

@@ -97,7 +97,7 @@ Each row names the doc first, then the code that proves it. Read the doc before 
 - `src/package-guard.test.ts`: no product or agent-runtime imports; the exact runtime dependency
   list (the core set, plus what the kit daemon and the kit's app build run on); no file in `src`
   imports `express`; the kit is 0.16.0 or newer.
-- `src/lib/json-output.test.ts`: `CODES` in `src/lib/json-output.ts` equals the
+- `src/lib/json-output.test.ts`: `CODES` in `src/lib/json-codes.ts` equals the
   `<!-- codes -->` block of `docs/reference.md`, in order. A new error code changes both.
 - `src/extension-test.test.ts`: the `ctx` members equal the list `docs/reference.md` documents.
 - `src/core/` imports nothing product-shaped.
