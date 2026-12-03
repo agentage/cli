@@ -29,7 +29,8 @@ type InstallError = (code: string, status: 400 | 404 | 502, message: string) => 
 
 const noEscape = (dir: string): void => {
   const link = escapingLink(dir);
-  if (link) throw new Error(`${link} is a link that points outside the extension folder`);
+  if (link !== null)
+    throw new Error(`${link.shown} is a link that points outside the extension folder`);
 };
 
 // The tree's own package.json names the one package, as an npm tree does: packageDir reads it.

@@ -84,6 +84,18 @@ describe('the installer, for a repo-market version', () => {
     expect(readdirSync(join(packagesDir(), 'trees'))).toEqual([]);
   });
 
+  test('a link named only ESC that leaves the folder: BUILD_FAILED, no tree', async () => {
+    const { commit, step, install } = await setup();
+    step.mockImplementation(async (_args, cwd) => {
+      symlinkSync('../../../../../..', join(cwd, '\x1b'));
+      return { code: 0, stdout: '', stderr: '' };
+    });
+    await expect(
+      install({ id: 'src', version: repoVersion('0.1.0', 'acme', commit) })
+    ).rejects.toMatchObject({ code: 'BUILD_FAILED', message: expect.stringContaining('control') });
+    expect(readdirSync(join(packagesDir(), 'trees'))).toEqual([]);
+  });
+
   test('an invalid entry, an unknown id, a gone market or a lost commit is refused', async () => {
     const { commit, install } = await setup();
     const at = (id: string, c = commit, m = 'acme') =>

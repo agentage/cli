@@ -54,6 +54,6 @@ describe('repo text that reaches the terminal', () => {
     const root = dir.at('ctl');
     mkdirSync(root, { recursive: true });
     symlinkSync('/etc', join(root, `x${RED}y`));
-    expect(escapingLink(root)).toBe('x[31my');
+    expect(escapingLink(root)).toEqual({ shown: 'x[31my' });
   });
 });

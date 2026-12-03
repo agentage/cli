@@ -12,7 +12,7 @@ describe('escapingLink', () => {
     symlinkSync('../a.txt', join(root, 'lib', 'in'));
     expect(escapingLink(root)).toBeNull();
     symlinkSync('../../markets.json', join(root, 'lib', 'out'));
-    expect(escapingLink(root)).toBe(join('lib', 'out'));
+    expect(escapingLink(root)).toEqual({ shown: join('lib', 'out') });
   });
 
   test('a link through another link that leaves the folder is named', ({ dir }) => {
@@ -20,19 +20,28 @@ describe('escapingLink', () => {
     mkdirSync(join(root, 'a', 'b', 'c'), { recursive: true });
     symlinkSync('../../..', join(root, 'a', 'b', 'c', 'up'));
     symlinkSync('a/b/c/up/../../../..', join(root, 'out'));
-    expect(escapingLink(root)).toBe('out');
+    expect(escapingLink(root)).toEqual({ shown: 'out' });
   });
 
   test('a dangling link and a link loop are refused', ({ dir }) => {
     const root = dir.at('dangling');
     mkdirSync(root, { recursive: true });
     symlinkSync('nothing-here', join(root, 'gone'));
-    expect(escapingLink(root)).toBe('gone');
+    expect(escapingLink(root)).toEqual({ shown: 'gone' });
     const loop = dir.at('loop');
     mkdirSync(loop, { recursive: true });
     symlinkSync('b', join(loop, 'a'));
     symlinkSync('a', join(loop, 'b'));
     expect(escapingLink(loop)).not.toBeNull();
+  });
+
+  test('a link named only by control characters (ESC) that leaves the folder is refused', ({
+    dir,
+  }) => {
+    const root = dir.at('esc');
+    mkdirSync(root, { recursive: true });
+    symlinkSync('../../markets.json', join(root, '\x1b'));
+    expect(escapingLink(root)).toEqual({ shown: '(a name of control characters only)' });
   });
 
   test('npm-style links in node_modules (.bin, a local package) pass', ({ dir }) => {
