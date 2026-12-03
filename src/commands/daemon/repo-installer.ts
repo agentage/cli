@@ -1,5 +1,5 @@
-import { lstatSync, mkdirSync, readdirSync, readlinkSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { packageDir, packagesDir } from '../../core/installer/package-dir.js';
 import {
   clearStaging,
@@ -15,6 +15,7 @@ import { runBuild, type NpmStep } from '../../lib/market/repo-build.js';
 import { commitOf, exportFolder, keepCommit, withCloneLock } from '../../lib/market/repo-cache.js';
 import { offersAt, type RepoOffer } from '../../lib/market/repo-entries.js';
 import { type Git } from '../../lib/market/repo-git.js';
+import { escapingLink } from '../../lib/market/repo-links.js';
 import { marketNamed } from '../../lib/market/repo-markets-file.js';
 import { type RepoVersion } from '../../lib/market/repo-version.js';
 
@@ -25,22 +26,9 @@ export interface RepoInstallDeps {
 
 type InstallError = (code: string, status: 400 | 404 | 502, message: string) => Error;
 
-const inside = (root: string, path: string): boolean => {
-  const rel = relative(root, path);
-  return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
-};
-
-// A symlink in the folder may point only inside it.
-export const escapingLink = (root: string, dir = root): string | null => {
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    const stat = lstatSync(path);
-    if (stat.isSymbolicLink() && !inside(root, resolve(dirname(path), readlinkSync(path))))
-      return relative(root, path);
-    const deeper = stat.isDirectory() ? escapingLink(root, path) : null;
-    if (deeper) return deeper;
-  }
-  return null;
+const noEscape = (dir: string): void => {
+  const link = escapingLink(dir);
+  if (link) throw new Error(`${link} is a link that points outside the extension folder`);
 };
 
 // The tree's own package.json names the one package, as an npm tree does: packageDir reads it.
@@ -62,9 +50,9 @@ const buildTree = async (
   try {
     mkdirSync(dir, { recursive: true });
     await exportFolder(deps.git, at.repo, { commit: at.commit, path: offer.path }, dir);
-    const link = escapingLink(dir);
-    if (link) throw new Error(`${link} points outside the extension folder`);
+    noEscape(dir);
     await runBuild(dir, deps.step);
+    noEscape(dir);
   } catch (err) {
     discardTree(staging);
     throw err;

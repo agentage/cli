@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, vi } from 'vitest';
 import { packagesDir } from '../../core/installer/package-dir.js';
@@ -9,7 +9,6 @@ import { repoVersion } from '../../lib/market/repo-version.js';
 import { fixture, test } from '../../test/config-dir.js';
 import { manifest, pkgJson, remotes } from '../../test/git-repos.js';
 import { cliInstaller } from './installer.js';
-import { escapingLink } from './repo-installer.js';
 
 const BUILT = { scripts: { build: 'node build.js' } };
 
@@ -70,6 +69,18 @@ describe('the installer, for a repo-market version', () => {
       code: 'BUILD_FAILED',
       message: expect.stringContaining('tsc: error TS1'),
     });
+    expect(readdirSync(join(packagesDir(), 'trees'))).toEqual([]);
+  });
+
+  test('a build that leaves a link out of the folder: BUILD_FAILED naming it, no tree', async () => {
+    const { commit, step, install } = await setup();
+    step.mockImplementation(async (_args, cwd) => {
+      symlinkSync('../../../../../..', join(cwd, 'leak'));
+      return { code: 0, stdout: '', stderr: '' };
+    });
+    await expect(
+      install({ id: 'src', version: repoVersion('0.1.0', 'acme', commit) })
+    ).rejects.toMatchObject({ code: 'BUILD_FAILED', message: expect.stringContaining('leak') });
     expect(readdirSync(join(packagesDir(), 'trees'))).toEqual([]);
   });
 
@@ -146,15 +157,3 @@ describe('fixtures/extension-source', () => {
 type CreateCli = (ctx: { out: { log: (t: unknown) => void }; args: Record<string, unknown> }) => {
   shout: () => Promise<number>;
 };
-
-describe('escapingLink', () => {
-  test('a symlink inside the folder is fine; one out of it is named', ({ dir }) => {
-    const root = dir.at('ext');
-    mkdirSync(join(root, 'lib'), { recursive: true });
-    writeFileSync(join(root, 'a.txt'), 'a');
-    symlinkSync('../a.txt', join(root, 'lib', 'in'));
-    expect(escapingLink(root)).toBeNull();
-    symlinkSync('../../markets.json', join(root, 'lib', 'out'));
-    expect(escapingLink(root)).toBe(join('lib', 'out'));
-  });
-});

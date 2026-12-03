@@ -68,7 +68,7 @@ export const remotes = (extra: NodeJS.ProcessEnv = {}): Remotes => {
     return run(work, ['rev-parse', 'HEAD']).trim();
   };
   const copy = (repo: string, from: string, to: string) =>
-    cpSync(from, join(workOf(root, repo), to), { recursive: true });
+    cpSync(from, join(workOf(root, repo), to), { recursive: true, verbatimSymlinks: true });
   return { root, env, git: runGit(env), commit, copy };
 };
 
