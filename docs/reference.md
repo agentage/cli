@@ -417,8 +417,10 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   refused naming that repo; the same repo again changes nothing. A failed add writes nothing.
 - git runs with your own credentials (git config, credential helper) and `GIT_TERMINAL_PROMPT=0`.
   `GH_TOKEN` or `GITHUB_TOKEN` reaches git only through its env config (an `http.extraheader`
-  for `https://github.com/`): never in argv, a file or the output; the cli stores no token. No
-  access, or no such repo, is `market_auth`. The clone URL is always
+  for `https://github.com/`): never in argv, a file or the output; the cli stores no token; a
+  URL that `insteadOf` sends to another host gets no header. No access, or no such repo, is
+  `market_auth`, with one message (`no such repo, or no access to it`): git's 401 and 403, and its
+  404, which is how GitHub answers a private repo you cannot see. The clone URL is always
   `https://github.com/<owner>/<repo>.git`, so git's `url.<base>.insteadOf` can redirect it.
 - `install <market>/<id>` takes that market's newest ref (a version after `@` is refused). A bare
   `<id>` takes the site market when it lists the id; else the one repo market that lists it; in

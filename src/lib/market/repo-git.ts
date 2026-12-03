@@ -61,8 +61,9 @@ export const runGit =
       });
     });
 
+// GitHub answers 404 for a private repo without access: "not found" and "no access" are one case.
 const AUTH =
-  /terminal prompts disabled|Authentication failed|could not read Username|Repository not found|returned error: 40[134]/i;
+  /terminal prompts disabled|Authentication failed|could not read Username|Repository not found|repository '[^']*' not found|returned error: 40[134]/i;
 const NETWORK = /Could not resolve host|Failed to connect|Connection timed out|Connection refused/i;
 
 const lastLine = (text: string): string =>

@@ -48,6 +48,21 @@ describe('gitError', () => {
       'market_auth',
     ],
     ['remote: Repository not found.\nfatal: repository not found', 'market_auth'],
+    // git's own words for 401 with no credential, 401 with a bad one, 403 and 404.
+    [
+      "fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+      'market_auth',
+    ],
+    ["fatal: Authentication failed for 'https://github.com/acme/tools.git/'", 'market_auth'],
+    [
+      "fatal: unable to access 'https://github.com/acme/tools.git/': The requested URL returned error: 403",
+      'market_auth',
+    ],
+    ["fatal: repository 'https://github.com/acme/tools.git/' not found", 'market_auth'],
+    [
+      "remote: Repository not found.\nfatal: repository 'https://github.com/acme/tools.git/' not found",
+      'market_auth',
+    ],
     ['fatal: unable to access: Could not resolve host: github.com', 'market_unreachable'],
     ['fatal: something else', 'market_failed'],
     ['', 'market_failed'],
