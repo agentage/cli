@@ -37,26 +37,31 @@ export const buildEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEn
   GIT_TERMINAL_PROMPT: '0',
 });
 
-// npm's own defaults, as flags: a config file can set none of these to a program of the repo.
-export const pinnedFlags = (npmCli: string, env: NodeJS.ProcessEnv): string[] => {
+// npm's own defaults for the keys that name a program: a config file can set none of them.
+export const pinnedConfig = (npmCli: string, env: NodeJS.ProcessEnv): Record<string, string> => {
   const win = process.platform === 'win32';
   const prefix =
     env['PREFIX'] ?? (win ? dirname(process.execPath) : dirname(dirname(process.execPath)));
-  const gyp = join(dirname(npmCli), '..', 'node_modules', 'node-gyp', 'bin', 'node-gyp.js');
-  return [
-    '--git=git',
-    `--script-shell=${win ? (env['ComSpec'] ?? 'cmd.exe') : 'sh'}`,
-    `--node-gyp=${gyp}`,
-    `--globalconfig=${join(prefix, 'etc', 'npmrc')}`,
-  ];
+  return {
+    git: 'git',
+    'script-shell': win ? (env['ComSpec'] ?? 'cmd.exe') : 'sh',
+    'node-gyp': join(dirname(npmCli), '..', 'node_modules', 'node-gyp', 'bin', 'node-gyp.js'),
+    globalconfig: join(prefix, 'etc', 'npmrc'),
+  };
 };
 
+// As flags for this npm, and as env for the npm it starts to prepare a git dependency.
 export const npmStep =
   (env: NodeJS.ProcessEnv = process.env): NpmStep =>
   (args, cwd, timeoutMs) => {
     const npmCli = resolveNpmCli({ env });
-    const flags = ['--no-update-notifier', ...configFlags(env), ...pinnedFlags(npmCli, env)];
-    return runNpm([...args, ...flags], { cwd, timeoutMs, npmCli, baseEnv: buildEnv(env) });
+    const pinned = Object.entries(pinnedConfig(npmCli, env));
+    const flags = pinned.map(([key, value]) => `--${key}=${value}`);
+    const pinEnv = Object.fromEntries(
+      pinned.map(([key, value]) => [`npm_config_${key.replace(/-/g, '_')}`, value])
+    );
+    const all = [...args, '--no-update-notifier', ...configFlags(env), ...flags];
+    return runNpm(all, { cwd, timeoutMs, npmCli, baseEnv: buildEnv(env), env: pinEnv });
   };
 
 // The plan of the folder, run in order within one bound, with no project npm config of the repo.

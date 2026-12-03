@@ -452,8 +452,9 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   no git env config or askpass, no `AGENTAGE_*`, and no variable whose name ends in `TOKEN`,
   `SECRET`, `PASSWORD`, `PASSWD`, `API_KEY` or `ACCESS_KEY`; `GIT_TERMINAL_PROMPT=0`. Files such
   as `~/.npmrc`, `~/.ssh` or a git credential store stay in reach. Add only a market you trust.
-- The repo's `.npmrc` is ignored: the copy drops it before npm runs, and npm gets `git`,
-  `script-shell`, `node-gyp` and `globalconfig` as flags at npm's own defaults.
+- The repo's `.npmrc` is ignored: the copy drops it before npm runs. `git`, `script-shell`,
+  `node-gyp` and `globalconfig` are pinned at npm's own defaults, as flags and as `npm_config_*`
+  env, so no `.npmrc` (the repo's, or that of a git dependency npm prepares) can name a program.
 - A failed build is `BUILD_FAILED` with npm's last lines; the staged tree goes and no row is
   added.
 - An installed commit is kept in the clone (`refs/agentage/installed/<id>/<commit>`) while a row

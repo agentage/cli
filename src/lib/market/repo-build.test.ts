@@ -140,7 +140,7 @@ describe("the repo's own .npmrc", () => {
   );
 });
 
-describe('pinnedFlags', () => {
+describe('pinnedConfig', () => {
   it('win over a project .npmrc even when it stays in the folder', async () => {
     const { dir, marker, env } = evilFolder(false);
     const res = await npmStep(env)(['install', '--ignore-scripts', '--omit=dev'], dir, 120_000);
