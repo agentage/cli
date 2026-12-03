@@ -1,7 +1,7 @@
 /**
  * A loopback git smart-HTTP server: `git http-backend` as CGI over the bare repos of
- * `src/test/git-repos.ts`. A private repo answers 401 without its credential and 403 with a
- * wrong one; an unknown repo is the backend's own 404. Each request is logged with whether it
+ * `src/test/git-repos.ts`. A private repo answers 401 without its credential, as GitHub does; a
+ * forbidden one answers 403; an unknown repo is the backend's own 404. Each request is logged with whether it
  * carried an Authorization header, never its value.
  */
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
@@ -18,8 +18,9 @@ export interface GitRequest {
 export interface GitServer {
   url: string;
   requests: GitRequest[];
-  // `owner/repo` -> the one Basic credential it takes.
+  // `owner/repo` -> the one Basic credential it takes; 403 for every request when `forbidden`.
   locked: Map<string, string>;
+  forbidden: Set<string>;
   close: () => Promise<void>;
 }
 
@@ -102,6 +103,7 @@ interface State {
   root: string;
   requests: GitRequest[];
   locked: Map<string, string>;
+  forbidden: Set<string>;
   children: Set<ChildProcess>;
 }
 
@@ -110,9 +112,9 @@ const serve = (state: State) => (req: IncomingMessage, res: ServerResponse) => {
   const url = new URL(req.url ?? '/', 'http://127.0.0.1');
   const log = { path: url.pathname, auth: !!req.headers.authorization, status: 0 };
   state.requests.push(log);
+  if (state.forbidden.has(repoOf(url.pathname))) return refuse(res, log, 403);
   const want = state.locked.get(repoOf(url.pathname));
-  if (want && !log.auth) return refuse(res, log, 401);
-  if (want && header(req, 'authorization') !== `Basic ${want}`) return refuse(res, log, 403);
+  if (want && header(req, 'authorization') !== `Basic ${want}`) return refuse(res, log, 401);
   const child = spawn(BACKEND, [], { env: cgiEnv(state.root, req, url) });
   state.children.add(child);
   child.on('close', () => state.children.delete(child));
@@ -121,7 +123,13 @@ const serve = (state: State) => (req: IncomingMessage, res: ServerResponse) => {
 };
 
 export const startGitServer = async (root: string): Promise<GitServer> => {
-  const state: State = { root, requests: [], locked: new Map(), children: new Set() };
+  const state: State = {
+    root,
+    requests: [],
+    locked: new Map(),
+    forbidden: new Set(),
+    children: new Set(),
+  };
   const server = createServer(serve(state));
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   const close = async (): Promise<void> => {
@@ -130,5 +138,5 @@ export const startGitServer = async (root: string): Promise<GitServer> => {
     await new Promise((done) => server.close(done));
   };
   const { port } = server.address() as AddressInfo;
-  return { url: `http://127.0.0.1:${port}`, requests: state.requests, locked: state.locked, close };
+  return { url: `http://127.0.0.1:${port}`, ...state, close };
 };

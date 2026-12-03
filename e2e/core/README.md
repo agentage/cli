@@ -34,7 +34,7 @@ the one file that proves it.
   manifest lists each folder (`'x'` is `cli.git.source('x')`, a copy of `fixtures/extension-source`
   as extension `x` with command `x-shout`; `{ id, folder }` lists any folder under any id);
   `manifest` writes the file as given (`null`: none). `repo.commit(files, tags)` adds a commit
-  mid-test. A private repo answers 401 without its credential, 403 with another;
+  mid-test. A private repo answers 401 without its credential; `forbidden: true` answers 403;
   `cli.git.credential(user, token)` gives the machine's git a credential helper.
   `cli.git.requests()` lists each request (path, status, whether it carried Authorization).
 - `test.use({ daemon: true })` gives `cli` a daemon on a free port (never 4243); the test's end runs

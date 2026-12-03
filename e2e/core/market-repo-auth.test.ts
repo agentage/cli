@@ -1,6 +1,6 @@
 /**
  * @offline - a private repo market: git's own credential gives access and the token is written
- * nowhere; no access (401, 403 or 404, as GitHub answers a private repo) is `market_auth` and
+ * nowhere; no access (401, 403, or 404 as GitHub answers a private repo) is `market_auth` and
  * adds nothing; `GH_TOKEN` never reaches a host that is not github.com.
  */
 import { expect, test, type Machine, type Run } from './cli.js';
@@ -78,12 +78,19 @@ test.describe('a private repo market @offline', () => {
     expect(requests.filter((r) => r.auth)).toEqual([]);
   });
 
-  test('agentage extension market add with a wrong credential (403) or of a repo that is not there (404) is market_auth: not found or no access', async ({
+  test('agentage extension market add with a wrong credential (401), of a forbidden repo (403) or of a repo that is not there (404) is market_auth: not found or no access', async ({
     cli,
   }) => {
     cli.git.repo('acme/secret', PRIVATE);
+    cli.git.repo('acme/closed', { ...PRIVATE, private: undefined, forbidden: true });
     cli.git.credential('x-access-token', 'ghs_wrong');
-    expect(refused(await cli.run('extension market add acme/secret --json'))).toMatch(NO_ACCESS);
+    const wrong = refused(await cli.run('extension market add acme/secret --json'));
+    expect(wrong).toMatch(NO_ACCESS);
+    expect(wrong).toContain('Authentication failed');
+    const closed = refused(await cli.run('extension market add acme/closed --json'));
+    expect(closed).toMatch(
+      /^acme\/closed: no such repo, or no access to it \(.*returned error: 403\)/
+    );
     const gone = refused(await cli.run('extension market add acme/nothing --json'));
     expect(gone).toMatch(/^acme\/nothing: no such repo, or no access to it \(.*not found\)/);
     expect(cli.git.requests().map((r) => r.status)).toEqual(

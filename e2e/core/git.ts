@@ -33,8 +33,10 @@ export interface RepoSpec {
   extensions?: Record<string, string | Entry>;
   files?: Record<string, string>;
   tags?: string[];
-  // Answers 401 without this Basic credential, 403 with another.
+  // Answers 401 without this Basic credential.
   private?: { user: string; token: string };
+  // Answers 403 to every request.
+  forbidden?: boolean;
 }
 
 export interface GitRepo {
@@ -112,6 +114,7 @@ const repoOf =
   (name: string, spec: RepoSpec = {}): GitRepo => {
     if (spec.private)
       server.locked.set(name.toLowerCase(), basic(spec.private.user, spec.private.token));
+    if (spec.forbidden) server.forbidden.add(name.toLowerCase());
     for (const [path, e] of Object.entries(spec.extensions ?? {}))
       repos.copy(name, typeof e === 'string' ? source(e) : e.folder, path);
     const manifest = manifestOf(name, spec);
