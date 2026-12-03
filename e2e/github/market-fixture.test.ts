@@ -92,4 +92,27 @@ test.describe('the private repo agentage/market-fixture on github.com @github', 
     const files = [...filesUnder(host.configDir), ...filesUnder(host.home)];
     expect(files.filter((f) => textOf(f).includes(TOKEN ?? '?'))).toEqual([]);
   });
+
+  test("agentage extension market add with a stale GH_TOKEN still answers through git's own credential; with none it is market_auth", async () => {
+    const stale = { GH_TOKEN: 'ghp_staleToken0000000000000000000000000000' };
+    const refused = await run('extension market add agentage/market-fixture --json', stale);
+    expect(refused.code).toBe(1);
+    expect((JSON.parse(refused.stdout) as { error: { code: string } }).error.code).toBe(
+      'market_auth'
+    );
+    const helper = join(scratch, 'git-credential-env');
+    const answer =
+      'test "$1" = get && echo username=x-access-token && echo "password=$FIXTURE_CRED"';
+    writeFileSync(helper, `#!/bin/sh\n${answer}\n`, { mode: 0o700 });
+    writeFileSync(
+      join(scratch, 'gitconfig'),
+      `[credential "https://github.com"]\n\thelper = ${helper}\n`
+    );
+    const r = await run('extension market add agentage/market-fixture', {
+      ...stale,
+      FIXTURE_CRED: TOKEN,
+    });
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stdout).toContain('demo');
+  });
 });

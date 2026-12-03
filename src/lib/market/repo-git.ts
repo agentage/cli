@@ -47,24 +47,35 @@ export const redact = (text: string, env: NodeJS.ProcessEnv = process.env): stri
   return text.split(token).join('***').split(basicOf(token)).join('***');
 };
 
-export const runGit =
-  (env: NodeJS.ProcessEnv = process.env): Git =>
-  (args, extra = {}) =>
-    new Promise((resolve) => {
-      const options = { env: { ...gitEnv(env), ...extra }, timeout: GIT_TIMEOUT_MS };
-      const limits = { maxBuffer: MAX_BUFFER, windowsHide: true };
-      execFile('git', args, { ...options, ...limits }, (err, stdout, stderr) => {
-        const missing = (err as NodeJS.ErrnoException | null)?.code === 'ENOENT';
-        const code = !err ? 0 : typeof err.code === 'number' ? err.code : 1;
-        const why = missing ? 'git is not on the PATH' : redact(stderr, env);
-        resolve({ code, stdout, stderr: why });
-      });
-    });
-
 // GitHub answers 404 for a private repo without access: "not found" and "no access" are one case.
 const AUTH =
   /terminal prompts disabled|Authentication failed|could not read Username|Repository not found|repository '[^']*' not found|returned error: 40[134]/i;
 const NETWORK = /Could not resolve host|Failed to connect|Connection timed out|Connection refused/i;
+
+const execGit = (args: string[], env: NodeJS.ProcessEnv, secrets: NodeJS.ProcessEnv) =>
+  new Promise<GitResult>((resolve) => {
+    const limits = { maxBuffer: MAX_BUFFER, windowsHide: true, timeout: GIT_TIMEOUT_MS };
+    execFile('git', args, { env, ...limits }, (err, stdout, stderr) => {
+      const missing = (err as NodeJS.ErrnoException | null)?.code === 'ENOENT';
+      const code = !err ? 0 : typeof err.code === 'number' ? err.code : 1;
+      const why = missing ? 'git is not on the PATH' : redact(stderr, secrets);
+      resolve({ code, stdout, stderr: why });
+    });
+  });
+
+const withoutToken = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv =>
+  Object.fromEntries(
+    Object.entries(env).filter(([key]) => !(TOKEN_VARS as readonly string[]).includes(key))
+  );
+
+// A stale token must not lock out what git's own credentials, or none, can read: one retry.
+export const runGit =
+  (env: NodeJS.ProcessEnv = process.env): Git =>
+  async (args, extra = {}) => {
+    const res = await execGit(args, { ...gitEnv(env), ...extra }, env);
+    if (res.code === 0 || !tokenOf(env) || !AUTH.test(res.stderr)) return res;
+    return execGit(args, { ...gitEnv(withoutToken(env)), ...extra }, env);
+  };
 
 const lastLine = (text: string): string =>
   text
