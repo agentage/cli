@@ -101,10 +101,12 @@ const heartbeat = async <T>(target: string, fn: () => Promise<T>): Promise<T> =>
   }
 };
 
-// A second run waits on `<extensionsDir>/install.lock` instead of racing the first one.
-export const withInstallLock = <T>(extensionsDir: string, fn: () => Promise<T>): Promise<T> => {
-  const target = join(extensionsDir, 'install');
-  const onWait = (): void =>
-    console.error(`waiting for another install to finish (${target}.lock)`);
+// `<target>.lock` for a run of minutes: a second run waits, printing `waiting` once.
+export const withLongLock = <T>(target: string, waiting: string, fn: () => Promise<T>) => {
+  const onWait = (): void => console.error(`waiting for ${waiting} to finish (${target}.lock)`);
   return withFileLock(target, () => heartbeat(target, fn), { ...INSTALL_LOCK, onWait });
 };
+
+// A second run waits on `<extensionsDir>/install.lock` instead of racing the first one.
+export const withInstallLock = <T>(extensionsDir: string, fn: () => Promise<T>): Promise<T> =>
+  withLongLock(join(extensionsDir, 'install'), 'another install', fn);

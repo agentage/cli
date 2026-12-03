@@ -1,6 +1,6 @@
 import { rmSync } from 'node:fs';
 import { CliError } from '../../lib/json-output.js';
-import { cacheDir, CURRENT, syncRepo } from '../../lib/market/repo-cache.js';
+import { cacheDir, CURRENT, syncRepo, withCloneLock } from '../../lib/market/repo-cache.js';
 import { manifestAt, offersAt } from '../../lib/market/repo-entries.js';
 import { type Git } from '../../lib/market/repo-git.js';
 import {
@@ -57,16 +57,13 @@ const claimed = (markets: RepoMarket[], name: string, repo: string): void => {
 };
 
 // The manifest name, read at the newest ref; a failed first add leaves no clone behind.
-const nameAt = async (repo: string, markets: RepoMarket[], had: boolean, deps: MarketCmdDeps) => {
-  const { commit } = await syncRepo(deps.git, repo);
-  try {
-    const { name } = await manifestAt(deps.git, { repo, commit });
+const nameAt = async (repo: string, markets: RepoMarket[], deps: MarketCmdDeps) => {
+  let name = '';
+  const { commit } = await syncRepo(deps.git, repo, async (at) => {
+    name = (await manifestAt(deps.git, { repo, commit: at })).name;
     claimed(markets, name, repo);
-    return { commit, name };
-  } catch (err) {
-    if (!had) rmSync(cacheDir(repo), { recursive: true, force: true });
-    throw err;
-  }
+  });
+  return { commit, name };
 };
 
 // Clones the repo, reads its manifest; the same repo again changes nothing.
@@ -74,7 +71,7 @@ export const runMarketAdd = async (opts: MarketAddOptions, deps: MarketCmdDeps) 
   const repo = repoOf(opts.repo);
   const markets = readMarkets();
   const had = markets.find((m) => sameRepo(m.repo, repo));
-  const { commit, name } = await nameAt(repo, markets, had !== undefined, deps);
+  const { commit, name } = await nameAt(repo, markets, deps);
   const row = had ?? { name, repo, added: (deps.now?.() ?? new Date()).toISOString() };
   if (!had) writeMarkets([...markets, row]);
   const offers = await offersAt(deps.git, { name: row.name, repo, commit });
@@ -108,7 +105,9 @@ export const runMarketRemove = async (opts: MarketRemoveOptions) => {
   const gone = markets.find((m) => m.name === opts.name);
   if (!gone) throw new CliError('not_installed', `no market ${opts.name} on this machine`);
   writeMarkets(markets.filter((m) => m !== gone));
-  rmSync(cacheDir(gone.repo), { recursive: true, force: true });
+  await withCloneLock(gone.repo, async () =>
+    rmSync(cacheDir(gone.repo), { recursive: true, force: true })
+  );
   console.log(`removed market ${gone.name} (${gone.repo}); its installed extensions stay`);
   return { name: gone.name, repo: gone.repo };
 };

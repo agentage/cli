@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { withLongLock } from '../../core/installer/tree.js';
 import { getConfigDir } from '../fs/config.js';
 import { CliError } from '../json-output.js';
 import { cloneUrl, gitOk, type Git } from './repo-git.js';
@@ -32,21 +33,32 @@ const fetchNewest = async (git: Git, repo: string): Promise<Synced> => {
   return { ref: newest.ref, commit };
 };
 
-// The newest ref fetched into the cache; a first sync that fails leaves no folder behind.
-export const syncRepo = async (git: Git, repo: string): Promise<Synced> => {
-  const dir = cacheDir(repo);
-  const fresh = !existsSync(dir);
-  try {
-    if (fresh) {
-      mkdirSync(dirname(dir), { recursive: true, mode: 0o700 });
-      await gitOk(git, repo, ['init', '-q', '--bare', '--', dir]);
-    }
-    return await fetchNewest(git, repo);
-  } catch (err) {
-    if (fresh) rmSync(dir, { recursive: true, force: true });
-    throw err;
-  }
+// `<repo>.git.lock` beside the clone, never in it: a failed add and `market remove` delete it.
+export const withCloneLock = <T>(repo: string, fn: () => Promise<T>): Promise<T> => {
+  mkdirSync(dirname(cacheDir(repo)), { recursive: true, mode: 0o700 });
+  return withLongLock(cacheDir(repo), `another sync of ${repo}`, fn);
 };
+
+// The newest ref fetched into the cache, under the clone's lock; `check` runs on it there.
+// A first sync that fails, or whose check fails, leaves no folder behind.
+export const syncRepo = (
+  git: Git,
+  repo: string,
+  check: (commit: string) => Promise<void> = async () => {}
+): Promise<Synced> =>
+  withCloneLock(repo, async () => {
+    const dir = cacheDir(repo);
+    const fresh = !existsSync(dir);
+    try {
+      if (fresh) await gitOk(git, repo, ['init', '-q', '--bare', '--', dir]);
+      const synced = await fetchNewest(git, repo);
+      await check(synced.commit);
+      return synced;
+    } catch (err) {
+      if (fresh) rmSync(dir, { recursive: true, force: true });
+      throw err;
+    }
+  });
 
 // A file at a commit in the cache, or null when the commit or the file is not there.
 export const showFile = async (git: Git, repo: string, rev: string, path: string) => {

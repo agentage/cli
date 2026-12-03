@@ -415,6 +415,8 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   line: installs from this market run its build scripts on this machine. No manifest is
   `no_manifest`; a bad one `invalid_manifest`, naming the field; a name another repo has is
   refused naming that repo; the same repo again changes nothing. A failed add writes nothing.
+  A fetch, a failed first add and `market remove` hold `markets/<owner>/<repo>.git.lock` beside
+  the clone, so two cli processes never change one clone at once (the second waits).
 - git runs with your own credentials (git config, credential helper) and `GIT_TERMINAL_PROMPT=0`.
   `GH_TOKEN` or `GITHUB_TOKEN` reaches git only through its env config (an `http.extraheader`
   for `https://github.com/`): never in argv, a file or the output; the cli stores no token; a
