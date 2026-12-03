@@ -464,8 +464,13 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   `list --available` with repo markets prints `ID VERSION MARKET` (the site market's rows as
   `agentage`) and each invalid entry with its reason; a market that cannot be read is named in the
   `skipped` line. With no repo market it prints as before.
-- `update` moves a repo row to its market's newest ref (a new commit is a new version). For a
-  row whose market was removed it says `the market <name> is gone` and changes nothing.
+- `update` moves a repo row to its market's newest ref when that is a newer version, or the
+  same version at another commit. When the newest ref is an older version (a tag was deleted),
+  it says so and changes nothing. For a row whose market was removed it says
+  `the market <name> is gone` and changes nothing.
+- Known limit: a row names its market by name, not by repo. After `market remove acme`, a
+  different repo added under the name `acme` takes over the rows `acme` installed: `update`
+  moves them to that repo's extension of the same id.
 
 ### The move from the old lists
 

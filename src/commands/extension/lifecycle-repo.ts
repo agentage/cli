@@ -1,4 +1,5 @@
 import { installVersion } from '../../core/loader/installed.js';
+import { newestFirst } from '../../core/semver-range.js';
 import { type HostRow } from '../../lib/daemon/host-client.js';
 import { messageOf } from '../../lib/json-output.js';
 import { type RepoOffer } from '../../lib/market/repo-entries.js';
@@ -46,6 +47,19 @@ const offersOnce = (deps: RepoDeps): Offers => {
   };
 };
 
+const plain = (version: string): string => parseRepoVersion(version)?.version ?? version;
+
+// Forward only: a newer version, or the same version at another commit; never back to an older one.
+const choose = (offer: RepoOffer, from: string, into: Moves): void => {
+  const to = offer.version;
+  if (offer.problem || !to) into.failed.push(`${offer.id}: ${offer.problem}`);
+  else if (newestFirst(plain(from), plain(to)) < 0)
+    console.error(
+      `${offer.id}: the newest ref of ${offer.market} is ${plain(to)}, older than the installed ${plain(from)}; it stays`
+    );
+  else if (to !== from) into.moves.push({ id: offer.id, from, to });
+};
+
 const moveOf = async (row: HostRow, offers: Offers, into: Moves): Promise<void> => {
   const repo = repoOf(row);
   const from = installVersion(row.id) ?? row.version;
@@ -56,8 +70,7 @@ const moveOf = async (row: HostRow, offers: Offers, into: Moves): Promise<void> 
   }
   const offer = (await listed).find((o) => o.id === row.id);
   if (!offer) console.error(`${row.id}: not in the market ${repo.market} any more; it stays`);
-  else if (offer.problem || !offer.version) into.failed.push(`${row.id}: ${offer.problem}`);
-  else if (offer.version !== from) into.moves.push({ id: row.id, from, to: offer.version });
+  else choose(offer, from, into);
 };
 
 // The newest ref of each row's market; a market that fails names the row, the others go on.
