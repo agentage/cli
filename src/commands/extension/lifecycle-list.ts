@@ -111,13 +111,15 @@ const movesOf = async (rows: HostRow[], deps: ListDeps) => {
 };
 
 // Repo-market rows go to their markets, the others to the site market (or npm).
+// With repo rows, a site outage is one failed line at the end: the repo markets still update.
 const allMoves = async (rows: HostRow[], deps: ListDeps) => {
   const repo = deps.repo ? rows.filter((r) => repoOf(r) !== null) : [];
-  const site = await movesOf(
-    rows.filter((r) => !repo.includes(r)),
-    deps
-  );
-  if (repo.length === 0 || !deps.repo) return site;
+  const siteRows = rows.filter((r) => !repo.includes(r));
+  if (repo.length === 0 || !deps.repo) return movesOf(siteRows, deps);
+  const site = await movesOf(siteRows, deps).catch((err: unknown) => ({
+    moves: [] as Move[],
+    failed: [messageOf(err)],
+  }));
   const more = await repoMoves(repo, deps.repo);
   return { moves: [...site.moves, ...more.moves], failed: [...site.failed, ...more.failed] };
 };

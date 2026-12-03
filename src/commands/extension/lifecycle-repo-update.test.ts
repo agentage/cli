@@ -1,8 +1,10 @@
-import { describe, expect } from 'vitest';
+import { describe, expect, vi } from 'vitest';
+import { CliError } from '../../lib/json-output.js';
 import { repoVersion } from '../../lib/market/repo-version.js';
 import { output, test } from '../../test/config-dir.js';
-import { marketRow } from '../../test/host.js';
+import { fakeHost, marketRow } from '../../test/host.js';
 import { manifest, pkgJson, remotes } from '../../test/git-repos.js';
+import { runUpdate } from './lifecycle-list.js';
 import { repoMoves } from './lifecycle-repo.js';
 
 const market = (version: string) => {
@@ -46,5 +48,26 @@ describe('update of a repo row moves only forward', () => {
       const got = await repoMoves([marketRow('hello', '1.0.0')], repo);
       expect(got.moves).toEqual([{ id: 'hello', from, to: newest }]);
     }
+  });
+});
+
+describe('update with the site market down', () => {
+  test('a repo row still moves; the site failure fails the run at the end', async ({ dir }) => {
+    const { repo, newest } = market('1.0.0');
+    const from = repoVersion('0.9.0', 'acme', 'a'.repeat(40));
+    dir.write('installation.json', {
+      extensions: [
+        { id: 'hello', version: from },
+        { id: 'probe', version: '0.6.2' },
+      ],
+    });
+    const fake = fakeHost([marketRow('hello', '0.9.0'), marketRow('probe', '0.6.2')]);
+    const down = new CliError('market_unreachable', 'cannot reach https://agentage.io');
+    const site = { latest: async () => null, down: () => down };
+    const deps = { ...fake.deps, available: vi.fn(), npmNewest: vi.fn(), repo };
+    const got = await output(() => runUpdate({}, { ...deps, market: () => site }));
+    expect(fake.host.change).toHaveBeenCalledWith('hello', { version: newest });
+    expect(got).toMatchObject({ code: 'extension_failed' });
+    expect(got.error).toContain('cannot reach https://agentage.io');
   });
 });
