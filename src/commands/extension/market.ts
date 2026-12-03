@@ -37,7 +37,8 @@ export interface MarketRuns {
   remove: (opts: MarketRemoveOptions) => Promise<unknown>;
 }
 
-export const BUILD_NOTE = 'installs from this market run its build scripts on this machine';
+export const BUILD_NOTE =
+  'installs from this market run its build scripts as you, outside the seal, with your files in reach; add only a market you trust';
 
 const repoOf = (input: string): string => {
   const repo = input.replace(/\.git$/, '');

@@ -19,7 +19,9 @@ test.describe('agentage extension market @offline', () => {
     const add = await cli.run('extension market add acme/tools');
     expect(add.code, add.stderr).toBe(0);
     expect(add.lines).toContain('market acme acme/tools: 1 extensions');
-    expect(add.stderr).toContain('installs from this market run its build scripts on this machine');
+    expect(add.stderr).toContain(
+      'installs from this market run its build scripts as you, outside the seal'
+    );
     expect(marketsOf(cli)).toEqual([expect.objectContaining({ name: 'acme', repo: 'acme/tools' })]);
     expect((await cli.run('extension market add acme/more')).code).toBe(0);
     const list = dataOf<{ name: string; repo: string; extensions: number }[]>(

@@ -43,7 +43,25 @@ describe('buildEnv', () => {
       GIT_CONFIG_COUNT: '1',
       GIT_CONFIG_VALUE_0: 'Authorization: x',
     });
-    expect(env).toEqual({ PATH: '/bin' });
+    expect(env).toEqual({ PATH: '/bin', GIT_TERMINAL_PROMPT: '0' });
+  });
+
+  it('drops the ssh agent, every *_TOKEN, secret-like names and AGENTAGE_*; keeps HOME and PATH', () => {
+    const env = buildEnv({
+      PATH: '/bin',
+      HOME: '/home/u',
+      SSH_AUTH_SOCK: '/run/agent',
+      NPM_TOKEN: 'n',
+      NODE_AUTH_TOKEN: 'n',
+      CI_JOB_TOKEN: 't',
+      AWS_SECRET_ACCESS_KEY: 's',
+      OPENAI_API_KEY: 'k',
+      DB_PASSWORD: 'p',
+      AGENTAGE_CONFIG_DIR: '/c',
+      SSH_ASKPASS: '/x',
+      LANG: 'C',
+    });
+    expect(env).toEqual({ PATH: '/bin', HOME: '/home/u', LANG: 'C', GIT_TERMINAL_PROMPT: '0' });
   });
 });
 

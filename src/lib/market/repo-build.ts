@@ -26,13 +26,15 @@ export const buildPlan = (pkg: Record<string, unknown>, hasLock: boolean): strin
   return [[install, '--ignore-scripts', '--omit=dev']];
 };
 
-// The repo's scripts run as this user, but never with a token: the cli's, git's or GitHub's.
-export const buildEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv =>
-  Object.fromEntries(
-    Object.entries(childEnv(env)).filter(
-      ([key]) => !/^(GH_TOKEN|GITHUB_TOKEN|GIT_CONFIG_.*|GIT_ASKPASS)$/.test(key)
-    )
-  );
+// Credentials a build has no use for: git's and the ssh agent's, tokens, keys, the cli's own.
+const CREDENTIAL =
+  /^(SSH_AUTH_SOCK|SSH_ASKPASS|GIT_ASKPASS|GIT_CONFIG_.*|AGENTAGE_.*)$|(^|_)(TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|ACCESS_KEY)$/i;
+
+// The repo's scripts run as this user, outside the seal; they get none of the credentials above.
+export const buildEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv => ({
+  ...Object.fromEntries(Object.entries(childEnv(env)).filter(([key]) => !CREDENTIAL.test(key))),
+  GIT_TERMINAL_PROMPT: '0',
+});
 
 // npm's own defaults, as flags: a config file can set none of these to a program of the repo.
 export const pinnedFlags = (npmCli: string, env: NodeJS.ProcessEnv): string[] => {

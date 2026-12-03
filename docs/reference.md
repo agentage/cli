@@ -414,7 +414,8 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   its default branch HEAD. The extension's version is its `package.json` `version` at that ref.
 - `market add` clones into `markets/<owner>/<repo>.git` in the config folder (shallow, bare, no
   URL and no credential in it) and writes `markets.json` (`name`, `repo`, `added`). It prints one
-  line: installs from this market run its build scripts on this machine. No manifest is
+  line: installs from this market run its build scripts as you, outside the seal, with your
+  files in reach; add only a market you trust. No manifest is
   `no_manifest`; a bad one `invalid_manifest`, naming the field; a name another repo has is
   refused naming that repo; the same repo again changes nothing. A failed add writes nothing.
   A fetch, a failed first add and `market remove` hold `markets/<owner>/<repo>.git.lock` beside
@@ -424,9 +425,8 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   for `https://github.com/`): never in argv, a file or the output; the cli stores no token; a
   URL that `insteadOf` sends to another host gets no header. When GitHub refuses the token (a
   stale one), git runs once more without it, on its own credentials or none. No access, or no
-  such repo, is
-  `market_auth`, with one message (`no such repo, or no access to it`): git's 401 and 403, and its
-  404, which is how GitHub answers a private repo you cannot see. The clone URL is always
+  such repo, is `market_auth`, with one message (`no such repo, or no access to it`): git's 401
+  and 403, and its 404, which is how GitHub answers a private repo you cannot see. The clone URL is always
   `https://github.com/<owner>/<repo>.git`, so git's `url.<base>.insteadOf` can redirect it.
 - `install <market>/<id>` takes that market's newest ref (a version after `@` is refused). A bare
   `<id>` takes the site market when it lists the id; else the one repo market that lists it; in
@@ -436,9 +436,17 @@ A repo market is a GitHub repo (public or private) with `agentage-market.json` a
   `installation.json` names its market and commit. The daemon's installer reads that commit from
   the clone (no network), copies the folder into a staged tree, and builds it: with a `build`
   script, `npm ci` (`npm install` with no lockfile; skipped with no dependency) then
-  `npm run build`, with no token in their environment; with none, only the runtime dependencies,
-  `--ignore-scripts`. The repo's `.npmrc` is ignored: the copy drops it before npm runs, and npm
-  gets `git`, `script-shell`, `node-gyp` and `globalconfig` as flags at npm's own defaults. The tree is `extensions/packages/trees/<id>@<version>+<market>.<commit>`. A
+  `npm run build`; with none, only the runtime dependencies, `--ignore-scripts`. The tree is
+  `extensions/packages/trees/<id>@<version>+<market>.<commit>`.
+- A build script and the install scripts of its dependencies are code the repo chooses. They run
+  as you, outside the seal (the seal starts with the extension, after the build), so they can
+  read and write what you can. Its environment holds no
+  credential the cli can see: no `SSH_AUTH_SOCK`, no git env config or askpass, no `AGENTAGE_*`,
+  and no variable whose name ends in `TOKEN`, `SECRET`, `PASSWORD`, `PASSWD`, `API_KEY` or
+  `ACCESS_KEY`; `GIT_TERMINAL_PROMPT=0`. Files such as `~/.npmrc`, `~/.ssh` or a git credential
+  store stay in reach. Add only a market you trust.
+- The repo's `.npmrc` is ignored: the copy drops it before npm runs, and npm gets `git`,
+  `script-shell`, `node-gyp` and `globalconfig` as flags at npm's own defaults. A
   failed build is `BUILD_FAILED` with npm's last lines; the staged tree goes and no row is added.
   An installed commit is kept in the clone (`refs/agentage/installed/<id>`), so a tree lost on
   disk is built again from it at the next daemon start, with no network. A commit that is not in
