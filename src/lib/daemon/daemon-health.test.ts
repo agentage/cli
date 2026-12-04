@@ -41,6 +41,17 @@ describe('daemon status of kit 0.15 (C1): parts, seal, restarts', () => {
     expect(withSealError(off).extensions[0]).toMatchObject({ seal: 'off', sealError: SEAL });
   });
 
+  it('a failed entry gives the kit words in one line, as the DATA_VERSION refusal does', () => {
+    const words = 'holds PostgreSQL 18 data; this host runs PostgreSQL 19. Nothing was changed';
+    const failed = health({
+      status: 'degraded',
+      extensions: [{ ...probeEntry, state: 'failed', error: words }],
+    });
+    expect(degradedReasons(failed)).toEqual([`probe is failed: ${words}`]);
+    const plain = health({ status: 'degraded', extensions: [{ ...probeEntry, state: 'failed' }] });
+    expect(degradedReasons(plain)).toEqual(['probe is failed']);
+  });
+
   it('install prints the seal-off reason only when the daemon says so', async () => {
     const off: Probe = { kind: 'ours', health: health({ seal: 'off', sealError: SEAL }) };
     expect(await sealOffLine(1, async () => off)).toBe(SEAL);
