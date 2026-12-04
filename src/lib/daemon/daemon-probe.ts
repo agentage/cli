@@ -26,6 +26,8 @@ export interface HealthEntry {
   parts?: string[];
   seal?: 'on' | 'off';
   restarts?: number;
+  // The kit gives the failed entry's own words (for example the DATA_VERSION refusal).
+  error?: string;
 }
 
 // What answers on a port: our daemon, another program, nothing (refused), or nothing in time.

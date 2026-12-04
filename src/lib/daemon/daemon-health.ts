@@ -37,7 +37,7 @@ export const degradedReasons = (health: Health & HealthMarks): string[] => {
   if (health.status === 'ok') return [];
   const reasons = health.extensions
     .filter((ext) => UNSETTLED.includes(ext.state))
-    .map((ext) => `${ext.id} is ${ext.state}`);
+    .map((ext) => `${ext.id} is ${ext.state}${ext.error ? `: ${ext.error}` : ''}`);
   if (health.unsynced?.length)
     reasons.push(`a change of ${health.unsynced.join(', ')} was not undone: its files disagree`);
   if (health.installation === 'unreadable')

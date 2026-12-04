@@ -1023,13 +1023,13 @@ secrets stay. `AGENTAGE_DAEMON_CLOCK_RATE` (tests only) starts the daemon with t
 one line per extension (`<id> <version> <state>; parts api, mcp, worker; seal on; restarts 0`
 when the daemon reports them), one `pending <op> <id> since <time>` line per change the daemon took and
 has not answered (`, the daemon stopped waiting; it still runs` after an install timed out), and,
-when degraded, one `degraded: <reason>` line per cause: an extension `starting` or `failed`, a
+when degraded, one `degraded: <reason>` line per cause: an extension `starting` or `failed` (a failed one ends with the daemon's own words, `<id> is failed: <reason>`, for example the `DATA_VERSION` refusal of a data folder of another PostgreSQL major), a
 change whose undo failed (`unsynced`), an `installation.json` that cannot be read or had rows the
 daemon refused, and the seal off (below the Node floor: Node 22.22.2 or 24.14.1 needed; the
 extensions still run): `degraded: seal off: ...`. `extension install` prints that same reason on
 stderr and never refuses. `--json` gives the `/health` fields (`pending`, `unsynced`,
 `installation`, `installationError`, `seal`, `sealError`, `clockRate`; each extension with
-`parts`, `seal`, `restarts`, and `sealError` when the seal is off) and `reasons`. A second `daemon run` while a daemon owns the config folder
+`parts`, `seal`, `restarts`, `error` for a failed one, and `sealError` when the seal is off) and `reasons`. A second `daemon run` while a daemon owns the config folder
 exits 1 (`already_running`, naming its pid and port).
 
 A daemon counts as this machine's daemon only with proof: `/health` on the port of
