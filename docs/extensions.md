@@ -329,6 +329,15 @@ parts, `create` sets `MIN_EXECUTED` to 1. `MIN_EXECUTED` is the least number of 
 must run. After the first green run, set it to the real count. When `create` cannot find that
 line, it says so and you set it by hand.
 
+`create` also removes the text and the dev dependencies of the parts you drop. In a `.md` file of the
+template, a block between `<!-- part:mcp -->` and `<!-- /part:mcp -->` (each on its own line) stays,
+with only the two marker lines removed, when `mcp` is kept; it is removed with its markers when
+`mcp` is dropped. `<!-- part:app+api -->` keeps the block only when all named parts are kept.
+Blocks do not nest. A block with no closing marker is an error that names the file. `create` also
+removes from `package.json` the dev dependencies that only a dropped part uses: `jsdom` and
+`@agentage/components` (`app`), `@agentage/widget` and `@axe-core/playwright` (`ui`), and React with its
+types (both `app` and `ui`). The Playwright, jsx-a11y and react-hooks packages stay, as the config files name them.
+
 The template is the folder `template/` of the kit repo (`agentage/kit:template`); only that
 folder is copied, with no history. `--from <owner/repo>` takes another template repo at its root
 (for example `acme/their-template`), `--from <owner/repo#branch>` one of its

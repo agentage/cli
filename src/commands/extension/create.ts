@@ -4,6 +4,8 @@ import { type Command } from 'commander';
 import { addJson, CliError } from '../../lib/json-output.js';
 import { siteFqdn } from '../../lib/net/origins.js';
 import { installCreated, trustFrom } from './create-install.js';
+import { markFolder } from './create-markers.js';
+import { devDropped, PRUNE, syncLockRoot } from './create-prune.js';
 import { clone, fromRefusal, repoRef, TEMPLATE } from './create-source.js';
 import { terminalIo, type ConfirmIo } from './lifecycle.js';
 
@@ -13,15 +15,6 @@ const ROUTED = ['pages', 'ui', 'api', 'mcp'];
 // `_` is a separator here, so `template_echo` is the id too.
 const WORD = /(?<![A-Za-z0-9])template(?![A-Za-z0-9])/g;
 const LOCK = 'package-lock.json';
-// What else goes with a dropped part: manifest keys the kit refuses without it, the store's SQL, the contract file of api and mcp.
-const PRUNE: Record<string, { keys?: string[][]; paths?: string[] }> = {
-  cli: { keys: [['agentage', 'commands']] },
-  mcp: { keys: [['agentage', 'settings', 'mcp.listing']], paths: ['template.mcpc.json'] },
-  api: { paths: ['openapi.json'] },
-  store: { paths: ['migrations', 'seeds'] },
-  app: { keys: [['agentage', 'app']], paths: ['src/app-part.test.tsx', 'src/app-lint.test.ts'] },
-};
-
 export interface ExtensionCreateOptions {
   id: string;
   parts: string[];
@@ -71,6 +64,7 @@ const drop = (dir: string, kept: string[]): void => {
       if (parent) delete parent[path.at(-1) ?? ''];
     }
   }
+  for (const name of devDropped(kept)) delete pkg['devDependencies']?.[name];
   // The new repo is the folder itself: a monorepo path of the template would point into nothing.
   delete pkg['repository']?.['directory'];
   save(join(dir, 'package.json'), pkg);
@@ -95,6 +89,8 @@ const renameLock = (dir: string, id: string): void => {
   const lock = json(join(dir, LOCK));
   const name = `@agentage/extension-${id}`;
   for (const at of [lock, lock['packages']?.['']]) if (at) Object.assign(at, { name });
+  const root = lock['packages']?.[''];
+  if (root) syncLockRoot(root, json(join(dir, 'package.json'))['devDependencies'] ?? {});
   save(join(dir, LOCK), lock);
 };
 
@@ -119,6 +115,7 @@ const lowerFloor = (dir: string, kept: string[]): string | undefined => {
 const shape = (dir: string, from: string, id: string, kept: string[]): string | undefined => {
   try {
     drop(dir, kept);
+    markFolder(dir, kept, PARTS);
     rewrite(dir, id);
     renameLock(dir, id);
     return lowerFloor(dir, kept);
