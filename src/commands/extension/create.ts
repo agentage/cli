@@ -5,6 +5,8 @@ import { siteFqdn } from '../../lib/net/origins.js';
 import { installCreated, trustFrom } from './create-install.js';
 import { applyBlank } from './create-blank.js';
 import { pruneLib } from './create-lib.js';
+import { lowerFloor } from './create-floor.js';
+import { intoRefusal, rootEdits, shapeShared } from './create-into.js';
 import { markFolder } from './create-markers.js';
 import { devDropped, PRUNE, syncLockRoot } from './create-prune.js';
 import { clone, fromRefusal, repoRef, TEMPLATE } from './create-source.js';
@@ -26,6 +28,8 @@ export interface ExtensionCreateOptions {
   yes?: boolean;
   // --blank: the parts without the notes example (the template's blank/ overlay).
   blank?: boolean;
+  // --into <dir>: write <dir>/<id> in the shape of a shared repo, not ./extension-<id>.
+  into?: string;
   json?: boolean;
 }
 
@@ -33,7 +37,7 @@ export interface ExtensionCreateOptions {
 export const splitParts = (parts: string[]): string[] =>
   parts.flatMap((part) => part.split(/[\s,]+/)).filter(Boolean);
 
-const refusal = ({ id, parts, from = TEMPLATE }: ExtensionCreateOptions, kept: string[]) => {
+const refusal = ({ id, parts, from = TEMPLATE, into }: ExtensionCreateOptions, kept: string[]) => {
   const unknown = parts.find((part) => !PARTS.includes(part));
   if (unknown) return `unknown part ${unknown}: one of ${PARTS.join(', ')}`;
   if (!/^[a-z][a-z0-9-]*$/.test(id))
@@ -42,6 +46,7 @@ const refusal = ({ id, parts, from = TEMPLATE }: ExtensionCreateOptions, kept: s
   if (!kept.some((part) => ROUTED.includes(part)))
     return `an extension needs at least one of ${ROUTED.join(', ')}`;
   if (fromRefusal(from)) return fromRefusal(from);
+  if (into) return intoRefusal(into, id);
   return existsSync(`extension-${id}`)
     ? `extension-${id} exists: pick another id or remove it`
     : '';
@@ -97,30 +102,13 @@ const renameLock = (dir: string, id: string): void => {
   save(join(dir, LOCK), lock);
 };
 
-const CI = join('.github', 'workflows', 'ci.yml');
-const FLOOR = /MIN_EXECUTED: '\d+'/;
-
-const LOWERED =
-  " ci        MIN_EXECUTED is 1: after the first green run, set it to the gate's count";
-const BY_HAND = ` ci        no MIN_EXECUTED line found in ${CI}: set it by hand to the gate's count`;
-
-// The template's floor counts the gate's tests for all eight parts; a subset's count is unknown.
-const lowerFloor = (dir: string, kept: string[]): string | undefined => {
-  if (kept.length === PARTS.length) return undefined;
-  const file = join(dir, CI);
-  const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
-  if (!FLOOR.test(text)) return BY_HAND;
-  writeFileSync(file, text.replace(FLOOR, "MIN_EXECUTED: '1'"));
-  return LOWERED;
-};
-
 // A half-made folder is removed, so a re-run is not refused as "exists".
 const shape = (
   dir: string,
   from: string,
   id: string,
   kept: string[],
-  blank?: boolean
+  { blank, into }: Pick<ExtensionCreateOptions, 'blank' | 'into'>
 ): string | undefined => {
   try {
     applyBlank(dir, blank);
@@ -129,7 +117,7 @@ const shape = (
     markFolder(dir, kept, PARTS);
     rewrite(dir, id);
     renameLock(dir, id);
-    return lowerFloor(dir, kept);
+    return into ? shapeShared(dir, into, id) : lowerFloor(dir, kept, PARTS.length);
   } catch (err) {
     rmSync(dir, { recursive: true, force: true });
     if (err instanceof CliError) throw err;
@@ -183,10 +171,11 @@ export const runExtensionCreate = async (
   const refused = refusal({ ...opts, parts }, kept);
   if (refused) throw new CliError('invalid_argument', refused);
   await trustFrom(from, opts, opts.json ? { ...io, isTTY: false } : io);
-  const dir = `extension-${id}`;
+  const dir = opts.into ? join(opts.into, id) : `extension-${id}`;
   await clone(url(repoRef(from).repo), from, dir);
-  const ci = shape(dir, from, id, kept, opts.blank);
+  const ci = shape(dir, from, id, kept, opts);
   printNext(dir, from, id, kept, opts.install !== false);
   if (ci) console.log(ci);
+  if (opts.into) rootEdits(id).forEach((line) => console.log(line));
   return { id, dir, from, kept, ...(await after(dir, opts.install !== false)) };
 };

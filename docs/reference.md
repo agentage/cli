@@ -531,7 +531,7 @@ running on its port.
 ## extension create
 
 ```bash
-agentage extension create <id> [part...] [--from <owner/repo[#branch][:folder]>] [--no-install] [--blank] [--yes]
+agentage extension create <id> [part...] [--from <owner/repo[#branch][:folder]>] [--no-install] [--blank] [--into <dir>] [--yes]
 ```
 
 Makes `./extension-<id>` from a template, with no git history (the author guide, `docs/extensions.md`
@@ -551,6 +551,13 @@ asks `run it? (y/N)` first (`--yes` does not ask).
 its files replace the template files of the same path, and `blank/remove.json` (a JSON list of
 template paths) names the example files to delete. A template with no `blank/` folder is refused.
 Without `--blank`, `create` deletes `blank/`.
+
+`--into <dir>` writes the extension to `<dir>/<id>` for a shared repo (`host-core`, `host-platform`,
+`examples`), where each folder under `extensions/` is a whole package with its own lock file. `<dir>`
+must exist (the repo's `extensions/` folder) and `<dir>/<id>` must not. The folder has no `.github`,
+`.repo-class` or `.repo-doctor.yml`; `package.json` `repository` and `bugs` name the shared repo (read
+from its `origin`). `create` does not edit the repo's root files: it prints them (the `MIN_EXECUTED`
+floor in `ci.yml`, the extension lists in `README.md` and `CLAUDE.md`, the row in agentage/e2e).
 
 ## extension doctor
 
