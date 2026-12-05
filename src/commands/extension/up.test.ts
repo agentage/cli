@@ -140,7 +140,7 @@ describe('extension up, down and token: thin commands over the kit tool', () => 
     expect(own).toBe(await ownProject('market', dir.at('market')));
     expect(await kitProject(dir.at('copy'))).toBe(await ownProject('market', dir.at('copy')));
     expect(await kitProject(dir.at('copy'))).not.toBe(own);
-    expect(await kitProject(dir.at('legacy'))).toBe('agentage-market');
+    expect(await kitProject(dir.at('legacy'))).toBe(await ownProject('market', dir.at('legacy')));
   });
 
   test.for([
