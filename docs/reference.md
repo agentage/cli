@@ -653,7 +653,7 @@ than 11.5.1 (OIDC). Then the guard: a version already released from this commit 
 and record (`dist/agentage-extension.json` is downloaded) and only npm is retried; a tag moved to
 another commit, or an image already pushed without a record, is refused; a GitHub or registry
 call that fails or outlasts `--timeout` (default 60 s) stops the release. A new version runs
-`build --push` (the part images, for v13 rows), then, when the package has an api, mcp or worker
+`build --push` (the part images), then, when the package has an api, mcp or worker
 part, `build --container --push` (the one image `ghcr.io/agentage/<id>:<version>`, for app hosts),
 and attaches `agentage-extension.json` and `agentage-container.json` to the tag's GitHub release
 (created when missing), after every image is pushed: `agentage-container.json` first, then

@@ -47,7 +47,7 @@ export const attach = async (
   step(`record: ${names.join(', ')} attached to release ${tag}`);
 };
 
-// The part images (v13 rows, the estate) and the one image (app hosts), all pushed by digest.
+// The part images and the one image (app hosts), all pushed by digest.
 export const buildImages = async (
   dir: string,
   oneImage: boolean,
