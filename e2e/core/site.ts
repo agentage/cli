@@ -13,7 +13,7 @@ export interface Site {
   // What the CLI sent to the account routes starting with `path`, oldest first.
   requests: (path?: string) => StubRequest[];
   // From now on the route answers 503, never answers ('hang'), or is not there ('missing': 404).
-  fail: (route: 'profile' | 'machines', how?: '503' | 'hang' | 'missing') => void;
+  fail: (route: 'machines', how?: '503' | 'hang' | 'missing') => void;
   machines: () => StubMachine[];
   // From now on the site's discovery names a platform taking only JWT PATs (stub/platform.ts).
   platform: (expiresInS?: number, base?: StubState['platform']['base']) => StubState['platform'];

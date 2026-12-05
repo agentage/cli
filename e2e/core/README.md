@@ -43,13 +43,10 @@ the one file that proves it.
   (`daemon.ts`, by pid; `daemon-port.test.ts` checks the bands and the cleanup).
   `anotherMachine(await daemonEnv(env))` does the same for another machine.
 - `cli.site` is the account the machine signs in to (`cli.signIn()` runs `setup --no-browser`
-  through it), the same for every machine of the test: `cli.site.requests('/v1/profile')` lists
-  what the CLI sent to the account routes (method, path, status, `ifMatch`, `ifNoneMatch`, `body`),
-  `cli.site.store({ extensions: { hello: '^1.0.0' } })` stores a profile as another machine's push
-  would and returns its etag, `cli.site.profile()` reads the stored one,
-  `cli.site.conflict({ world: '^1' })` makes the next push meet another machine's push first,
-  `cli.site.fail('profile')`, `cli.site.fail('machines', 'hang')` or `cli.site.fail('profile',
-'missing')` makes a route answer 503, never, or 404 `NOT_FOUND` as an API without that route,
+  through it), the same for every machine of the test: `cli.site.requests('/v1/machines')`
+  lists what the CLI sent to the account routes (method, path, status, `body`),
+  `cli.site.fail('machines')`, `cli.site.fail('machines', 'hang')` or
+  `cli.site.fail('machines', 'missing')` makes the route answer 503, never, or 404 `NOT_FOUND`,
   and `cli.site.machines()` lists the registered machines. `site.ts` builds it over the
   stub's state (`e2e/stub/account.ts`, `profile.ts`, `machines.ts`).
 - `setup.test.ts` (the profile file; the install is the daemon's, off here), `extension-doctor.test.ts`, `delegate.test.ts` (`agentage <extension command>`), `kit-extension.test.ts`
