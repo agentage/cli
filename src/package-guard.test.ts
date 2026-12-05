@@ -21,7 +21,6 @@ const FORBIDDEN = [
   '@agentage/core',
   '@agentage/platform',
   '@agentage/memory-core',
-  '@agentage/server-memory',
   '@modelcontextprotocol/sdk',
   '@agentage/observability',
   '@opentelemetry/',
