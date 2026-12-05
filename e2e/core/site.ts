@@ -16,13 +16,12 @@ export interface Site {
   fail: (route: 'machines', how?: '503' | 'hang' | 'missing') => void;
   machines: () => StubMachine[];
   // From now on the site's discovery names a platform taking only JWT PATs (stub/platform.ts).
-  platform: (expiresInS?: number, base?: StubState['platform']['base']) => StubState['platform'];
+  platform: (expiresInS?: number) => StubState['platform'];
 }
 
 export const siteOf = ({ state }: StubSite): Site => ({
   requests: (path = '/api/platform/') => state.requests.filter((r) => r.path.startsWith(path)),
   fail: (route, how = '503') => void (state.account.modes[route] = how),
   machines: () => [...state.account.machines.values()],
-  platform: (expiresInS = 30 * 86_400, base: StubState['platform']['base'] = 'platform') =>
-    Object.assign(state.platform, { on: true, expiresInS, base }),
+  platform: (expiresInS = 30 * 86_400) => Object.assign(state.platform, { on: true, expiresInS }),
 });

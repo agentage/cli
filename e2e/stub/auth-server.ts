@@ -63,7 +63,7 @@ const ROUTES: Record<string, Route> = {
   'POST /api/auth/mcp/revoke': async ({ state, req }) => revoke(state, await readForm(req)),
 };
 
-const PLATFORM = /^\/api\/(platform|v1)\/machines(\/|$)/;
+const PLATFORM = /^\/api\/platform\/machines(\/|$)/;
 const PAT = /^\/account\/pat(\/|$)/;
 
 const routeOf = (entry: StubRequest): Route | undefined => {
