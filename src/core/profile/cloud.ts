@@ -27,15 +27,7 @@ export interface Account {
   id: () => Promise<string | null>;
 }
 
-// The PUT body.
-export interface ProfileWrite {
-  version: number;
-  profile: JsonObject;
-  lock: JsonObject | null;
-  npmMajor: number | null;
-}
-
-// The account's profile, parsed; `etag` is null while the account has none (a push creates it).
+// The account's profile, parsed.
 export interface CloudProfile {
   profile: Profile;
   readOnly: boolean;
@@ -49,21 +41,6 @@ export type Pull =
   | { kind: 'found'; doc: CloudProfile & { etag: string } }
   | { kind: 'none' }
   | { kind: 'unavailable'; reason: string };
-
-export type Push =
-  { kind: 'stored'; etag: string } | { kind: 'conflict'; current: CloudProfile | null };
-
-// The account answered a push with something other than a new ETag or a 412.
-export class NotPushedError extends Error {}
-
-// A profile that is not in the account yet: pushing it creates it.
-export const localProfile = (profile: Profile): CloudProfile => ({
-  profile,
-  readOnly: profile.version > 1,
-  lock: null,
-  npmMajor: null,
-  etag: null,
-});
 
 // What a request ended with: the Response, or why there was none.
 const attempt = async (request: () => Promise<Response>): Promise<Response | string> => {
@@ -138,37 +115,4 @@ export const pullProfile = async (
   }
   const doc = served(await bodyOf(res), res.headers.get('etag'));
   return typeof doc === 'string' ? unavailable(doc) : { kind: 'found', doc };
-};
-
-// A 412 carries the account's current resource and etag (both null when it holds none).
-const conflictOf = (body: unknown): Push => {
-  const error = isRecord(body) && isRecord(body['error']) ? body['error'] : {};
-  const details = isRecord(error['details']) ? error['details'] : {};
-  if (details['current'] === null) return { kind: 'conflict', current: null };
-  const current = resourceOf(details['current'], details['etag']);
-  if (typeof current === 'string')
-    throw new NotPushedError(`not pushed to your account (412: ${current})`);
-  return { kind: 'conflict', current };
-};
-
-const notPushed = (reason: string): NotPushedError =>
-  new NotPushedError(`not pushed to your account (${reason})`);
-
-// PUT the whole resource: If-Match replaces the copy it was pulled at, no etag creates it.
-export const pushProfile = async (
-  fetch: CloudFetch,
-  body: ProfileWrite,
-  etag: string | null
-): Promise<Push> => {
-  const precondition: Record<string, string> =
-    etag === null ? { 'if-none-match': '*' } : { 'if-match': etag };
-  const headers = { 'content-type': 'application/json', ...precondition };
-  const init = { method: 'PUT', headers, body: JSON.stringify(body) };
-  const res = await attempt(() => fetch(PROFILE_PATH, init));
-  if (typeof res === 'string') throw notPushed(res);
-  if (res.status === 412) return conflictOf(await bodyOf(res));
-  if (res.status !== 200 && res.status !== 201) throw notPushed(await failureOf(res));
-  const stored = etagOf(await bodyOf(res), res.headers.get('etag'));
-  if (typeof stored !== 'string') throw notPushed('unexpected answer');
-  return { kind: 'stored', etag: stored };
 };

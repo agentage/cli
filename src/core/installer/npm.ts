@@ -95,10 +95,6 @@ const checkedNpm = async (env: NodeJS.ProcessEnv) => {
 const checkedNpmCli = async (env: NodeJS.ProcessEnv): Promise<string> =>
   (await checkedNpm(env)).npmCli;
 
-// The npm major that writes the lock, pushed next to it.
-export const npmMajor = async (env = process.env): Promise<number> =>
-  Number.parseInt((await checkedNpm(env)).version, 10);
-
 export const prepareNpm = async (env = process.env): Promise<Npm> => {
   const npmCli = await checkedNpmCli(env);
   return (command, tree, packages = []) =>

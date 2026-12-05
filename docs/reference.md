@@ -1121,7 +1121,7 @@ The cli's own codes:
 `invalid_argument`, `invalid_manifest`, `market_auth`, `market_failed`, `market_timeout`,
 `market_unreachable`, `needed_by_dependents`, `network_unavailable`, `no_discovery`,
 `no_manifest`, `no_market`, `not_conforming`,
-`not_installed`, `not_pushed`, `permission_denied`, `port_in_use`, `profile_invalid`,
+`not_installed`, `permission_denied`, `port_in_use`, `profile_invalid`,
 `release_refused`, `secret_refused`, `stop_failed`, `timeout`, `token_request_failed`,
 `uncommitted_changes`, `usage`.
 <!-- /codes -->

@@ -17,7 +17,6 @@ const deps: ExtensionSetupDeps = {
   host: never,
   updateExtensions: never,
   npm: never,
-  npmMajor: never,
   account: never,
 };
 

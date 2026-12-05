@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { manifestArgs, npmArgs, npmMajor } from './npm.js';
+import { manifestArgs, npmArgs } from './npm.js';
 
 describe('npm, as the installer runs it', () => {
   it('installs into the staged tree without scripts, unlisted scopes from the public registry', () => {
@@ -73,9 +73,5 @@ describe('npm, as the installer runs it', () => {
       '--@agentage:registry=http://127.0.0.1:9',
       '--no-update-notifier',
     ]);
-  });
-
-  it('reports the major of the npm it runs, 10 or newer', async () => {
-    expect(await npmMajor()).toBeGreaterThanOrEqual(10);
   });
 });

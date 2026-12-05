@@ -1,8 +1,7 @@
 /**
  * An account in memory for the unit tests: `fetch` answers /v1/profile and /v1/machines the way
- * the account routes do (an ETag per write, 304, 404, 412 carrying the current document,
- * If-None-Match: * creating) and logs every request; `fail` makes a route answer 503, fail like a
- * dead network, or time out. `account()` is the commands' `account` seam, signed in as `id`.
+ * the account routes do (an ETag per stored profile, 304, 404) and logs every request; `fail`
+ * makes a route answer 503, fail like a dead network, or time out. `account()` is the commands' `account` seam, signed in as `id`.
  */
 import { type Account, type CloudFetch, type CloudInit } from '../core/profile/cloud.js';
 import { type ConfigDir } from './config-dir.js';
@@ -39,9 +38,7 @@ export interface FakeAccount {
   stored: Stored | null;
   // Stores a profile as another machine's push would; returns its etag.
   store: (profile: Doc, lock?: Doc | null, npmMajor?: number | null) => string;
-  // Each next PUT first meets another machine's push: one change to the stored profile.
-  conflicts: ((profile: Doc) => Doc)[];
-  // `method` limits it to one method, e.g. a push failing after its pull worked.
+  // `method` limits it to one method.
   fail: (route: 'profile' | 'machines', how: Failure, method?: string) => void;
   machines: Map<string, Doc>;
 }
@@ -88,7 +85,6 @@ export const fakeAccount = (id: string | null = 'user_1'): FakeAccount => {
     }),
     requests: [],
     stored: null,
-    conflicts: [],
     machines: new Map(),
     store: (profile, lock = null, npmMajor = null) => {
       const etag = `"etag-${String(++count).padStart(4, '0')}"`;
@@ -119,8 +115,7 @@ const logged = (fake: FakeAccount, path: string, init: CloudInit): FakeRequest =
 };
 
 const answerTo = (fake: FakeAccount, r: FakeRequest): Response => {
-  if (r.path === '/v1/profile')
-    return r.method === 'GET' ? getProfile(fake, r) : putProfile(fake, r);
+  if (r.path === '/v1/profile') return getProfile(fake, r);
   const [, , , id, action] = r.path.split('/');
   const known = id !== undefined && fake.machines.has(id);
   if (action === 'seen') return known ? answer(204) : failure(404, 'MACHINE_NOT_FOUND');
@@ -142,33 +137,8 @@ const getProfile = (fake: FakeAccount, r: FakeRequest): Response => {
   return served(200, fake.stored);
 };
 
-const conflict = ({ stored }: FakeAccount): Response => {
-  const current = stored && {
-    version: stored.version,
-    profile: stored.profile,
-    lock: stored.lock,
-    npmMajor: stored.npmMajor,
-    updatedAt: 'now',
-  };
-  return failure(412, 'PRECONDITION_FAILED', { etag: stored?.etag ?? null, current });
-};
-
-const putProfile = (fake: FakeAccount, r: FakeRequest): Response => {
-  const edit = fake.conflicts.shift();
-  const { profile = { version: 1 }, lock = null, npmMajor = null } = fake.stored ?? {};
-  if (edit) fake.store(edit(profile), lock, npmMajor);
-  const ifMatch = r.headers['if-match'];
-  const create = r.headers['if-none-match'] === '*';
-  if (ifMatch === undefined && !create) return failure(428, 'PRECONDITION_REQUIRED');
-  const matches = create ? fake.stored === null : fake.stored?.etag === ifMatch;
-  if (!matches) return conflict(fake);
-  const body = r.body as { profile: Doc; lock: Doc | null; npmMajor: number | null };
-  fake.store(body.profile, body.lock, body.npmMajor);
-  return served(create ? 201 : 200, fake.stored as Stored);
-};
-
-// The account seams of a machine that is not signed in, and npm 10 writing its lock.
-export const noAccount = { npmMajor: async (): Promise<number> => 10, account: async () => null };
+// The account seam of a machine that is not signed in.
+export const noAccount = { account: async () => null };
 
 // The seams of a profile edit with `account` signed in (null: signed out); npm plays fixtures/.
 export const editDeps = (account: FakeAccount | null) => ({

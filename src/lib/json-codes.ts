@@ -27,7 +27,6 @@ export const CODES = [
   'no_market',
   'not_conforming',
   'not_installed',
-  'not_pushed',
   'permission_denied',
   'port_in_use',
   'profile_invalid',
