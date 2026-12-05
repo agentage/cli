@@ -131,7 +131,17 @@ const hostLine = (id: string): string =>
     ? `host ${id}.${siteFqdn()}`
     : `host ${id} on your site (set AGENTAGE_SITE_FQDN to print its address)`;
 
-const printNext = (dir: string, from: string, id: string, kept: string[]): void => {
+// With no install, the folder has no node_modules: npm ci comes first, and npx runs the pinned cli.
+const nextStep = (dir: string, install: boolean): string =>
+  `cd ${dir} && ${install ? '' : 'npm ci && '}npx agentage extension up`;
+
+const printNext = (
+  dir: string,
+  from: string,
+  id: string,
+  kept: string[],
+  install: boolean
+): void => {
   const kit = String(
     json(join(dir, 'package.json'))['dependencies']?.['@agentage/extension'] ?? '?'
   );
@@ -144,7 +154,7 @@ const printNext = (dir: string, from: string, id: string, kept: string[]): void 
   const contract = kept.includes('mcp') ? `  ·  contract ${id}.mcpc.json` : '';
   console.log(` folder    ${resolve(dir)}`);
   console.log(` id        ${id}  ·  ${hostLine(id)}${contract}`);
-  console.log(` next      cd ${dir} && agentage extension up`);
+  console.log(` next      ${nextStep(dir, install)}`);
 };
 
 // Clones the template's default branch (or the #branch of --from; only its :folder) into ./extension-<id>, no history;
@@ -164,7 +174,7 @@ export const runExtensionCreate = async (
   const dir = `extension-${id}`;
   await clone(url(repoRef(from).repo), from, dir);
   const ci = shape(dir, from, id, kept);
-  printNext(dir, from, id, kept);
+  printNext(dir, from, id, kept, opts.install !== false);
   if (ci) console.log(ci);
   return { id, dir, from, kept, ...(await after(dir, opts.install !== false)) };
 };
