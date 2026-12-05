@@ -61,7 +61,6 @@ const addUp = (group: Command, up: KitActions['up']): void => {
       )
       .option(DIR, DIR_TEXT)
       .option('--docker', 'the images, store, issuer and gateway on Docker')
-      .option('--local', 'deprecated: the old name of plain up (removed in the next minor)')
   )
     .addHelpText('after', UP_HELP)
     .action(up);

@@ -808,9 +808,7 @@ exits 1 (`already_running`); an `up` whose record `down` removed during its star
 `cancelled`. A process counts as that `up` or that tsc only when its pid lives and started at the
 recorded time (`/proc` on Linux, `ps` elsewhere; never on Windows, where nothing is signalled).
 A second `up` of the same folder while the first runs exits 1 (`already_running`); a tsc whose
-`up` was killed is stopped by the next `up` or `down`, one line each. `--local` is the old name of plain `up`, kept for one
-minor: it prints `--local is deprecated (removed in the next minor): extension up runs the working
-copy on the daemon` and runs it. Port 4244 and the in-process host of 0.52 are gone. With `--json`
+`up` was killed is stopped by the next `up` or `down`, one line each. Port 4244 and the in-process host of 0.52 are gone. With `--json`
 the lines go to stderr; stdout gets one JSON line when the row runs, `{ "ready": true, "id",
 "version", "url", "port" }`, and the envelope `{ success, data: { id, version, url, port, added,
 stoppedBy } }` when it stops, or the error envelope when `up` stops by itself.

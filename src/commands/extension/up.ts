@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ensureDaemon } from '../../lib/daemon/daemon-client.js';
 import { hostClient, type HostClient } from '../../lib/daemon/host-client.js';
-import { CliError, omitJson } from '../../lib/json-output.js';
+import { omitJson } from '../../lib/json-output.js';
 import { folderRow } from './install-once.js';
 import { loadKitTool, type LoadKitTool } from './kit-tool.js';
 import { execIn, type Exec } from './release-guard.js';
@@ -33,26 +33,17 @@ const printed = (): { lines: string[]; onLine: (line: string) => void } => {
 
 export interface ExtensionUpFlags extends ExtensionUpOptions {
   docker?: boolean;
-  local?: boolean;
 }
-
-// S1.1.1 D10: an old flag is kept for one minor with a line that names the new form.
-export const LOCAL_DEPRECATED =
-  '--local is deprecated (removed in the next minor): extension up runs the working copy on the daemon';
 
 type LocalRun = (dir: string | undefined, json: boolean) => Promise<unknown>;
 
 // No Docker: the working copy on the daemon, watched (D12); in CI too. --docker: the kit's path.
 export const runExtensionUp = async (
-  { docker, local: asked, ...opts }: ExtensionUpFlags = {},
+  { docker, ...opts }: ExtensionUpFlags = {},
   tool: LoadKitTool = loadKitTool,
   local: LocalRun = (dir, json) => runLocalUp(dir, undefined, json)
 ): Promise<unknown> => {
-  if (docker && asked) throw new CliError('invalid_argument', '--docker and --local: pick one');
-  if (!docker) {
-    if (asked) console.error(LOCAL_DEPRECATED);
-    return local(opts.dir, opts.json === true);
-  }
+  if (!docker) return local(opts.dir, opts.json === true);
   const { up } = await tool();
   const { lines, onLine } = printed();
   await up({ ...omitJson(opts), onLine });
