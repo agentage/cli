@@ -18,15 +18,15 @@ export const addCreate = (group: Command, create: (o: ExtensionCreateOptions) =>
         '--blank',
         'keep the parts but not the notes example (the template needs a blank/ folder)'
       )
+      .option(
+        '--into <dir>',
+        'write <dir>/<id> for a shared repo (no repo files of its own); <dir> is its extensions folder'
+      )
       .option('--yes', 'run code from another --from repo or branch without asking')
       .addHelpText(
         'after',
         '\nExample:\n  agentage extension create my-ext app api   (parts may also be app,api)'
       )
-  ).action(
-    (
-      id: string,
-      parts: string[],
-      o: { from?: string; install?: boolean; blank?: boolean; yes?: boolean; json?: boolean }
-    ) => create({ id, parts, ...o })
+  ).action((id: string, parts: string[], o: Omit<ExtensionCreateOptions, 'id' | 'parts'>) =>
+    create({ id, parts, ...o })
   );

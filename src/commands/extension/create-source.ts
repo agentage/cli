@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { lstatSync, mkdtempSync, readdirSync, renameSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { holdSignals } from '../../core/loader/dispose.js';
 
@@ -63,7 +63,7 @@ export const removeOwn = (path: string): void => rmSync(path, { recursive: true,
 
 // A fresh name beside the new folder (a rename across disks fails), so no folder of yours is reused.
 const cloneFolder = (dir: string, folder?: string): string =>
-  folder ? mkdtempSync(`.${dir}.clone-`) : dir;
+  folder ? mkdtempSync(join(dirname(dir), `.${basename(dir)}.clone-`)) : dir;
 
 // With :folder only that folder stays; a signal during the clone removes this run's folders, then exits as it would.
 export const clone = async (url: string, from: string, dir: string): Promise<void> => {
