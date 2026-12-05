@@ -83,23 +83,10 @@ the GitHub release. A change only in a root `*.md` file, `docs/` or `.github/` r
 A `.release-ignore` file adds more patterns. The new package is private: it goes to npm only when
 you remove `"private": true`. The rule in full: [docs/reference.md](docs/reference.md#extension-release).
 
-## How to work on this repo
-
-```bash
-npm ci
-npm run verify                                         # type-check, lint, format, test, build
-npm run build && npm run test:e2e -- --grep @offline   # e2e with a loopback npm registry
-```
-
-## How a change is released
-
-A merge of a normal change releases nothing. The `chore(release): X.Y.Z` PR from
-`prepare-release.yml` changes `package.json`; its merge runs `release.yml`, which publishes to npm
-with OIDC trusted publishing and pushes the tag `vX.Y.Z`. Details: [docs/release.md](docs/release.md).
-
 ## For agents
 
 - Read [AGENTS.md](AGENTS.md) (the same file as `CLAUDE.md`): commands, layout and where each fact lives.
+- Work on this repo: `npm ci`, then `npm run verify`. A release is described in [docs/release.md](docs/release.md): a normal merge releases nothing.
 - Never run `setup`, `update`, `extension up` or `extension install` on a shared machine, and always add `--no-install` to `extension create`.
 - Never publish to npm by hand: only `release.yml` publishes.
 

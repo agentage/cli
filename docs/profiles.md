@@ -43,18 +43,7 @@ install. Then only `agentage <id> <command>` runs it. The install tells you when
 
 `extension list` shows the daemon's state of each extension: `starting`, `running`, `failed`
 (with the reason) or `disabled`. `extension doctor` loads each once and prints `ok` or why not.
-
-## The plan
-
-The plan is what `setup` would install through the daemon, one line per extension (`+ add`, or
-`o off` for one installed disabled) and a summary such as
-`plan: 1 to add, 0 off, 2 already installed`. `setup --dry-run` prints it. `setup --check` exits 1
-when anything would be installed.
-
-## Updates
-
-`agentage extension update` moves each market extension to the market's newest version
-(`setup --latest` is its old name). See [`reference.md`](reference.md).
+The plan of `setup --dry-run` and `setup --check` is in [`reference.md`](reference.md#the-plan-what-setup-would-install).
 
 ## The profile file
 

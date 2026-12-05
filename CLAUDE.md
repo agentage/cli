@@ -44,7 +44,7 @@ Each row names the doc first, then the code that proves it. Read the doc before 
 - `config` (D125: the value API, `shared`) and the values of a kit command (`ctx.setting`,
   `ctx.secret`, `ctx.db`, resolved with no daemon): `docs/reference.md` "config";
   `src/commands/config/`, `src/commands/extension/kit-values.ts`.
-- Profiles, states, the plan, short names, the profile file: `docs/profiles.md`;
+- Profiles, states, short names, the profile file: `docs/profiles.md`;
   `src/core/installer/`, `src/core/loader/states.ts`.
 - Writing an extension, `ctx`, peers, author commands, `extension create`, run it locally:
   `docs/extensions.md`; `src/extension.ts`, `src/core/loader/`, `src/commands/extension/create.ts`

@@ -1,7 +1,6 @@
 # Release the cli
 
-How `@agentage/cli` itself is released. The short form is in the
-[README](../README.md#how-a-change-is-released).
+How `@agentage/cli` itself is released. A normal merge releases nothing.
 
 Dispatch `prepare-release.yml` by hand (no schedule dispatches it). It opens a
 `chore(release): X.Y.Z` PR and arms auto-merge. On the merge, `release.yml` runs verify and the
