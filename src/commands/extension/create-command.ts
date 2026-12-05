@@ -16,7 +16,7 @@ export const addCreate = (group: Command, create: (o: ExtensionCreateOptions) =>
       .option('--no-install', 'build the folder, but do not give it to the daemon')
       .option(
         '--blank',
-        'keep the parts but not the notes example (the template needs a blank/ folder)'
+        'keep the parts but not the notes example (no effect on a template that is already blank)'
       )
       .option(
         '--into <dir>',
