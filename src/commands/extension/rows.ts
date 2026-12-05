@@ -36,8 +36,6 @@ export type ProfileStatus =
       readOnly: boolean;
       // The etag of the account's profile this copy mirrors; null when it mirrors none.
       etag: string | null;
-      // `status` only: the account's profile, when it moved past this copy.
-      cloud?: { version: number; etag: string };
     };
 
 export interface ExtensionsStatus {

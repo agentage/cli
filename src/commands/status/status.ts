@@ -140,8 +140,7 @@ export const runStatus = async (
 
 const EXTENSIONS_HELP = `
 Extensions: adds this machine's id and name (machine.json), the local profile version
-(profile.json) with its source and, for a profile from your account, its etag and the
-account's when that moved on, and the number of extensions, with what setup would change, e.g.
+(profile.json) with its source and the number of extensions, with what setup would change, e.g.
 (1 to add); agentage extension list shows one row per extension. Signed in, it also marks this
 machine seen in your account (--json: machine.registered). Extension code is never loaded; the
 only file written is machine.json.

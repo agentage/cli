@@ -271,11 +271,7 @@ config folder (`AGENTAGE_CONFIG_DIR`, default `~/.agentage`), started once and l
 With `AGENTAGE_NO_DAEMON=1` it starts none and the key is `null`; a start that fails prints one
 `daemon: <why>` line on stderr and the key is `null`.
 
-For a copy of the profile in your account the line also shows its ETag, and the account's
-version and ETag when another machine pushed since:
-`profile    version 1 (source: cloud, etag "Wm9y3hQe1kP2c8sA"); account: version 1, etag "Qb7Lr0Zt4nVx2Hc9" - run agentage setup`
-(one conditional request, at most 2 seconds; when your account cannot be reached the line shows
-the local copy only). Signed in, `status` also marks this machine seen in your account, and
+Signed in, `status` also marks this machine seen in your account, and
 `--json` adds `machine.registered`: `true` when your account knows this machine, `false` when it
 answers that it does not (`404 MACHINE_NOT_FOUND`), `null` signed out or when it cannot tell (no
 answer in time, or any other answer, such as a `404` from an API without the machines route).
