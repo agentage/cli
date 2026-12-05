@@ -136,13 +136,10 @@ describe('extension create --from another repo or a branch', () => {
   const NOTICE = (from: string) =>
     `template  ${from}: code from that repo will be built and run on this machine`;
 
-  test.for(['agentage/kit:template', 'agentage/platform:template', 'agentage/extension-template'])(
-    'the template itself asks nothing: %s',
-    async (from) => {
-      const quiet = await output(() => trustFrom(from, {}, io(false).io));
-      expect(quiet).toMatchObject({ error: null, stderr: '' });
-    }
-  );
+  test('the template itself asks nothing', async () => {
+    const quiet = await output(() => trustFrom('agentage/kit:template', {}, io(false).io));
+    expect(quiet).toMatchObject({ error: null, stderr: '' });
+  });
 
   test.for(['acme/ext', 'agentage/kit#feature/x', 'agentage/kit:packages'])(
     '%s with no terminal needs --yes, --no-install or not',

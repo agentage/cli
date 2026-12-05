@@ -6,7 +6,7 @@ import { hostClient, type HostClient } from '../../lib/daemon/host-client.js';
 import { CliError } from '../../lib/json-output.js';
 import { loadKitTool, type LoadKitTool } from './kit-tool.js';
 import { confirmed, report, summaryOf, terminalIo, type ConfirmIo } from './lifecycle.js';
-import { OWN_TEMPLATES } from './create-source.js';
+import { TEMPLATE } from './create-source.js';
 import { ignoreLocal } from './up-local.js';
 import { buildPackage, newerKitLine, npmIn, type Npm, type PackageBuild } from './package-build.js';
 
@@ -99,7 +99,7 @@ export const trustFrom = async (
   opts: { yes?: boolean },
   io: ConfirmIo = terminalIo()
 ): Promise<void> => {
-  if (OWN_TEMPLATES.includes(from)) return;
+  if (from === TEMPLATE) return;
   console.error(`template  ${from}: code from that repo will be built and run on this machine`);
   if (opts.yes) return;
   if (!io.isTTY)
