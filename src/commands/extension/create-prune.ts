@@ -7,7 +7,7 @@ export const PRUNE: Record<string, { keys?: string[][]; paths?: string[]; dev?: 
   store: { paths: ['migrations', 'seeds'] },
   app: {
     keys: [['agentage', 'app']],
-    paths: ['src/app-part.test.tsx', 'src/app-lint.test.ts'],
+    paths: ['src/app-part.test.tsx'],
     dev: ['@agentage/components', 'jsdom'],
   },
   ui: { dev: ['@agentage/widget', '@axe-core/playwright'] },

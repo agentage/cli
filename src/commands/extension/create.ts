@@ -3,7 +3,6 @@ import { join, resolve } from 'node:path';
 import { CliError } from '../../lib/json-output.js';
 import { siteFqdn } from '../../lib/net/origins.js';
 import { installCreated, trustFrom } from './create-install.js';
-import { applyBlank } from './create-blank.js';
 import { pruneLib } from './create-lib.js';
 import { lowerFloor } from './create-floor.js';
 import { intoRefusal, rootEdits, shapeShared } from './create-into.js';
@@ -26,7 +25,7 @@ export interface ExtensionCreateOptions {
   install?: boolean;
   // --yes: run code from a --from other than the template with no terminal to see the notice.
   yes?: boolean;
-  // --blank: the parts without the notes example (the template's blank/ overlay).
+  // --blank: accepted for old scripts, no effect (the template is already blank).
   blank?: boolean;
   // --into <dir>: write <dir>/<id> in the shape of a shared repo, not ./extension-<id>.
   into?: string;
@@ -108,10 +107,9 @@ const shape = (
   from: string,
   id: string,
   kept: string[],
-  { blank, into }: Pick<ExtensionCreateOptions, 'blank' | 'into'>
+  { into }: Pick<ExtensionCreateOptions, 'into'>
 ): string | undefined => {
   try {
-    applyBlank(dir, blank);
     drop(dir, kept);
     pruneLib(dir);
     markFolder(dir, kept, PARTS);

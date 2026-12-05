@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
@@ -56,7 +64,6 @@ const templateRepo = (root: string): string => {
   put('src/lib/api-only.ts', 'export {};\n');
   put('src/app/index.tsx', 'export default () => null;\n');
   put('src/app-part.test.tsx', '// app test\n');
-  put('src/app-lint.test.ts', '// app lint test\n');
   put('migrations/001-ping.sql', 'select 1;\n');
   put('seeds/001-hello.sql', 'select 1;\n');
   put('template.mcpc.json', '{ "name": "agentage-template", "tool": "template_echo" }\n');
@@ -199,6 +206,24 @@ describe('extension create', () => {
       expect(existsSync(join(root, 'extension-market', dir))).toBe(false);
   });
 
+  test('--blank changes nothing: the template is already blank', async () => {
+    const tree = (dir: string) => readdirSync(dir, { recursive: true }).sort();
+    const make = (blank?: boolean) =>
+      output(() =>
+        runExtensionCreate(
+          { id: 'market', parts: ['api'], from: OLD, blank },
+          () => url,
+          scaffoldOnly,
+          YES
+        )
+      );
+    expect((await make()).error).toBeNull();
+    const plain = tree(join(root, 'extension-market'));
+    rmSync(join(root, 'extension-market'), { recursive: true, force: true });
+    expect((await make(true)).error).toBeNull();
+    expect(tree(join(root, 'extension-market'))).toEqual(plain);
+  });
+
   test('a src/lib file that no kept part imports goes with its test', async () => {
     expect((await create('market', ['api'])).error).toBeNull();
     expect(existsSync(join(root, 'extension-market/src/lib/api-only.ts'))).toBe(true);
@@ -209,7 +234,7 @@ describe('extension create', () => {
   test('the app part is a part name: dropped with its folder, test and nav row, or kept', async () => {
     expect((await create('market', ['api'])).error).toBeNull();
     expect(manifest().agentage).not.toHaveProperty('app');
-    for (const gone of ['src/app', 'src/app-part.test.tsx', 'src/app-lint.test.ts'])
+    for (const gone of ['src/app', 'src/app-part.test.tsx'])
       expect(existsSync(join(root, 'extension-market', gone))).toBe(false);
     rmSync(join(root, 'extension-market'), { recursive: true, force: true });
     expect((await create('market', ['api', 'app'])).error).toBeNull();
