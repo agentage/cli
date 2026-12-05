@@ -244,12 +244,12 @@ agentage status --token aga_...   # check with a personal access token
 `status` adds three lines after the ones above, and `--json` adds four keys after the existing
 ones:
 
-| Line         | JSON key     | Meaning                                                                                  |
-| ------------ | ------------ | ---------------------------------------------------------------------------------------- |
-| `machine`    | `machine`    | this machine's id and name from `machine.json` (created on first use)                    |
-| `profile`    | `profile`    | `version <n> (source: file or default)`, `no profile` or `invalid`                       |
-| `extensions` | `extensions` | the extensions in `installation.json` (before the move: the profile, dev paths and tree) |
-|              | `plan`       | the plan summary: `{ add, update, remove, off, unchanged }`                              |
+| Line         | JSON key     | Meaning                                                                                                     |
+| ------------ | ------------ | ----------------------------------------------------------------------------------------------------------- |
+| `machine`    | `machine`    | this machine's id and name from `machine.json` (created on first use)                                       |
+| `profile`    | `profile`    | `version <n> (source: file or default; cloud on a machine.json of an older cli)`, `no profile` or `invalid` |
+| `extensions` | `extensions` | the extensions in `installation.json` (before the move: the profile, dev paths and tree)                    |
+|              | `plan`       | the plan summary: `{ add, update, remove, off, unchanged }`                                                 |
 
 The `daemon` line (JSON key `daemon`: `{ pid, port, version }`, or `null`) names the one daemon
 of this config folder; `status` starts it when none runs, so two terminals name the same pid.
