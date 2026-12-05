@@ -211,14 +211,6 @@ describe('extension install', () => {
     );
   });
 
-  test('--off installs, then disables, and names the new command', async () => {
-    const { host, deps } = fakeHost();
-    const run = await output(() => runInstall({ name: 'probe', off: true }, deps));
-    expect(host.change).toHaveBeenCalledWith('probe', { enabled: false });
-    expect(run.stderr).toBe('install --off is now: agentage extension disable <id>');
-    expect(run.lines).toEqual(['probe 0.7.0 disabled']);
-  });
-
   test('a failed start exits 1 with the reason', async () => {
     const { deps, host } = fakeHost();
     vi.mocked(host.add).mockResolvedValueOnce({

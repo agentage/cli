@@ -25,7 +25,6 @@ export interface ConfirmIo {
 
 export interface InstallOptions {
   name: string;
-  off?: boolean;
   json?: boolean;
 }
 
@@ -93,9 +92,7 @@ export const runInstall = async (opts: InstallOptions, deps: InstallDeps) => {
   if (line) console.error(line);
   const seal = await deps.sealOff?.().catch(() => null);
   if (seal) console.error(seal);
-  if (!opts.off) return report(done, already ? ' (already installed)' : '');
-  console.error('install --off is now: agentage extension disable <id>');
-  return report(await host.change(done.id, { enabled: false }));
+  return report(done, already ? ' (already installed)' : '');
 };
 
 export const runEnabled = async (id: string, enabled: boolean, deps: LifecycleDeps) =>

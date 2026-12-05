@@ -42,8 +42,10 @@ const addInstall = (group: Command, { install, list }: LifecycleActions): void =
       .command('install')
       .description('Install an extension in the daemon and run it')
       .argument('<name>', '<id>, <id>@<version> or a local folder')
-      .option('--off', 'old name of: install, then extension disable')
   )
+    .showHelpAfterError(
+      '(--off is gone: agentage extension install <name>, then extension disable <id>)'
+    )
     .addHelpText('after', INSTALL_HELP)
     .action((name: string, opts: Omit<InstallOptions, 'name'>) => install({ name, ...opts }));
   addJson(

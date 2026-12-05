@@ -303,8 +303,10 @@ describe('createProgram', () => {
 
   test('the lifecycle commands pass their arguments and flags; extension --help lists C1 in order', async () => {
     const h = makeDeps();
-    expect(await h.exec('extension', 'install', 'hello', '--off')).toBe(0);
-    expect(h.deps.extensionInstall).toHaveBeenCalledWith({ name: 'hello', off: true });
+    expect(await h.exec('extension', 'install', 'hello')).toBe(0);
+    expect(h.deps.extensionInstall).toHaveBeenCalledWith({ name: 'hello' });
+    expect(await h.exec('extension', 'install', 'hello', '--off')).toBe(2);
+    expect(h.stderr()).toContain('extension disable <id>');
     expect(await h.exec('extension', 'remove', 'hello', '--purge', '--yes')).toBe(0);
     expect(h.deps.extensionRemove).toHaveBeenCalledWith({ name: 'hello', purge: true, yes: true });
     expect(await h.exec('extension', 'list', '--available')).toBe(0);

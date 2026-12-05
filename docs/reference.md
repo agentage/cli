@@ -311,7 +311,7 @@ in the config folder and runs each extension as its own process: its api at
   `details` (`{ "code": "START_FAILED", "reason" }`). A declared secret with no value keeps the
   row as `failed` (`needs secret <name>`, exit 1): `extension configure <id> --secret <name>=...`
   starts it.
-  `--off` is the old name of install, then `disable`, and says so on stderr. A package name of
+  A package name of
   another scope and an `https:` tarball URL, which 0.51 installed, are refused
   (`invalid_argument`) with what to type instead: install the unpacked folder (`./path`).
   The installer's errors reach you with the daemon's code (see
@@ -363,8 +363,8 @@ answers. A refused change keeps the old folder. Only the daemon's own trees are 
 
 Error codes: see [The --json envelope](#the---json-envelope).
 
-`extension install` and `remove` no longer change `profile.json`:
-`installation.json` is this machine's one list. The commands of an installed extension
+`installation.json` is this machine's one list; `extension install` and `remove` do not change
+`profile.json`. The commands of an installed extension
 (`agentage <command>`) and `agentage --help` read `installation.json` directly, so they work while
 the daemon is down.
 
@@ -588,7 +588,7 @@ store, sealing) and prints `manifest ok · ... · sealing ok` and `PASS <id> <ve
 rules)`, or one line per problem (`sealing: src/api/index.ts:7 reads process.env`) and `FAIL n
 problems in m rules` on stderr. The store rule applies the migrations on a throwaway postgres and
 prints `store skipped: no docker` without docker (`build` never skips it). Exits 1 when the
-package does not conform. Until 0.42 this name was the old name of `doctor`. `--write` first
+package does not conform. `--write` first
 writes the contracts the package commits (the kit's `writeContracts`, `@agentage/extension` >=
 0.5.1) and prints `wrote <file>` for each (on stderr with `--json`), then checks.
 
