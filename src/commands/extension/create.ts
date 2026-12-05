@@ -33,7 +33,7 @@ export interface ExtensionCreateOptions {
 }
 
 // Parts come as separate words, comma lists or both: `app,api`, `app api`, `app, api`.
-export const splitParts = (parts: string[]): string[] =>
+const splitParts = (parts: string[]): string[] =>
   parts.flatMap((part) => part.split(/[\s,]+/)).filter(Boolean);
 
 const refusal = ({ id, parts, from = TEMPLATE, into }: ExtensionCreateOptions, kept: string[]) => {

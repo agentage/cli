@@ -18,7 +18,7 @@ export interface CreateInstallDeps {
   tool: LoadKitTool;
 }
 
-export const createInstallDeps: CreateInstallDeps = {
+const createInstallDeps: CreateInstallDeps = {
   npm: npmIn,
   build: (dir) => buildPackage(dir),
   daemon: async () => {
@@ -35,7 +35,7 @@ interface Operation {
 }
 
 // The public GET routes the package's openapi.json names that need no parameter (such as ping).
-export const publicPaths = (dir: string): string[] => {
+const publicPaths = (dir: string): string[] => {
   const file = join(dir, 'openapi.json');
   if (!existsSync(file)) return [];
   const doc = JSON.parse(readFileSync(file, 'utf8')) as {
