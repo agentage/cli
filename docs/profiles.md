@@ -1,17 +1,16 @@
 # Profiles and extensions on a machine
 
-A **profile** is the list of extensions your account wants: package names, version ranges, and
+A **profile** is the list of extensions a machine wants: package names, version ranges, and
 which ones are off on which machine. The CLI brings each machine to its profile. Extensions
 are on by default. A machine whose profile names no extensions has none. Flags and exit codes are in [`reference.md`](reference.md).
 
-## The profile in your account
+## The profile on this machine
 
-Signed in, `setup` reads the profile your account holds. On a new machine (no
-`installation.json` yet) it installs those extensions once, through the daemon. After that each
-machine keeps its own list: `extension install` and `extension remove` change only this machine
-and are not saved to your account. When your account has no profile, `setup` says so on one line
-and carries on. Each machine you run `setup` on
-appears in your account as one of its machines.
+`profile.json` is this machine's own list. On a new machine (no `installation.json` yet) plain
+`setup` installs it once, through the daemon. After that each machine keeps its own list:
+`extension install` and `extension remove` change only this machine. With no `profile.json`,
+`setup` says so on one line and carries on. Each machine you run `setup` on appears in your account
+as one of its machines.
 
 ## Install, run and remove
 
