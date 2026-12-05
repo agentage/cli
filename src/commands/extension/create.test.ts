@@ -49,6 +49,11 @@ const templateRepo = (root: string): string => {
     put(`src/${part}/index.ts`, `export const create = () => '${part}';\n`);
     put(`src/${part}/index.test.ts`, `// ${part} test\n`);
   }
+  put('src/worker/index.ts', "import '../lib/worker-only.js';\n");
+  put('src/api/index.ts', "import '../lib/api-only.js';\n");
+  put('src/lib/worker-only.ts', 'export {};\n');
+  put('src/lib/worker-only.test.ts', "import './worker-only.js';\n");
+  put('src/lib/api-only.ts', 'export {};\n');
   put('src/app/index.tsx', 'export default () => null;\n');
   put('src/app-part.test.tsx', '// app test\n');
   put('src/app-lint.test.ts', '// app lint test\n');
@@ -192,6 +197,13 @@ describe('extension create', () => {
       );
     for (const dir of ['migrations', 'seeds', '.git'])
       expect(existsSync(join(root, 'extension-market', dir))).toBe(false);
+  });
+
+  test('a src/lib file that no kept part imports goes with its test', async () => {
+    expect((await create('market', ['api'])).error).toBeNull();
+    expect(existsSync(join(root, 'extension-market/src/lib/api-only.ts'))).toBe(true);
+    for (const gone of ['worker-only.ts', 'worker-only.test.ts'])
+      expect(existsSync(join(root, 'extension-market/src/lib', gone))).toBe(false);
   });
 
   test('the app part is a part name: dropped with its folder, test and nav row, or kept', async () => {

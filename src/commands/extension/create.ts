@@ -4,6 +4,7 @@ import { type Command } from 'commander';
 import { addJson, CliError } from '../../lib/json-output.js';
 import { siteFqdn } from '../../lib/net/origins.js';
 import { installCreated, trustFrom } from './create-install.js';
+import { pruneLib } from './create-lib.js';
 import { markFolder } from './create-markers.js';
 import { devDropped, PRUNE, syncLockRoot } from './create-prune.js';
 import { clone, fromRefusal, repoRef, TEMPLATE } from './create-source.js';
@@ -115,6 +116,7 @@ const lowerFloor = (dir: string, kept: string[]): string | undefined => {
 const shape = (dir: string, from: string, id: string, kept: string[]): string | undefined => {
   try {
     drop(dir, kept);
+    pruneLib(dir);
     markFolder(dir, kept, PARTS);
     rewrite(dir, id);
     renameLock(dir, id);
