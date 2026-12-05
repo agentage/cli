@@ -1,8 +1,9 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { npmIn } from './package-build.js';
+import type { ChildProcess } from 'node:child_process';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deadline, npmIn } from './package-build.js';
 
 // npm-cli.js as a node script; npmIn runs it with this node, as `node npm-cli.js` runs npm.
 let bin: string;
@@ -39,11 +40,37 @@ describe('npm in a working copy (create, build, up)', () => {
     });
   });
 
-  it('a step that ignores SIGTERM gets SIGKILL after the grace time', async () => {
-    fakeNpm("process.on('SIGTERM', () => {}); setInterval(() => {}, 50)");
-    await expect(npm(['ci'], 200, 300)).rejects.toMatchObject({
-      message: `npm ci in ${bin} did not finish in 0.2 s; stopped (exited by signal SIGKILL)`,
-    });
+  it('a step that ignores SIGTERM gets SIGKILL after the grace time', () => {
+    vi.useFakeTimers();
+    try {
+      const kill = vi.fn();
+      const clock = deadline({ kill } as unknown as ChildProcess, 200, 300);
+      vi.advanceTimersByTime(199);
+      expect(kill).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(kill.mock.calls).toEqual([['SIGTERM']]);
+      vi.advanceTimersByTime(299);
+      expect(kill).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1);
+      expect(kill.mock.calls).toEqual([['SIGTERM'], ['SIGKILL']]);
+      expect(clock.late()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a step that exits on SIGTERM is not sent SIGKILL', () => {
+    vi.useFakeTimers();
+    try {
+      const kill = vi.fn();
+      const clock = deadline({ kill } as unknown as ChildProcess, 200, 300);
+      vi.advanceTimersByTime(200);
+      clock.stop();
+      vi.advanceTimersByTime(1000);
+      expect(kill.mock.calls).toEqual([['SIGTERM']]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('a step stopped by another signal names it, never "exited null"', async () => {
