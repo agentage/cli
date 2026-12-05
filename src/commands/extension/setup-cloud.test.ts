@@ -59,6 +59,17 @@ describe('agentage setup, signed in, and the local profile', () => {
     expect(account.requests).toEqual([]);
   });
 
+  test('setup --disconnect with no platform calls no machines route and still forgets the account', async ({
+    dir,
+  }) => {
+    dir.machine({}, { accountId: 'user_1' });
+    const account = fakeAccount();
+    const none = async () => ({ ...account.account(), platform: async () => null });
+    expect((await setup(account, { disconnect: true }, { account: none })).error).toBeNull();
+    expect(account.requests).toEqual([]);
+    expect(dir.json('machine.json')).toMatchObject({ accountId: null });
+  });
+
   test('installs the local profile.json through the daemon, records the account and calls only the machines routes', async ({
     dir,
   }) => {
