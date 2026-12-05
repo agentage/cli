@@ -40,7 +40,7 @@ describe('the account the commands reach', () => {
     expect(await signedInAccount()).toBeNull();
   });
 
-  test('sends the bearer, x-client-type: cli and the headers given to the API origin, and reads the account id', async ({
+  test('sends the bearer, x-client-type: cli and the headers given to the platform, and reads the account id', async ({
     dir,
   }) => {
     const seen: Seen[] = [];
@@ -49,11 +49,11 @@ describe('the account the commands reach', () => {
     process.env['AGENTAGE_SITE_FQDN'] = fqdn;
     dir.write('auth.json', { siteFqdn: fqdn, clientId: 'c', tokens: { accessToken: 'at_1' } });
     const account = await signedInAccount();
-    const res = await account?.fetch('/v1/profile', { headers: { 'if-none-match': '"e"' } });
+    const res = await account?.machines('/m_0000beef', { headers: { 'if-none-match': '"e"' } });
     expect(res?.status).toBe(204);
     expect(seen[0]).toMatchObject({
       method: 'GET',
-      url: '/v1/profile',
+      url: '/v1/machines/m_0000beef',
       headers: { authorization: 'Bearer at_1', 'x-client-type': 'cli', 'if-none-match': '"e"' },
     });
     expect(await account?.id()).toBe('user_1');
@@ -66,7 +66,7 @@ describe('the account the commands reach', () => {
     process.env['AGENTAGE_SITE_FQDN'] = fqdn;
     await (
       await signedInAccount({ token: 'aga_unit' })
-    )?.fetch('/v1/machines/m_0000beef/seen', {
+    )?.machines('/m_0000beef/seen', {
       method: 'POST',
     });
     expect(seen[0]?.headers.authorization).toBe('Bearer aga_unit');
