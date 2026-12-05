@@ -51,7 +51,7 @@ describe('agentage setup --dry-run: what setup would send to the daemon', () => 
       `+ add ${B} 2.0.0`,
       `o off ${C} ^3 (installed disabled)`,
       'plan: 1 to add, 1 off, 1 already installed',
-      'from       profile.json on this machine; plain setup installs your account profile',
+      'from       profile.json on this machine',
     ]);
     expect(dir.list('')).toEqual(before);
   });
@@ -117,10 +117,7 @@ describe('agentage setup --check', () => {
     machineWith(dir);
     dir.write('setup.profile-installed', '');
     expect(await setup({ check: true })).toMatchObject({
-      lines: [
-        'plan: nothing to change',
-        'from       profile.json on this machine; plain setup installs your account profile',
-      ],
+      lines: ['plan: nothing to change', 'from       profile.json on this machine'],
       error: null,
     });
     rmSync(dir.at('machine.json'));
@@ -154,7 +151,7 @@ describe('agentage setup --check', () => {
   }) => {
     dir.machine({});
     expect((await setup({ dryRun: true })).lines.at(-1)).toBe(
-      'from       the built-in default profile on this machine; plain setup installs your account profile'
+      'from       the built-in default profile on this machine'
     );
   });
 });

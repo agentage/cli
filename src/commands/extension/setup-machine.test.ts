@@ -49,6 +49,7 @@ describe('agentage setup and this machine in the account', () => {
 
   test('the machines routes failing never fail setup, and print nothing', async ({ dir }) => {
     dir.machine();
+    dir.profile({ extensions: {} });
     const account = fakeAccount();
     account.fail('machines', 503);
     const run = await setup(account);

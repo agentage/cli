@@ -43,7 +43,7 @@ export const planLines = ({ extensions, summary: s, skipped }: ProfilePlan): str
 
 // --check and --dry-run read no account: the plan says which profile it is of.
 const sourceLine = ({ file, from }: PlanOptions): string =>
-  line('from', file ? from : `${from} on this machine; plain setup installs your account profile`);
+  line('from', file ? from : `${from} on this machine`);
 
 // One line per scope the profile routes, then the registry for everything else.
 const registryLines = (registries: Record<string, string>): string[] => {
