@@ -1,7 +1,5 @@
-// The account's machines at /v1/machines: registered by the CLI, listed and forgotten by the dashboard.
-import { isRecord, json, type Reply } from './http.js';
-import { failure } from './profile.js';
-import { storeProfile } from './profile.js';
+// The account's machines, as the platform serves them: registered by the CLI, listed and forgotten by the dashboard.
+import { failure, isRecord, json, type Reply } from './http.js';
 import { type StubAccount, type StubMachine } from './state.js';
 
 const MACHINE_ID = /^m_[0-9a-f]{8}$/;
@@ -65,17 +63,8 @@ const patch = (account: StubAccount, id: string, body: unknown): Reply => {
   return record(200, next);
 };
 
-// Forget: the record goes, and so does profile.machines[id], under a new ETag.
-const forget = (account: StubAccount, id: string): Reply => {
-  const known = account.machines.delete(id);
-  const stored = account.profile;
-  const machines = isRecord(stored?.profile['machines']) ? stored.profile['machines'] : {};
-  if (stored && id in machines) {
-    const rest = Object.fromEntries(Object.entries(machines).filter(([key]) => key !== id));
-    storeProfile(account, { ...stored, profile: { ...stored.profile, machines: rest } });
-  }
-  return known || (stored && id in machines) ? { status: 204 } : notFound(id);
-};
+const forget = (account: StubAccount, id: string): Reply =>
+  account.machines.delete(id) ? { status: 204 } : notFound(id);
 
 const list = (account: StubAccount): Reply => {
   const data = [...account.machines.values()].sort((a, b) =>

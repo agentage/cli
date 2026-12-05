@@ -34,19 +34,8 @@ export interface StubRequest {
   // 0 until answered; stays 0 for a request the site never answers.
   status: number;
   grantType?: string;
-  // The account routes (/v1/...): the If-None-Match header and the JSON body.
-  ifNoneMatch?: string;
+  // The JSON body of a machines call.
   body?: unknown;
-}
-
-// The account's profile as stored, with its ETag.
-export interface StubProfile {
-  version: number;
-  profile: Record<string, unknown>;
-  lock: Record<string, unknown> | null;
-  npmMajor: number | null;
-  updatedAt: string;
-  etag: string;
 }
 
 export interface StubMachine {
@@ -64,10 +53,8 @@ export interface StubMachine {
 // 404 NOT_FOUND, as an API that does not have the route yet.
 export type StubMode = 'ok' | '503' | 'hang' | 'missing';
 
-// The one account every stub token belongs to: its profile and its machines.
+// The one account every stub token belongs to: its machines.
 export interface StubAccount {
-  // null: no profile yet, so GET answers 404.
-  profile: StubProfile | null;
   modes: { machines: StubMode };
   machines: Map<string, StubMachine>;
 }
@@ -106,16 +93,12 @@ export const createState = (opts: StubOptions = {}): StubState => ({
   revocations: [],
   requests: [],
   account: {
-    profile: null,
     modes: { machines: 'ok' },
     machines: new Map(),
   },
 });
 
 export const mint = (prefix: string): string => `${prefix}_${randomBytes(16).toString('hex')}`;
-
-// A strong, opaque ETag, fresh on every accepted write.
-export const mintEtag = (): string => `"${randomBytes(12).toString('base64url')}"`;
 
 export const issueToken = (state: StubState, clientId: string, scope: string): StubToken => {
   const token: StubToken = {

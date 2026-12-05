@@ -50,6 +50,15 @@ describe('agentage setup, signed in, and the local profile', () => {
     expect(account.requests).toEqual([]);
   });
 
+  test('a site with no discovery document registers nothing and setup still succeeds', async () => {
+    const account = fakeAccount();
+    const none = async () => ({ ...account.account(), platform: async () => null });
+    const run = await setup(account, {}, { account: none });
+    expect(run.error).toBeNull();
+    expect(run.lines.some((l) => l.startsWith('registered'))).toBe(false);
+    expect(account.requests).toEqual([]);
+  });
+
   test('installs the local profile.json through the daemon, records the account and calls only the machines routes', async ({
     dir,
   }) => {

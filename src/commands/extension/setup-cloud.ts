@@ -53,7 +53,7 @@ export const accountSetup = async (deps: ProfileDeps): Promise<void> => {
   if (account === null) return fromLocalCopy(deps);
   const platform = await account.platform();
   const machine = await connect(account);
-  const registered = registerMachine(account.machines, machine);
+  const registered = platform ? registerMachine(account.machines, machine) : false;
   try {
     await profileFrom(machine, deps);
   } finally {

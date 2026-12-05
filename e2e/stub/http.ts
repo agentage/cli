@@ -11,6 +11,13 @@ export interface Reply {
 
 export const json = (status: number, body: unknown): Reply => ({ status, body });
 
+// The house error envelope.
+export const failure = (status: number, code: string, message: string, details?: unknown): Reply =>
+  json(status, {
+    success: false,
+    error: { code, message, ...(details === undefined ? {} : { details }) },
+  });
+
 export const oauthError = (status: number, error: string): Reply => json(status, { error });
 
 export const redirectTo = (base: string, params: Record<string, string>): Reply => {

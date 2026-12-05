@@ -105,6 +105,7 @@ test.describe('a machine upgraded from 0.39 @p0 @offline', () => {
   }) => {
     expect((await cli.signIn()).code).toBe(0);
     for (const name of cli.list('').filter((n) => n !== 'auth.json')) cli.remove(name);
+    cli.site.platform();
     cli.site.fail('machines', 'missing');
     const run = await cli.run('setup --no-browser', UNSET);
     expect(run.code).toBe(0);

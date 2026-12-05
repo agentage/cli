@@ -52,12 +52,11 @@ const signedIn = (base: string, extra: Partial<AuthState> = {}): AuthState => {
   return { ...auth, ...extra };
 };
 
-const go = (auth: AuthState, base: string, issuer = base, discovered = true) => {
+const go = (auth: AuthState, base: string, issuer = base) => {
   const to = { ...links('x'), auth: base };
   const found = {
     links: { ...to, auth: issuer },
     platform: { url: base, machines: base },
-    discovered,
   };
   return platformFetch(auth, to, found, '/m', {}, {});
 };
@@ -115,14 +114,12 @@ describe('the platform token', () => {
     expect(calls).toEqual(['POST /account/pat at_1', 'GET /m aga_jwt_1']);
   });
 
-  test("refuses when the site's issuer is not the session's; an undiscovered site keeps the session bearer", async () => {
+  test("refuses when the site's issuer is not the session's", async () => {
     const calls: string[] = [];
     const base = await site(calls, { platform: 204 });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await expect(go(signedIn(base), base, 'https://other.example')).rejects.toThrow('issuer');
-    const plain = await site(calls, { platform: 204 });
-    expect((await go(signedIn(plain), plain, plain, false)).status).toBe(204);
-    expect(calls).toEqual(['GET /m at_1']);
+    expect(calls).toEqual([]);
   });
 
   test('an env token never reaches a platform whose issuer is not its own', async () => {

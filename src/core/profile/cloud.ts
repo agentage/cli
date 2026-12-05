@@ -14,8 +14,8 @@ export type CloudFetch = (path: string, init?: CloudInit) => Promise<Response>;
 export interface Account {
   // The machines routes: a path under `<platform>/api/platform/machines`.
   machines: CloudFetch;
-  // The platform URL the site's discovery document names; rejects when it names none.
-  platform: () => Promise<string>;
+  // The platform URL the site's discovery document names; null with no document, rejects on an invalid one.
+  platform: () => Promise<string | null>;
   // The account id (the OAuth subject); null when it could not be verified just now.
   id: () => Promise<string | null>;
 }

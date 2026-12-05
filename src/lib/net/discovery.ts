@@ -1,6 +1,6 @@
 import { isRecord } from '../fs/json-file.js';
 import { cliFetch } from './fetch.js';
-import { apiOrigin, links, type Links } from './origins.js';
+import { links, type Links } from './origins.js';
 
 type Get = (url: string) => Promise<Response>;
 
@@ -47,17 +47,17 @@ export const issuerAllowed = (issuer: string, site: string): boolean => {
 export interface Target {
   // `auth` is the issuer the discovery document names, else `auth.<fqdn>`.
   links: Links;
-  platform: Platform;
-  discovered: boolean;
+  // null when the site publishes no discovery document.
+  platform: Platform | null;
 }
 
 const read = async (url: string, get: Get): Promise<unknown> => {
   try {
     const res = await get(url);
     if (res.ok) return await res.json();
-    if (res.status !== 404) debug(`${url} answered ${res.status}, using the api origin`);
+    if (res.status !== 404) debug(`${url} answered ${res.status}, using the derived origins`);
   } catch (err) {
-    debug(`${url} failed (${(err as Error).message}), using the api origin`);
+    debug(`${url} failed (${(err as Error).message}), using the derived origins`);
   }
   return undefined;
 };
@@ -78,12 +78,8 @@ const issuerOf = (doc: unknown, base: Links, url: string): string => {
   return new URL(issuer).origin;
 };
 
-// The origins derived from the fqdn alone, as before discovery.
-export const derivedTarget = (fqdn: string): Target => {
-  const api = apiOrigin(fqdn);
-  const platform = { url: api, machines: `${api}/v1/machines` };
-  return { links: links(fqdn), platform, discovered: false };
-};
+// The origins derived from the fqdn alone; a site with no document has no platform.
+export const derivedTarget = (fqdn: string): Target => ({ links: links(fqdn), platform: null });
 
 const fetchTarget = async (fqdn: string, get: Get): Promise<Target> => {
   const base = links(fqdn);
@@ -91,12 +87,12 @@ const fetchTarget = async (fqdn: string, get: Get): Promise<Target> => {
   const doc = await read(url, get);
   if (doc === undefined) return derivedTarget(fqdn);
   const platform = platformOf(doc, base.site, url);
-  return { links: { ...base, auth: issuerOf(doc, base, url) }, platform, discovered: true };
+  return { links: { ...base, auth: issuerOf(doc, base, url) }, platform };
 };
 
 const once = new Map<string, Promise<Target>>();
 
-// Fetched once per run; an unserved document (404, 5xx, unreachable) keeps the derived origins,
+// Fetched once per run; an unserved document (404, 5xx, unreachable) keeps the derived origins (no platform),
 // a served one without a valid platform or issuer fails closed.
 export const discoverTarget = (fqdn: string, get: Get = cliFetch): Promise<Target> => {
   if (get !== cliFetch) return fetchTarget(fqdn, get);

@@ -4,9 +4,8 @@
  * /api/platform/machines (or /api/v1/machines, the v13 row) takes only a live one of those.
  */
 import { type IncomingMessage } from 'node:http';
-import { json, parseJson, readBody, type Reply } from './http.js';
+import { failure, json, parseJson, readBody, type Reply } from './http.js';
 import { machinesRoute } from './machines.js';
-import { failure } from './profile.js';
 import { liveAccess, mint, type StubRequest, type StubState } from './state.js';
 
 const bearerOf = (req: IncomingMessage): string =>
@@ -37,14 +36,21 @@ export const patRoute = async (state: StubState, req: IncomingMessage, entry: St
   return json(200, { success: true, data: { id: pat.id, revoked: true } });
 };
 
+const NEVER = new Promise<Reply>(() => undefined);
+
 export const platformRoute = async (state: StubState, req: IncomingMessage, entry: StubRequest) => {
   const raw = await readBody(req);
   const body = raw === '' ? undefined : parseJson(raw);
   if (body !== undefined) entry.body = body;
+  const mode = state.account.modes.machines;
+  if (mode === 'hang') return NEVER;
+  if (mode === '503') return failure(503, 'INTERNAL', 'temporarily unavailable');
+  if (mode === 'missing') return failure(404, 'NOT_FOUND', 'no such endpoint');
   const live = (p: { token: string; revoked: boolean; expiresAt: string }) =>
     p.token === bearerOf(req) && !p.revoked && Date.parse(p.expiresAt) > Date.now();
   const [, , base, ...rest] = entry.path.split('/');
   if (base !== state.platform.base) return failure(404, 'NOT_FOUND', 'Not found');
   if (!state.platform.pats.some(live)) return failure(401, 'UNAUTHORIZED', 'a platform token');
-  return machinesRoute(state.account, entry.method, `/v1/${rest.join('/')}`, body);
+  const version = String(req.headers['x-agentage-cli-version'] ?? '') || undefined;
+  return machinesRoute(state.account, entry.method, `/v1/${rest.join('/')}`, body, version);
 };

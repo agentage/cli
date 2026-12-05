@@ -35,7 +35,6 @@ test.describe('the platform token @p0 @offline', () => {
     const calls = cli.site.requests('/api/platform/machines').map((r) => `${r.method} ${r.status}`);
     expect(calls).toEqual(['PUT 201', 'POST 204', 'POST 204']);
     expect(cli.site.requests('/api/v1/machines')).toEqual([]);
-    expect(cli.site.requests('/v1/machines')).toEqual([]);
   });
 
   test('on a platform that serves only the v13 /api/v1/machines, agentage setup never calls it: the machine is not registered there (J.4.3)', async ({

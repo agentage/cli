@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { apiOrigin, environment, links, normalizeFqdn, siteFqdn } from './origins.js';
+import { environment, links, normalizeFqdn, siteFqdn } from './origins.js';
 
 describe('normalizeFqdn', () => {
   it('defaults to agentage.io', () => {
@@ -31,7 +31,6 @@ describe('links', () => {
   it('derives all service urls from one fqdn', () => {
     expect(links('agentage.io')).toEqual({
       site: 'https://agentage.io',
-      api: 'https://api.agentage.io/api',
       auth: 'https://auth.agentage.io',
     });
     expect(links('dev.agentage.io').auth).toBe('https://auth.dev.agentage.io');
@@ -40,7 +39,6 @@ describe('links', () => {
   it('maps localhost to the local port set', () => {
     expect(links('localhost')).toEqual({
       site: 'http://localhost:3000',
-      api: 'http://localhost:3001/api',
       auth: 'http://localhost:3010',
     });
   });
@@ -48,17 +46,8 @@ describe('links', () => {
   it('collapses a 127.0.0.1:<port> fqdn onto one stub origin', () => {
     expect(links('127.0.0.1:8080')).toEqual({
       site: 'http://127.0.0.1:8080',
-      api: 'http://127.0.0.1:8080/api',
       auth: 'http://127.0.0.1:8080',
     });
-  });
-});
-
-describe('apiOrigin', () => {
-  it('is the root of the API host, where the account routes live', () => {
-    expect(apiOrigin('agentage.io')).toBe('https://api.agentage.io');
-    expect(apiOrigin('localhost')).toBe('http://localhost:3001');
-    expect(apiOrigin('127.0.0.1:8080')).toBe('http://127.0.0.1:8080');
   });
 });
 

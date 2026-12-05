@@ -43,19 +43,20 @@ the one file that proves it.
   (`daemon.ts`, by pid; `daemon-port.test.ts` checks the bands and the cleanup).
   `anotherMachine(await daemonEnv(env))` does the same for another machine.
 - `cli.site` is the account the machine signs in to (`cli.signIn()` runs `setup --no-browser`
-  through it), the same for every machine of the test: `cli.site.requests('/v1/machines')`
-  lists what the CLI sent to the account routes (method, path, status, `body`),
+  through it), the same for every machine of the test: `cli.site.requests('/api/platform/machines')`
+  lists what the CLI sent to the machines routes (method, path, status, `body`); a test that
+  registers a machine calls `cli.site.platform()` first,
   `cli.site.fail('machines')`, `cli.site.fail('machines', 'hang')` or
   `cli.site.fail('machines', 'missing')` makes the route answer 503, never, or 404 `NOT_FOUND`,
   and `cli.site.machines()` lists the registered machines. `site.ts` builds it over the
-  stub's state (`e2e/stub/account.ts`, `profile.ts`, `machines.ts`).
+  stub's state (`e2e/stub/platform.ts`, `machines.ts`).
 - `setup.test.ts` (the profile file; the install is the daemon's, off here), `extension-doctor.test.ts`, `delegate.test.ts` (`agentage <extension command>`), `kit-extension.test.ts`
   (an extension built on the kit, linked in `machine.json`: `agentage ping`, `agentage probe
 ping`, the name clash, `extension up`, `down` and `token` reaching the kit), `status.test.ts` (with a machine upgraded
   from 0.39: `setup` and `status` as before, plus the extension lines) - one `test.describe` per
   command; `plan.test.ts` - the plan: `setup --dry-run`, `setup --check`, the drift in
-  `status`, integrity drift; `cloud.test.ts` - the profile in your account
-  (pull, create, the account check); `machines.test.ts` - this
+  `status`, integrity drift; `cloud.test.ts` - plain setup and the local profile
+  (it asks the account for no profile, the account check); `machines.test.ts` - this
   machine in your account (register, seen, disconnected; failures change nothing);
   `platform-token.test.ts` - a site naming a platform (`cli.site.platform()`): the JWT PAT setup
   mints with the session, reuses, replaces and revokes. `market-repo*.test.ts` - repo markets
