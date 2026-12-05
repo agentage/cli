@@ -53,7 +53,7 @@ export const accountSetup = async (deps: ProfileDeps): Promise<void> => {
   if (account === null) return fromLocalCopy(deps);
   const platform = await account.platform();
   const machine = await connect(account);
-  const registered = registerMachine(account.machines, machine);
+  const registered = platform ? registerMachine(account.machines, machine) : false;
   try {
     await profileFrom(machine, deps);
   } finally {
@@ -65,7 +65,9 @@ export const accountSetup = async (deps: ProfileDeps): Promise<void> => {
 export const disconnect = async (deps: AccountSetupDeps): Promise<void> => {
   const machine = readMachine();
   const account = await deps.account();
-  if (machine !== null && account !== null) await disconnectMachine(account.machines, machine.id);
+  const platform = account === null ? null : await account.platform().catch(() => null);
+  if (machine !== null && account !== null && platform !== null)
+    await disconnectMachine(account.machines, machine.id);
   await deps.signOut();
   if (machine !== null) await forgetAccount();
 };

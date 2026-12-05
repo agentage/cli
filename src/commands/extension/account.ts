@@ -21,7 +21,7 @@ export const signedInAccount: AccountOf = async (opts = {}) => {
   const derived = detectEnvMismatch(auth, fqdn) !== null;
   if (derived && detectEnvMismatch(auth, fqdn, (await found()).links.auth) !== null) return null;
   const target = credentialLinks(auth);
-  const platform = async () => (await found()).platform.url;
+  const platform = async () => (await found()).platform?.url ?? null;
   const machines: CloudFetch = async (path, { headers, timeoutMs, ...init } = {}) => {
     const sent = { ...init, headers: { ...CLIENT, ...headers } };
     return platformFetch(auth, target, await found(), path, sent, { timeoutMs });

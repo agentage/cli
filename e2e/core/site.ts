@@ -1,6 +1,6 @@
 /**
  * The account side of the loopback site, as a test reads and changes it: what the CLI sent to
- * /v1/profile and /v1/machines, the profile the account holds, and the account misbehaving.
+ * the machines routes of the platform, and the account misbehaving.
  */
 import {
   type StubMachine,
@@ -10,7 +10,7 @@ import {
 } from '../stub/auth-server.js';
 
 export interface Site {
-  // What the CLI sent to the account routes starting with `path`, oldest first.
+  // What the CLI sent to the paths starting with `path`, oldest first.
   requests: (path?: string) => StubRequest[];
   // From now on the route answers 503, never answers ('hang'), or is not there ('missing': 404).
   fail: (route: 'machines', how?: '503' | 'hang' | 'missing') => void;
@@ -20,7 +20,7 @@ export interface Site {
 }
 
 export const siteOf = ({ state }: StubSite): Site => ({
-  requests: (path = '/v1/') => state.requests.filter((r) => r.path.startsWith(path)),
+  requests: (path = '/api/platform/') => state.requests.filter((r) => r.path.startsWith(path)),
   fail: (route, how = '503') => void (state.account.modes[route] = how),
   machines: () => [...state.account.machines.values()],
   platform: (expiresInS = 30 * 86_400, base: StubState['platform']['base'] = 'platform') =>

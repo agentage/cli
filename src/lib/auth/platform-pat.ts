@@ -81,7 +81,7 @@ const tokenFor = async (auth: AuthState, links: Links, renew: boolean, opts: Cli
   return { minted: true, token };
 };
 
-// A discovered platform takes only a JWT PAT the session mints; an env PAT goes as is.
+// The platform takes only a JWT PAT the session mints; an env PAT goes as is.
 const fetchAt = async (
   auth: AuthState,
   links: Links,
@@ -90,7 +90,6 @@ const fetchAt = async (
   init: CliRequestInit,
   opts: CliFetchOptions
 ): Promise<Response> => {
-  if (!found.discovered) return authedFetch(auth, links, url, init, opts);
   if (found.links.auth !== links.auth)
     throw refuse(links.auth, `platform token: the site's issuer is ${found.links.auth}`);
   if (auth.kind === 'pat') return authedFetch(auth, links, url, init, opts);
@@ -118,5 +117,7 @@ export const platformFetch = (
   path: string,
   init: CliRequestInit,
   opts: CliFetchOptions
-): Promise<Response> =>
-  machinesCall(found.platform, path, (url) => fetchAt(auth, links, found, url, init, opts));
+): Promise<Response> => {
+  if (!found.platform) throw new Error('the site names no platform');
+  return machinesCall(found.platform, path, (url) => fetchAt(auth, links, found, url, init, opts));
+};

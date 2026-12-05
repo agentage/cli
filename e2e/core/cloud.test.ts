@@ -23,9 +23,11 @@ test.describe('agentage setup and the local profile @p0 @offline', () => {
   test('agentage setup signed in to another account than the one this machine is connected to exits 1, naming both and setup --disconnect', async ({
     cli,
   }) => {
+    cli.site.platform();
     expect((await cli.signIn()).code).toBe(0);
     cli.write('machine.json', { ...cli.json('machine.json'), accountId: 'someone-else' });
     const before = cli.site.requests().length;
+    expect(before).toBeGreaterThan(0);
     const run = await cli.run('setup --no-browser');
     expect(run.code).toBe(1);
     expect(run.stderr).toContain(

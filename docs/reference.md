@@ -108,7 +108,8 @@ naming both accounts.
 `default`), and the next `agentage setup` connects the machine to the account it signs in to.
 
 This machine is also one of your account's machines: every signed-in `setup` registers it (its
-`machine.json` id and name, platform, CLI version and `connected`), `setup` and `status` mark it
+`machine.json` id and name, platform, CLI version and `connected`) at the platform the site's
+discovery document names; a site with none registers nothing. `setup` and `status` mark it
 seen, and `setup --disconnect` marks it `disconnected`. None of these calls takes longer than 2
 seconds, fails a command or prints anything; with `AGENTAGE_DEBUG=1` each prints one line on
 stderr. `setup --profile` registers nothing.

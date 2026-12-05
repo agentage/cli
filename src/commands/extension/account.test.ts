@@ -10,10 +10,14 @@ interface Seen {
   headers: IncomingHttpHeaders;
 }
 
-// A loopback site answering get-session with a user, and anything else with 204.
-const site = async (seen: Seen[]): Promise<{ server: Server; fqdn: string }> => {
+// A loopback site answering get-session with a user, and anything else with 204; it names itself
+// the platform when `discovery` is on.
+const site = async (seen: Seen[], discovery = false): Promise<{ server: Server; fqdn: string }> => {
   const server = createServer((req, res) => {
-    if (req.url === '/.well-known/agentage.json') return void res.writeHead(404).end();
+    if (req.url === '/.well-known/agentage.json') {
+      const doc = { platform: `http://${req.headers.host}` };
+      return void res.writeHead(discovery ? 200 : 404).end(discovery ? JSON.stringify(doc) : '');
+    }
     seen.push({ method: req.method, url: req.url, headers: req.headers });
     if (req.url !== '/api/auth/mcp/get-session') return void res.writeHead(204).end();
     res.writeHead(200, { 'content-type': 'application/json' }).end('{"userId":"user_1"}');
@@ -40,7 +44,7 @@ describe('the account the commands reach', () => {
     expect(await signedInAccount()).toBeNull();
   });
 
-  test('sends the bearer, x-client-type: cli and the headers given to the platform, and reads the account id', async ({
+  test('reads the account id, and a site with no discovery document names no platform', async ({
     dir,
   }) => {
     const seen: Seen[] = [];
@@ -49,26 +53,23 @@ describe('the account the commands reach', () => {
     process.env['AGENTAGE_SITE_FQDN'] = fqdn;
     dir.write('auth.json', { siteFqdn: fqdn, clientId: 'c', tokens: { accessToken: 'at_1' } });
     const account = await signedInAccount();
-    const res = await account?.machines('/m_0000beef', { headers: { 'if-none-match': '"e"' } });
-    expect(res?.status).toBe(204);
-    expect(seen[0]).toMatchObject({
-      method: 'GET',
-      url: '/v1/machines/m_0000beef',
-      headers: { authorization: 'Bearer at_1', 'x-client-type': 'cli', 'if-none-match': '"e"' },
-    });
     expect(await account?.id()).toBe('user_1');
+    expect(await account?.platform()).toBeNull();
+    await expect(account?.machines('/m_0000beef')).rejects.toThrow('names no platform');
+    expect(seen.map((r) => r.url)).toEqual(['/api/auth/mcp/get-session']);
   });
 
-  test('a personal access token in --token is the bearer', async () => {
+  test('a personal access token in --token is the bearer, sent with x-client-type: cli to the platform', async () => {
     const seen: Seen[] = [];
-    const { server, fqdn } = await site(seen);
+    const { server, fqdn } = await site(seen, true);
     servers.push(server);
     process.env['AGENTAGE_SITE_FQDN'] = fqdn;
-    await (
-      await signedInAccount({ token: 'aga_unit' })
-    )?.machines('/m_0000beef/seen', {
+    const account = await signedInAccount({ token: 'aga_unit' });
+    await account?.machines('/m_0000beef/seen', { method: 'POST' });
+    expect(seen[0]).toMatchObject({
       method: 'POST',
+      url: '/api/platform/machines/m_0000beef/seen',
+      headers: { authorization: 'Bearer aga_unit', 'x-client-type': 'cli' },
     });
-    expect(seen[0]?.headers.authorization).toBe('Bearer aga_unit');
   });
 });

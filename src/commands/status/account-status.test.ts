@@ -20,6 +20,17 @@ describe('agentage status and the account', () => {
     expect(await registered(account)).toBeNull();
   });
 
+  test('with no platform, machine.registered is null and no route is called', async ({ dir }) => {
+    dir.machine();
+    const account = fakeAccount();
+    const none = { ...account.account(), platform: async () => null };
+    expect((await gatherWithAccount(none)).status.machine).toMatchObject({
+      registered: null,
+      platform: null,
+    });
+    expect(account.requests).toEqual([]);
+  });
+
   test('the profile line shows the local copy and asks the account only whether it knows the machine', async ({
     dir,
   }) => {

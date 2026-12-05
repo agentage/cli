@@ -79,6 +79,11 @@ describe('gatherStatus', () => {
     expect(report.endpoint).toEqual({ url: 'https://platform.next.agentage.io', reachable: true });
   });
 
+  it('without a discovery document, the endpoint is the site itself', async () => {
+    const report = await gatherStatus(null, 'nodoc.test');
+    expect(report.endpoint).toEqual({ url: 'https://nodoc.test', reachable: true });
+  });
+
   it('marks the endpoint and target unreachable on network failure', async () => {
     stubHttp('unreachable');
     const report = await gatherStatus(null, 'agentage.io');

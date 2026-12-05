@@ -26,16 +26,13 @@ describe('discoverPlatform', () => {
   it.each([
     ['a 404', serving({}, 404).get],
     ['an unreachable site', () => Promise.reject(new TypeError('fetch failed'))],
-  ])('keeps the api origin on %s', async (_name, get) => {
-    expect(await discoverPlatform('agentage.io', get)).toEqual({
-      url: 'https://api.agentage.io',
-      machines: 'https://api.agentage.io/v1/machines',
-    });
+  ])('names no platform on %s', async (_name, get) => {
+    expect(await discoverPlatform('agentage.io', get)).toBeNull();
   });
 
   it('drops a path, query and hash from the platform', async () => {
     const { get } = serving({ platform: 'https://platform.agentage.io/x?y=1#z' });
-    expect((await discoverPlatform('agentage.io', get)).url).toBe('https://platform.agentage.io');
+    expect((await discoverPlatform('agentage.io', get))?.url).toBe('https://platform.agentage.io');
   });
 
   it('says why on stderr under AGENTAGE_DEBUG=1 when a 5xx falls back', async () => {
@@ -99,7 +96,6 @@ describe('the issuer', () => {
   it("signs in at the discovery document's issuer", async () => {
     const target = await discoverTarget('next.agentage.io', serving(doc).get);
     expect(target.links.auth).toBe('https://auth.agentage.io');
-    expect(target.discovered).toBe(true);
   });
 
   it('keeps auth.<fqdn> without a document, or without an issuer in it', async () => {
@@ -125,6 +121,6 @@ describe('discoverTarget once per run', () => {
       discoverTarget('once.invalid'),
     ]);
     expect(a).toBe(b);
-    expect(a.discovered).toBe(false);
+    expect(a.platform).toBeNull();
   });
 });

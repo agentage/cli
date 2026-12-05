@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { signedInAccount } from './account.js';
 
-vi.mock('../../lib/auth/credentials.js', () => ({ resolveAuth: () => ({ accessToken: 't' }) }));
+vi.mock('../../lib/auth/credentials.js', () => ({
+  resolveAuth: () => ({ kind: 'pat', accessToken: 't' }),
+}));
 vi.mock('../../lib/auth/env-match.js', () => ({
   detectEnvMismatch: () => null,
-  credentialLinks: () => ({}),
+  credentialLinks: () => ({ auth: 'https://auth.test' }),
 }));
 const authed = vi.fn(async () => new Response(null, { status: 204 }));
 vi.mock('../../lib/auth/api.js', () => ({
@@ -12,7 +14,7 @@ vi.mock('../../lib/auth/api.js', () => ({
 }));
 vi.mock('../../lib/net/discovery.js', () => ({
   discoverTarget: async () => ({
-    links: { site: 'https://next.test', api: '', auth: 'https://auth.test' },
+    links: { site: 'https://next.test', auth: 'https://auth.test' },
     platform: {
       url: 'https://platform.next.test',
       machines: 'https://platform.next.test/api/platform/machines',

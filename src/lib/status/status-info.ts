@@ -32,11 +32,6 @@ export interface StatusReport {
 
 // node:https via fetchJsonUnref, not global fetch: undici's ref'd connect timer keeps the process
 // alive ~10s after an aborted request on a packet-drop network, stalling `status` exit.
-const checkEndpoint = async (apiUrl: string, headers: Record<string, string>): Promise<boolean> => {
-  const res = await fetchJsonUnref(`${apiUrl}/health`, 3000, headers);
-  return res?.ok ?? false;
-};
-
 // Host reachability, not app health: the site root answers any HTTP status (200/3xx/4xx) when the
 // host is up, so any non-null response counts as reachable; only a refused/timed-out connect fails.
 const checkSite = async (siteUrl: string, headers: Record<string, string>): Promise<boolean> => {
@@ -66,16 +61,14 @@ export const gatherStatus = async (auth: AuthState | null, fqdn: string): Promis
   const derived = links(fqdn);
   const env = environment(fqdn);
   const headers = requestHeaders();
-  const [found, apiUp, siteReachable, update] = await Promise.all([
+  const [found, siteReachable, update] = await Promise.all([
     discoverTarget(fqdn).catch(() => derivedTarget(fqdn)),
-    checkEndpoint(derived.api, headers),
     checkSite(derived.site, headers),
     checkForUpdate(VERSION),
   ]);
-  const { links: target, platform, discovered } = found;
-  // A discovered platform has no /health: its host answering is enough.
-  const endpoint = discovered ? platform.url : target.api;
-  const reachable = discovered ? await checkSite(endpoint, headers) : apiUp;
+  const { links: target, platform } = found;
+  const endpoint = platform ? platform.url : derived.site;
+  const reachable = platform ? await checkSite(endpoint, headers) : siteReachable;
   const report: StatusReport = {
     version: VERSION,
     fqdn,

@@ -1,8 +1,8 @@
 /**
  * The hermetic stand-in for the live stack: one plain-http loopback origin
- * (AGENTAGE_SITE_FQDN=127.0.0.1:<port>, so site, api and auth share it) serving
+ * (AGENTAGE_SITE_FQDN=127.0.0.1:<port>, so site, auth and platform share it) serving
  * exactly what the CLI calls - health, DCR, authorize, token, get-session, revoke,
- * and the account routes /v1/profile and /v1/machines (account.ts).
+ * and the platform routes (platform.ts).
  * No cookies, no HTML: the test plays "the browser" with a manual-redirect fetch.
  */
 import { type IncomingMessage, type ServerResponse } from 'node:http';
@@ -15,7 +15,6 @@ import {
   send,
   type Reply,
 } from './http.js';
-import { accountRoute } from './account.js';
 import { discovery, patRoute, platformRoute } from './platform.js';
 import { authorize, getSession, register, revoke, token } from './oauth.js';
 import { createState, type StubOptions, type StubRequest, type StubState } from './state.js';
@@ -23,7 +22,6 @@ import { createState, type StubOptions, type StubRequest, type StubState } from 
 export {
   type StubMachine,
   type StubOptions,
-  type StubProfile,
   type StubRequest,
   type StubState,
   type StubToken,
@@ -65,13 +63,10 @@ const ROUTES: Record<string, Route> = {
   'POST /api/auth/mcp/revoke': async ({ state, req }) => revoke(state, await readForm(req)),
 };
 
-const ACCOUNT = /^\/v1\/(profile$|machines(\/|$))/;
-
 const PLATFORM = /^\/api\/(platform|v1)\/machines(\/|$)/;
 const PAT = /^\/account\/pat(\/|$)/;
 
 const routeOf = (entry: StubRequest): Route | undefined => {
-  if (ACCOUNT.test(entry.path)) return ({ state, req }) => accountRoute(state, req, entry);
   if (PLATFORM.test(entry.path)) return ({ state, req }) => platformRoute(state, req, entry);
   if (PAT.test(entry.path)) return ({ state, req }) => patRoute(state, req, entry);
   return ROUTES[`${entry.method} ${entry.path}`];
