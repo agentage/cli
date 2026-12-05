@@ -1,6 +1,5 @@
 import { cpSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { CliError } from '../../lib/json-output.js';
 
 export const BLANK = 'blank';
 const REMOVE = 'remove.json';
@@ -21,12 +20,11 @@ const removals = (overlay: string): string[] => {
 };
 
 // Runs first: blank/ is a template overlay, never part of the extension that is made.
+// --blank on a template with no overlay is a no-op: that template is already the blank form.
 export const applyBlank = (dir: string, blank: boolean | undefined): void => {
   const overlay = join(dir, BLANK);
   const found = existsSync(overlay);
-  if (blank && !found)
-    throw new CliError('invalid_argument', '--blank: this template has no blank variant');
-  if (blank) {
+  if (blank && found) {
     for (const path of removals(overlay)) {
       if (!inside(dir, path))
         throw new Error(`${BLANK}/${REMOVE}: ${path} is outside the template`);

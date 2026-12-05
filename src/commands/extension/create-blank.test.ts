@@ -78,9 +78,10 @@ describe('applyBlank', () => {
     expect(text('src/api/notes.ts')).toBe('export const store = 0;\n');
   });
 
-  test('with blank and no overlay folder: a clear error', () => {
+  test('with blank and no overlay folder: nothing changes', () => {
     put(root, TEMPLATE);
-    expect(() => applyBlank(root, true)).toThrow('--blank: this template has no blank variant');
+    expect(() => applyBlank(root, true)).not.toThrow();
+    expect(text('src/api/index.ts')).toBe('export const notes = true;\n');
     expect(() => applyBlank(root, false)).not.toThrow();
   });
 
@@ -142,11 +143,9 @@ describe('extension create --blank', () => {
     expect(has('extension-market/src/mcp')).toBe(false);
   });
 
-  test('no blank/ in the template: the error, and no folder left', async () => {
+  test('no blank/ in the template: same result as without --blank', async () => {
     const url = repo(TEMPLATE);
-    const printed = await run(url, true);
-    expect(printed.error).toBe('--blank: this template has no blank variant');
-    expect(printed.code).toBe('invalid_argument');
-    expect(has('extension-market')).toBe(false);
+    expect((await run(url, true)).error).toBeNull();
+    expect(text('extension-market/src/api/index.ts')).toBe('export const notes = true;\n');
   });
 });

@@ -549,7 +549,7 @@ asks `run it? (y/N)` first (`--yes` does not ask).
 
 `--blank` keeps the parts but not the notes example. The template carries an overlay folder `blank/`:
 its files replace the template files of the same path, and `blank/remove.json` (a JSON list of
-template paths) names the example files to delete. A template with no `blank/` folder is refused.
+template paths) names the example files to delete. A template with no `blank/` folder is already the blank form, so `--blank` changes nothing.
 Without `--blank`, `create` deletes `blank/`.
 
 `--into <dir>` writes the extension to `<dir>/<id>` for a shared repo (`host-core`, `host-platform`,
