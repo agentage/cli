@@ -35,6 +35,10 @@ afterEach(() => {
 
 describe('the account the commands reach', () => {
   test('signed out, or signed in to another environment, there is none', async ({ dir }) => {
+    // A loopback target: the default site would make discovery a real request to the internet.
+    const { server, fqdn } = await site([]);
+    servers.push(server);
+    process.env['AGENTAGE_SITE_FQDN'] = fqdn;
     expect(await signedInAccount()).toBeNull();
     dir.write('auth.json', {
       siteFqdn: 'dev.agentage.io',
