@@ -116,6 +116,26 @@ describe('extension create', () => {
     expect(bad.code).toBe('invalid_argument');
   });
 
+  test('--no-install prints npm ci before up; an install does not', async () => {
+    const next = (lines: string[]) => lines.find((line) => line.startsWith(' next'));
+    const run = (install: boolean) =>
+      output(() =>
+        runExtensionCreate(
+          { id: 'market', parts: ['api'], from: OLD, install },
+          () => url,
+          scaffoldOnly,
+          YES
+        )
+      );
+    expect(next((await run(false)).lines)).toBe(
+      ' next      cd extension-market && npm ci && npx agentage extension up'
+    );
+    rmSync(join(root, 'extension-market'), { recursive: true, force: true });
+    expect(next((await run(true)).lines)).toBe(
+      ' next      cd extension-market && npx agentage extension up'
+    );
+  });
+
   test('prints the host address from the site that env sets', async () => {
     vi.stubEnv('AGENTAGE_SITE_FQDN', 'spare.example.org');
     const printed = await create('market', ['api']);
@@ -158,7 +178,7 @@ describe('extension create', () => {
       ' kept      mcp, api',
       ` folder    ${resolve('extension-market')}`,
       ' id        market  ·  host market on your site (set AGENTAGE_SITE_FQDN to print its address)  ·  contract market.mcpc.json',
-      ' next      cd extension-market && agentage extension up',
+      ' next      cd extension-market && npx agentage extension up',
       " ci        MIN_EXECUTED is 1: after the first green run, set it to the gate's count",
     ]);
     expect(read('.github/workflows/ci.yml')).toContain("MIN_EXECUTED: '1'\n");
