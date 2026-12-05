@@ -28,17 +28,14 @@ installs its extensions with npm, without signing in. --dry-run prints the plan,
 would change (+ add, ~ update, - remove, o off, then one summary line), and writes nothing;
 --check prints the plan and exits 1 when anything would change, the lock in the extensions
 directory does not match the installed tree, or machine.json is missing; it writes nothing.
-Neither signs in. Plain setup signs in, then pulls the profile from your account (creating it
-from this machine's profile.json, or the default, when the account has none), registers this
-machine in the account and installs; it never pushes a change. When the account cannot be
-reached it installs from the local profile.json, or, with none, installs nothing and says so on
-one line. With AGENTAGE_TOKEN set, setup signs in with that token and opens no browser. Then
-setup starts the daemon on 127.0.0.1:4243, which needs no account (--no-daemon or
-AGENTAGE_NO_DAEMON=1: not started). A profile from --profile stays local: setup neither pulls nor pushes it. Each package
-comes from the registry the profile's registries map names for its scope (default
-https://registry.npmjs.org) into AGENTAGE_EXTENSIONS_DIR (default ~/.agentage/extensions). After
-installing, setup lists the secrets extensions declare and this machine has not set (asking for
-them on a terminal), then loads every extension once and prints ok or failed for each; it exits
+Neither signs in. Plain setup signs in, registers this machine in the account and installs
+this machine's profile.json; with none it installs nothing and says so on one line. It never
+reads or writes a profile in the account. With AGENTAGE_TOKEN set, setup signs in with that
+token and opens no browser. Then setup starts the daemon on 127.0.0.1:4243, which needs no
+account (--no-daemon or AGENTAGE_NO_DAEMON=1: not started). Each package comes from the registry the profile's registries
+map names for its scope (default https://registry.npmjs.org) into AGENTAGE_EXTENSIONS_DIR
+(default ~/.agentage/extensions). After installing, setup lists the secrets extensions declare
+and this machine has not set (asking for them on a terminal), then loads every extension once and prints ok or failed for each; it exits
 1 when any failed. Signed in to another account than the one this machine is connected to, setup
 exits 1; run setup --disconnect first, which also marks this machine disconnected in your
 account.
@@ -46,8 +43,7 @@ account.
 --latest runs npm update in a staged copy of the installed tree: each extension moves to the
 newest version its range allows, unless that version needs another extension API (then it is
 kept, saying so). It prints one line per changed extension and a summary, loads the new tree and
-makes it current only when every extension loaded clean, then pushes the profile with the new
-lock to your account when the profile comes from it. With nothing newer it only prints
+makes it current only when every extension loaded clean. With nothing newer it only prints
 "latest: nothing to update". It never signs in.`;
 
 const latestOption = (): Option =>
