@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { type Command } from 'commander';
 import { addJson, CliError } from '../../lib/json-output.js';
 import { siteFqdn } from '../../lib/net/origins.js';
@@ -32,6 +32,10 @@ export interface ExtensionCreateOptions {
   yes?: boolean;
   json?: boolean;
 }
+
+// Parts come as separate words, comma lists or both: `app,api`, `app api`, `app, api`.
+export const splitParts = (parts: string[]): string[] =>
+  parts.flatMap((part) => part.split(/[\s,]+/)).filter(Boolean);
 
 const refusal = ({ id, parts, from = TEMPLATE }: ExtensionCreateOptions, kept: string[]) => {
   const unknown = parts.find((part) => !PARTS.includes(part));
@@ -140,7 +144,9 @@ const printNext = (dir: string, from: string, id: string, kept: string[]): void 
     ` template  ${repo}${folder ? `:${folder}` : ''} (${branch}, kit ${kit.replace(/^[\^~]/, '')})`
   );
   console.log(` kept      ${kept.join(', ')}`);
-  console.log(` id        ${id}  ·  ${hostLine(id)}  ·  contract ${id}.mcpc.json`);
+  const contract = kept.includes('mcp') ? `  ·  contract ${id}.mcpc.json` : '';
+  console.log(` folder    ${resolve(dir)}`);
+  console.log(` id        ${id}  ·  ${hostLine(id)}${contract}`);
   console.log(` next      cd ${dir} && agentage extension up`);
 };
 
@@ -153,8 +159,9 @@ export const runExtensionCreate = async (
   io: ConfirmIo = terminalIo()
 ): Promise<unknown> => {
   const { id, from = TEMPLATE } = opts;
-  const kept = opts.parts.length > 0 ? [...new Set(opts.parts)] : PARTS;
-  const refused = refusal(opts, kept);
+  const parts = splitParts(opts.parts);
+  const kept = parts.length > 0 ? [...new Set(parts)] : PARTS;
+  const refused = refusal({ ...opts, parts }, kept);
   if (refused) throw new CliError('invalid_argument', refused);
   await trustFrom(from, opts, opts.json ? { ...io, isTTY: false } : io);
   const dir = `extension-${id}`;
@@ -178,6 +185,10 @@ export const addCreate = (group: Command, create: (o: ExtensionCreateOptions) =>
       )
       .option('--no-install', 'build the folder, but do not give it to the daemon')
       .option('--yes', 'run code from another --from repo or branch without asking')
+      .addHelpText(
+        'after',
+        '\nExample:\n  agentage extension create my-ext app api   (parts may also be app,api)'
+      )
   ).action(
     (
       id: string,

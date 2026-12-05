@@ -4,6 +4,9 @@ An extension is an npm package that adds to the `agentage` CLI, for example new 
 page is for people who write them. Extensions are part of every `agentage` install; there is
 nothing to turn on. Flags and exit codes are in [`reference.md`](reference.md).
 
+This page describes the `register(ctx)` shape, for packages without `parts`. An extension built on
+the kit (with `parts`) is described in the kit: [parts.md](https://github.com/agentage/kit/blob/master/docs/parts.md) and the `CLAUDE.md` of the template.
+
 ## Two shapes
 
 - **`register(ctx)`**: an entry that exports `register(ctx)`. Described below.
@@ -283,7 +286,7 @@ is `parts.cli.entry`, else `./dist/cli/index.js`, exporting `create(ctx)`. The C
 it to load it: `extension doctor` asks the kit whether the entry exports `create` and its
 handlers are the declared commands, and running `agentage <command>` or `agentage <id> <command>`
 hands the rest of the command line to the kit, which parses the args and runs the handler. The
-kit's own documentation covers writing one; `agentage extension install .` links your working
+kit's [parts guide](https://github.com/agentage/kit/blob/master/docs/parts.md) and the template `CLAUDE.md` cover writing one; `agentage extension install .` links your working
 copy, `agentage extension up` runs it on the daemon and reloads each saved change, and
 `up --docker` runs the whole package on Docker.
 

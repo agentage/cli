@@ -52,7 +52,7 @@ personal access token: `AGENTAGE_TOKEN=aga_... agentage status`.
 You need git and network. Run these in an empty folder:
 
 ```bash
-agentage extension create my-ext
+agentage extension create my-ext app api    # parts to keep; none = all eight
 cd extension-my-ext
 npm ci
 npm run verify
