@@ -4,7 +4,7 @@ import { output, test } from '../../test/config-dir.js';
 import { type KitTool } from './kit-tool.js';
 import { type Exec } from './release-guard.js';
 import { ownProject } from './stack-owner.js';
-import { LOCAL_DEPRECATED, runExtensionDown, runExtensionToken, runExtensionUp } from './up.js';
+import { runExtensionDown, runExtensionToken, runExtensionUp } from './up.js';
 import { issuerUrl } from './up-commands.js';
 
 // The kit tool as a seam: what each call got, the lines it reports, or the error it throws.
@@ -96,16 +96,6 @@ describe('extension up, down and token: thin commands over the kit tool', () => 
     expect(printed.error).toBeNull();
     expect(local).toEqual([['probe', false]]);
     expect(calls).toEqual([]);
-  });
-
-  test('--local is kept one minor with a deprecation line; --local with --docker is refused', async () => {
-    const { tool } = fakeKit();
-    const run = async () => ({ id: 'probe' });
-    const old = await output(() => runExtensionUp({ local: true, json: true }, tool, run));
-    expect(old.stderr.trim()).toBe(LOCAL_DEPRECATED);
-    expect(old.error).toBeNull();
-    const both = await output(() => runExtensionUp({ local: true, docker: true }, tool, run));
-    expect(both.error).toBe('--docker and --local: pick one');
   });
 
   test('down with a Docker stack here hands --dir and --keep-data to the kit', async ({ dir }) => {
