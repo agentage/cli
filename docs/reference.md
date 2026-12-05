@@ -531,7 +531,7 @@ running on its port.
 ## extension create
 
 ```bash
-agentage extension create <id> [part...] [--from <owner/repo[#branch][:folder]>] [--no-install] [--yes]
+agentage extension create <id> [part...] [--from <owner/repo[#branch][:folder]>] [--no-install] [--blank] [--yes]
 ```
 
 Makes `./extension-<id>` from a template, with no git history (the author guide, `docs/extensions.md`
@@ -546,6 +546,11 @@ Makes `./extension-<id>` from a template, with no git history (the author guide,
 
 The clone is shallow; only the folder is kept. A source other than the kit's `template` folder
 asks `run it? (y/N)` first (`--yes` does not ask).
+
+`--blank` keeps the parts but not the notes example. The template carries an overlay folder `blank/`:
+its files replace the template files of the same path, and `blank/remove.json` (a JSON list of
+template paths) names the example files to delete. A template with no `blank/` folder is refused.
+Without `--blank`, `create` deletes `blank/`.
 
 ## extension doctor
 
