@@ -1,4 +1,4 @@
-import { type Command } from 'commander';
+import { type Command, Option } from 'commander';
 import { addJson } from '../../lib/json-output.js';
 import { type ExtensionCreateOptions, PARTS, TEMPLATE } from './create.js';
 
@@ -14,10 +14,7 @@ export const addCreate = (group: Command, create: (o: ExtensionCreateOptions) =>
         `the template repo and folder (default: ${TEMPLATE})`
       )
       .option('--no-install', 'build the folder, but do not give it to the daemon')
-      .option(
-        '--blank',
-        'keep the parts but not the notes example (no effect on a template that is already blank)'
-      )
+      .addOption(new Option('--blank', 'no effect: the template is already blank').hideHelp())
       .option(
         '--into <dir>',
         'write <dir>/<id> for a shared repo (no repo files of its own); <dir> is its extensions folder'
