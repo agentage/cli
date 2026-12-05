@@ -1267,11 +1267,3 @@ Everything lives in the config directory, `~/.agentage` by default:
 
 To uninstall, run `agentage setup --disconnect`, then `npm uninstall -g @agentage/cli`, then
 delete `~/.agentage`.
-
-### How it works
-
-- `setup` registers a one-off OAuth client and waits for the browser on a localhost callback.
-- Tokens land in `~/.agentage/auth.json` (owner-only) and refresh automatically.
-- `status` checks the session against the account's introspection endpoint.
-- The daemon is the only background process. It starts when a command needs it and runs until
-  `agentage daemon stop`. Nothing installs on a timer.
