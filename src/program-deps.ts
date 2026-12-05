@@ -23,7 +23,7 @@ import { runExtensionSetup } from './commands/extension/setup.js';
 import { runExtensionDown, runExtensionToken, runExtensionUp } from './commands/extension/up.js';
 import { runStatus, statusDeps } from './commands/status/status.js';
 import { runUpdate } from './commands/update/update.js';
-import { npmMajor, prepareManifest, prepareNpm } from './core/installer/npm.js';
+import { prepareManifest, prepareNpm } from './core/installer/npm.js';
 import { ensureSignedIn, signOut } from './lib/auth/sign-in.js';
 import { ensureDaemon } from './lib/daemon/daemon-client.js';
 import { sealOffLine } from './lib/daemon/daemon-health.js';
@@ -44,8 +44,8 @@ const setupDeps: SetupDeps = {
   startDaemon: () => ensureDaemon(),
 };
 
-// What a profile edit reaches: npm, and the account it syncs with when signed in.
-const editDeps = { npm: () => prepareNpm(), npmMajor: () => npmMajor(), account: signedInAccount };
+// What setup reaches: npm, and the account when signed in.
+const editDeps = { npm: () => prepareNpm(), account: signedInAccount };
 
 const installer = () =>
   cliInstaller({

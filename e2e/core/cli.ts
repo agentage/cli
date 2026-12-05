@@ -23,7 +23,7 @@ import { signInVia, type SignInRun } from '../stub/client.js';
 import { cleanupAll, daemonEnv, stopDaemon } from './daemon.js';
 import { configFiles, fixtureCopy, hashTree, type ConfigFiles } from './files.js';
 import { machineGit, startTestGit, type MachineGit, type TestGit } from './git.js';
-import { expand, profileDoc, profileWriter, type ProfileSpec } from './profiles.js';
+import { profileDoc, profileWriter, type ProfileSpec } from './profiles.js';
 import { oldSetup } from './old-setup.js';
 import { testRegistry, type TestRegistry } from './registry.js';
 import { siteOf, type Site } from './site.js';
@@ -59,11 +59,8 @@ export interface Machine extends ConfigFiles {
   fixture: (name: string, edits?: Record<string, string>) => string;
   snapshot: () => Record<string, string>;
   homeFiles: () => string[];
-  // The account this machine signs in to: what the CLI sent it, and what it holds.
-  site: Omit<Site, 'store'> & {
-    // Stores a profile in the account as `profile()` writes one to a file; returns its etag.
-    store: (spec: ProfileSpec) => string;
-  };
+  // The account this machine signs in to: what the CLI sent it.
+  site: Site;
 }
 
 const words = (command: string): string[] => command.split(' ').filter((w) => w !== '');
@@ -76,15 +73,6 @@ const toRun = (r: { code: number; stdout: string; stderr: string }): Run => ({
     .split('\n')
     .map((l) => l.trimEnd()),
 });
-
-const accountOf = (site: StubSite, docOf: ReturnType<typeof profileDoc>): Machine['site'] => {
-  const view = siteOf(site);
-  return {
-    ...view,
-    store: (spec) => view.store(docOf(spec)),
-    conflict: (...pushes) => view.conflict(...pushes.map(expand)),
-  };
-};
 
 const machine = (
   host: CliMachine,
@@ -108,7 +96,7 @@ const machine = (
     ...files,
     snapshot: () => hashTree(host.configDir),
     homeFiles: () => readdirSync(host.home),
-    site: accountOf(site, docOf),
+    site: siteOf(site),
   };
 };
 

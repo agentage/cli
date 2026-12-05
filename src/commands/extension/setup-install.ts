@@ -18,7 +18,7 @@ export interface ProfileInstallDeps {
 }
 
 const KEPT =
-  'your account profile was installed here already; setup installs nothing (agentage extension install)';
+  'the profile was installed here already; setup installs nothing (agentage extension install)';
 
 // An exact version is sent as it is; a range installs the market's newest version.
 const bodyOf = (id: string, range: string): { id: string; version?: string } =>

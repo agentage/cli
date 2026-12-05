@@ -46,22 +46,6 @@ test.describe('agentage status @offline', () => {
   });
 });
 
-test.describe('agentage status and the profile in your account @p0 @offline', () => {
-  test("agentage status shows the local etag, and your account's version and etag once another machine pushed", async ({
-    cli,
-  }) => {
-    const etag = cli.site.store({ extensions: {} });
-    expect((await cli.signIn()).code).toBe(0);
-    expect((await cli.run('status')).lines).toContain(
-      `profile    version 1 (source: cloud, etag ${etag})`
-    );
-    const newer = cli.site.store({ extensions: { hello: '^1.0.0' } });
-    expect((await cli.run('status')).lines).toContain(
-      `profile    version 1 (source: cloud, etag ${etag}); account: version 1, etag ${newer} - run agentage setup`
-    );
-  });
-});
-
 test.describe('a machine upgraded from 0.39 @p0 @offline', () => {
   const UNSET = { AGENTAGE_EXTENSIONS: undefined };
 
@@ -116,18 +100,17 @@ test.describe('a machine upgraded from 0.39 @p0 @offline', () => {
     expect(hello.lines).toContain('hello from hello');
   });
 
-  test('with only auth.json, against an account without the profile and machines routes, agentage setup prints one dim line, installs nothing, shows the status and exits 0', async ({
+  test('with only auth.json, against an account without the machines routes, agentage setup prints one dim line, installs nothing, shows the status and exits 0', async ({
     cli,
   }) => {
     expect((await cli.signIn()).code).toBe(0);
     for (const name of cli.list('').filter((n) => n !== 'auth.json')) cli.remove(name);
-    cli.site.fail('profile', 'missing');
     cli.site.fail('machines', 'missing');
     const run = await cli.run('setup --no-browser', UNSET);
     expect(run.code).toBe(0);
     expect(run.stdout).toContain('Already signed in');
     expect(run.stderr.split('\n').filter((l) => l.includes('profile'))).toEqual([
-      'cloud profile unavailable and no local profile.json, nothing installed (404 NOT_FOUND)',
+      'no local profile.json, nothing installed',
     ]);
     expect(run.lines).toContain('profile    no profile');
     expect(run.lines).toContain('extensions 0');

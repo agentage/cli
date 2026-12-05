@@ -60,18 +60,13 @@ test.describe('agentage setup --profile @p0 @offline', () => {
 });
 
 test.describe('agentage setup (signs in) @p0 @offline', () => {
-  test('agentage setup signs in, then creates the default profile in your account and installs no extensions', async ({
+  test('agentage setup signs in and, with no profile.json, installs no extensions', async ({
     cli,
   }) => {
     const run = await cli.signIn();
     expect(run.code).toBe(0);
-    expect(run.output).toMatch(/^profile {4}created in your account \(etag "\S+"\)$/m);
-    expect(cli.json('profile.json')).toEqual({
-      version: 1,
-      extensions: {},
-      config: {},
-      machines: {},
-    });
+    expect(run.stderr).toContain('no local profile.json, nothing installed');
+    expect(cli.exists('profile.json')).toBe(false);
     expect(cli.exists('auth.json')).toBe(true);
   });
 
@@ -82,9 +77,7 @@ test.describe('agentage setup (signs in) @p0 @offline', () => {
     expect((await cli.run(`setup --profile ${cli.profile(TWO)}`)).code).toBe(0);
     const again = await cli.run('setup --no-browser');
     expect(again.code).toBe(0);
-    expect(again.lines).toContain(
-      'profile    from a file (setup --profile), not synced with your account'
-    );
+    expect(again.lines).toContain('profile    from a file (setup --profile)');
     expect(again.lines).toContain('extensions the daemon is off, nothing installed');
   });
 });

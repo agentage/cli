@@ -22,7 +22,7 @@ export interface PlanOptions {
 }
 
 // What setup would send to the daemon, with this machine's own entry from profile.json kept. A
-// file (`--profile`) is never gated; the local profile is, once the account profile was installed.
+// file (`--profile`) is never gated; the local profile is, once it was installed.
 const planFor = (profile: Profile, file: boolean): ProfilePlan => {
   const local = readProfile();
   const desired = keepMachine(profile, local?.ok ? local.profile : null, readMachine()?.id ?? '');
@@ -43,7 +43,7 @@ export const planLines = ({ extensions, summary: s, skipped }: ProfilePlan): str
 
 // --check and --dry-run read no account: the plan says which profile it is of.
 const sourceLine = ({ file, from }: PlanOptions): string =>
-  line('from', file ? from : `${from} on this machine; plain setup installs your account profile`);
+  line('from', file ? from : `${from} on this machine`);
 
 // One line per scope the profile routes, then the registry for everything else.
 const registryLines = (registries: Record<string, string>): string[] => {

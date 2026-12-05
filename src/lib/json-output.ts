@@ -1,5 +1,4 @@
 import { CommanderError, type Command } from 'commander';
-import { NotPushedError } from '../core/profile/cloud.js';
 import { AuthRequiredError, TransientAuthError } from './auth/auth-errors.js';
 import { TokenRequestError } from './auth/oauth.js';
 import { type Code } from './json-codes.js';
@@ -32,7 +31,6 @@ export class DaemonError extends Error {
 const KNOWN: [new (...args: never[]) => Error, Code][] = [
   [AuthRequiredError, 'auth_required'],
   [TransientAuthError, 'auth_unavailable'],
-  [NotPushedError, 'not_pushed'],
   [TokenRequestError, 'token_request_failed'],
 ];
 

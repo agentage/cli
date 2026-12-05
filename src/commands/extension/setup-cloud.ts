@@ -1,31 +1,23 @@
 import chalk from 'chalk';
-import {
-  localProfile,
-  NotPushedError,
-  pullProfile,
-  type Account,
-  type CloudProfile,
-} from '../../core/profile/cloud.js';
+import { type Account } from '../../core/profile/cloud.js';
 import {
   forgetAccount,
   loadMachine,
   readMachine,
   setAccount,
-  setCloud,
   type MachineFile,
 } from '../../core/profile/machine.js';
-import { defaultProfile, mutateProfile, readProfile } from '../../core/profile/profile.js';
-import { pushWithReplay } from '../../core/profile/push.js';
+import { defaultProfile, readProfile } from '../../core/profile/profile.js';
 import { disconnectMachine, registerMachine } from '../../core/profile/register.js';
 import { type Profile } from '../../core/profile/schema.js';
 import { line } from './line.js';
-import { applying, checkAccount, type EditDeps, type ProfileDeps } from './sync.js';
+import { checkAccount, type EditDeps, type ProfileDeps } from './sync.js';
 
 export interface AccountSetupDeps extends EditDeps {
   signOut: () => Promise<void>;
 }
 
-const FILE_NOTE = 'from a file (setup --profile), not synced with your account';
+const FILE_NOTE = 'from a file (setup --profile)';
 
 // profile.json: null when absent; an invalid one stops setup naming each problem.
 const localCopy = (): Profile | null => {
@@ -35,58 +27,17 @@ const localCopy = (): Profile | null => {
   throw new Error(`profile.json is invalid:\n${parsed.errors.map((e) => `  ${e}`).join('\n')}`);
 };
 
-// The etag profile.json still mirrors: sent as If-None-Match, so an unchanged profile is a 304.
-const mirroredEtag = (machine: MachineFile): string | null =>
-  machine.profileSource === 'cloud' && readProfile()?.ok === true ? machine.profileEtag : null;
-
-// Without the account: the local profile.json; with none, nothing to install, and setup goes on.
-const fromLocalCopy = async (reason: string, deps: ProfileDeps): Promise<void> => {
+// Plain setup installs this machine's profile.json; with none, nothing, and setup goes on.
+const fromLocalCopy = async (deps: ProfileDeps): Promise<void> => {
   const local = localCopy();
-  const unavailable = 'cloud profile unavailable';
-  if (local === null)
-    return console.error(
-      chalk.dim(`${unavailable} and no local profile.json, nothing installed (${reason})`)
-    );
-  console.error(chalk.dim(`${unavailable}, using local profile.json (${reason})`));
+  if (local === null) return console.error(chalk.dim('no local profile.json, nothing installed'));
   await deps.installProfile(local);
 };
 
-const installPulled = async (doc: CloudProfile & { etag: string }, deps: ProfileDeps) => {
-  await mutateProfile(() => doc.profile);
-  console.log(line('profile', `pulled from your account (etag ${doc.etag})`));
-  await setCloud(doc.etag);
-  await deps.installProfile(doc.profile);
-};
-
-// A create the account did not take fails nothing: the next setup creates it.
-const notCreated = (err: unknown): null => {
-  if (!(err instanceof NotPushedError)) throw err;
-  console.error(chalk.dim(`${err.message}; the next agentage setup tries again`));
-  return null;
-};
-
-// No profile in the account yet: this machine's own, or the default, becomes it once it loaded.
-const createIn = async (account: Account, deps: ProfileDeps): Promise<void> => {
-  const base = localProfile(localCopy() ?? defaultProfile());
-  const apply = applying((profile) => profile, deps);
-  const done = await pushWithReplay(account.fetch, base, apply).catch(notCreated);
-  if (done === null) return;
-  await setCloud(done.etag);
-  const where = done.pushed ? 'created in' : 'already in';
-  console.log(line('profile', `${where} your account (etag ${done.etag})`));
-};
-
-// Plain setup pulls and never pushes, except to create the account's first profile.
-const profileFrom = async (account: Account, machine: MachineFile, deps: ProfileDeps) => {
-  if (machine.profileSource === 'file') {
-    console.log(line('profile', FILE_NOTE));
-    return deps.installProfile(localCopy() ?? defaultProfile());
-  }
-  const pulled = await pullProfile(account.fetch, mirroredEtag(machine));
-  if (pulled.kind === 'found') return installPulled(pulled.doc, deps);
-  if (pulled.kind === 'none') return createIn(account, deps);
-  if (pulled.kind === 'current') return deps.installProfile(localCopy() ?? defaultProfile());
-  return fromLocalCopy(pulled.reason, deps);
+const profileFrom = async (machine: MachineFile, deps: ProfileDeps): Promise<void> => {
+  if (machine.profileSource !== 'file') return fromLocalCopy(deps);
+  console.log(line('profile', FILE_NOTE));
+  return deps.installProfile(localCopy() ?? defaultProfile());
 };
 
 // The first signed-in setup records the account; another account is refused until --disconnect.
@@ -99,12 +50,12 @@ const connect = async (account: Account): Promise<MachineFile> => {
 // Registration runs alongside the profile, so it never delays setup by more than its 2 s.
 export const accountSetup = async (deps: ProfileDeps): Promise<void> => {
   const account = await deps.account();
-  if (account === null) return fromLocalCopy('not signed in', deps);
+  if (account === null) return fromLocalCopy(deps);
   const platform = await account.platform();
   const machine = await connect(account);
   const registered = registerMachine(account.machines, machine);
   try {
-    await profileFrom(account, machine, deps);
+    await profileFrom(machine, deps);
   } finally {
     if (await registered) console.log(line('registered', `${machine.id} at ${platform}`));
   }

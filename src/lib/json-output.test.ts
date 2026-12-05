@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { NotPushedError } from '../core/profile/cloud.js';
 import { AuthRequiredError, TransientAuthError } from './auth/auth-errors.js';
 import { TokenRequestError } from './auth/oauth.js';
 import {
@@ -21,7 +20,6 @@ describe('codeOf', () => {
   it('uses the CliError code, a known class code, else error', () => {
     expect(codeOf(new CliError('confirmation_required', 'x'))).toBe('confirmation_required');
     expect(codeOf(new AuthRequiredError())).toBe('auth_required');
-    expect(codeOf(new NotPushedError('x'))).toBe('not_pushed');
     expect(codeOf(new TransientAuthError())).toBe('auth_unavailable');
     expect(codeOf(new TokenRequestError(400))).toBe('token_request_failed');
     expect(codeOf(new DaemonError('not_found', 'x'))).toBe('not_found');

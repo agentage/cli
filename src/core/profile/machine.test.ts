@@ -7,7 +7,6 @@ import {
   forgetAccount,
   loadMachine,
   setAccount,
-  setCloud,
   setProfileSource,
 } from './machine.js';
 
@@ -87,16 +86,11 @@ describe('machine.json', () => {
     expect(dir.json('machine.json')).toEqual(machine);
   });
 
-  test('a pull or a push records the etag and the cloud source; setup records the account once', async ({
-    dir,
-  }) => {
+  test('setup records the account once', async ({ dir }) => {
     dir.machine();
     await setAccount('user_1');
-    await setCloud('"etag-0001"');
     expect(dir.json('machine.json')).toMatchObject({
       id: MACHINE_ID,
-      profileSource: 'cloud',
-      profileEtag: '"etag-0001"',
       accountId: 'user_1',
     });
   });
@@ -104,9 +98,8 @@ describe('machine.json', () => {
   test("setup --disconnect forgets the account and the etag; a cloud copy becomes this machine's own", async ({
     dir,
   }) => {
-    dir.machine();
+    dir.machine({}, { profileSource: 'cloud', profileEtag: '"etag-0001"' });
     await setAccount('user_1');
-    await setCloud('"etag-0001"');
     await forgetAccount();
     expect(dir.json('machine.json')).toMatchObject({
       profileSource: 'default',

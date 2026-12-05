@@ -34,13 +34,12 @@ export interface StubRequest {
   // 0 until answered; stays 0 for a request the site never answers.
   status: number;
   grantType?: string;
-  // The account routes (/v1/...): their precondition headers and JSON body.
-  ifMatch?: string;
+  // The account routes (/v1/...): the If-None-Match header and the JSON body.
   ifNoneMatch?: string;
   body?: unknown;
 }
 
-// The account's profile as stored: the last accepted push and its ETag.
+// The account's profile as stored, with its ETag.
 export interface StubProfile {
   version: number;
   profile: Record<string, unknown>;
@@ -69,9 +68,7 @@ export type StubMode = 'ok' | '503' | 'hang' | 'missing';
 export interface StubAccount {
   // null: no profile yet, so GET answers 404.
   profile: StubProfile | null;
-  // Each next PUT first meets one of these: another machine's push changing the stored profile.
-  conflicts: ((profile: Record<string, unknown>) => Record<string, unknown>)[];
-  modes: { profile: StubMode; machines: StubMode };
+  modes: { machines: StubMode };
   machines: Map<string, StubMachine>;
 }
 
@@ -110,8 +107,7 @@ export const createState = (opts: StubOptions = {}): StubState => ({
   requests: [],
   account: {
     profile: null,
-    conflicts: [],
-    modes: { profile: 'ok', machines: 'ok' },
+    modes: { machines: 'ok' },
     machines: new Map(),
   },
 });

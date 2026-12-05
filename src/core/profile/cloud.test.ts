@@ -1,11 +1,10 @@
 import { describe, expect } from 'vitest';
 import { fakeAccount } from '../../test/account.js';
 import { test } from '../../test/config-dir.js';
-import { pullProfile, pushProfile, type CloudFetch } from './cloud.js';
+import { pullProfile, type CloudFetch } from './cloud.js';
 
 const HELLO = { version: 1, extensions: { '@agentage/fixture-hello': '^1.0.0' } };
 const LOCK = { lockfileVersion: 3, packages: { '': {} } };
-const WRITE = { version: 1, profile: HELLO, lock: LOCK, npmMajor: 10 };
 
 describe('pulling the profile from the account', () => {
   test('with the etag of the local copy, an unchanged profile answers 304: the local copy is current', async () => {
@@ -78,48 +77,5 @@ describe('pulling the profile from the account', () => {
           'the profile in your account is invalid: extensions["x"]: file: specs are refused; use a semver range or an https: tarball URL',
       },
     ]);
-  });
-});
-
-describe('pushing the profile to the account', () => {
-  test('If-Match with the etag it was pulled at replaces it and returns the new etag', async () => {
-    const account = fakeAccount();
-    const etag = account.store({ version: 1 });
-    const pushed = await pushProfile(account.fetch, WRITE, etag);
-    expect(pushed).toEqual({ kind: 'stored', etag: account.stored?.etag });
-    expect(account.requests[0]).toMatchObject({
-      method: 'PUT',
-      headers: { 'if-match': etag, 'content-type': 'application/json' },
-      body: WRITE,
-    });
-    expect(account.stored).toMatchObject({ profile: HELLO, lock: LOCK, npmMajor: 10 });
-  });
-
-  test('without an etag it creates the profile with If-None-Match: *', async () => {
-    const account = fakeAccount();
-    expect(await pushProfile(account.fetch, WRITE, null)).toMatchObject({ kind: 'stored' });
-    expect(account.requests[0]?.headers['if-none-match']).toBe('*');
-  });
-
-  test('a push that lost the race (412) returns the document now in the account', async () => {
-    const account = fakeAccount();
-    const stale = account.store({ version: 1 });
-    const newer = account.store(HELLO, LOCK, 11);
-    expect(await pushProfile(account.fetch, WRITE, stale)).toMatchObject({
-      kind: 'conflict',
-      current: { etag: newer, lock: LOCK, npmMajor: 11, profile: { extensions: HELLO.extensions } },
-    });
-  });
-
-  test('any other answer throws: not pushed, naming the status, the code or the network error', async () => {
-    const account = fakeAccount();
-    account.fail('profile', 503);
-    await expect(pushProfile(account.fetch, WRITE, '"etag-0001"')).rejects.toThrow(
-      'not pushed to your account (503 INTERNAL)'
-    );
-    account.fail('profile', 'network');
-    await expect(pushProfile(account.fetch, WRITE, null)).rejects.toThrow(
-      'not pushed to your account (fetch failed)'
-    );
   });
 });
