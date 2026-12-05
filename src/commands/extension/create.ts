@@ -1,9 +1,9 @@
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { type Command } from 'commander';
-import { addJson, CliError } from '../../lib/json-output.js';
+import { CliError } from '../../lib/json-output.js';
 import { siteFqdn } from '../../lib/net/origins.js';
 import { installCreated, trustFrom } from './create-install.js';
+import { applyBlank } from './create-blank.js';
 import { pruneLib } from './create-lib.js';
 import { markFolder } from './create-markers.js';
 import { devDropped, PRUNE, syncLockRoot } from './create-prune.js';
@@ -24,6 +24,8 @@ export interface ExtensionCreateOptions {
   install?: boolean;
   // --yes: run code from a --from other than the template with no terminal to see the notice.
   yes?: boolean;
+  // --blank: the parts without the notes example (the template's blank/ overlay).
+  blank?: boolean;
   json?: boolean;
 }
 
@@ -113,8 +115,15 @@ const lowerFloor = (dir: string, kept: string[]): string | undefined => {
 };
 
 // A half-made folder is removed, so a re-run is not refused as "exists".
-const shape = (dir: string, from: string, id: string, kept: string[]): string | undefined => {
+const shape = (
+  dir: string,
+  from: string,
+  id: string,
+  kept: string[],
+  blank?: boolean
+): string | undefined => {
   try {
+    applyBlank(dir, blank);
     drop(dir, kept);
     pruneLib(dir);
     markFolder(dir, kept, PARTS);
@@ -123,6 +132,7 @@ const shape = (dir: string, from: string, id: string, kept: string[]): string | 
     return lowerFloor(dir, kept);
   } catch (err) {
     rmSync(dir, { recursive: true, force: true });
+    if (err instanceof CliError) throw err;
     throw new Error(`template ${from}: ${(err as Error).message}`);
   }
 };
@@ -175,33 +185,8 @@ export const runExtensionCreate = async (
   await trustFrom(from, opts, opts.json ? { ...io, isTTY: false } : io);
   const dir = `extension-${id}`;
   await clone(url(repoRef(from).repo), from, dir);
-  const ci = shape(dir, from, id, kept);
+  const ci = shape(dir, from, id, kept, opts.blank);
   printNext(dir, from, id, kept, opts.install !== false);
   if (ci) console.log(ci);
   return { id, dir, from, kept, ...(await after(dir, opts.install !== false)) };
 };
-
-export const addCreate = (group: Command, create: (o: ExtensionCreateOptions) => Promise<void>) =>
-  addJson(
-    group
-      .command('create')
-      .description('Create ./extension-<id> from the extension template with the parts named')
-      .argument('<id>', 'the extension id, also its host and contract name')
-      .argument('[parts...]', `parts to keep (default: all eight): ${PARTS.join(', ')}`)
-      .option(
-        '--from <owner/repo[#branch][:folder]>',
-        `the template repo and folder (default: ${TEMPLATE})`
-      )
-      .option('--no-install', 'build the folder, but do not give it to the daemon')
-      .option('--yes', 'run code from another --from repo or branch without asking')
-      .addHelpText(
-        'after',
-        '\nExample:\n  agentage extension create my-ext app api   (parts may also be app,api)'
-      )
-  ).action(
-    (
-      id: string,
-      parts: string[],
-      o: { from?: string; install?: boolean; yes?: boolean; json?: boolean }
-    ) => create({ id, parts, ...o })
-  );

@@ -1,7 +1,8 @@
 import { type Command } from 'commander';
 import { addBuild, type BuildActions } from './build.js';
 import { addRelease, type ExtensionReleaseOptions } from './release.js';
-import { addCreate, type ExtensionCreateOptions } from './create.js';
+import { addCreate } from './create-command.js';
+import { type ExtensionCreateOptions } from './create.js';
 import { type ExtensionDoctorOptions } from './doctor.js';
 import { addLifecycle, type LifecycleActions } from './lifecycle-commands.js';
 import { addMarket, type MarketActions } from './market-commands.js';
