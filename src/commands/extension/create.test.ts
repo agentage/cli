@@ -65,7 +65,6 @@ const templateRepo = (root: string): string => {
   put('src/app/index.tsx', 'export default () => null;\n');
   put('src/app-part.test.tsx', '// app test\n');
   put('migrations/001-ping.sql', 'select 1;\n');
-  put('seeds/001-hello.sql', 'select 1;\n');
   put('template.mcpc.json', '{ "name": "agentage-template", "tool": "template_echo" }\n');
   put('openapi.json', '{ "title": "template", "pat": ["template:read"] }\n');
   put('CLAUDE.md', '# extension-template\nhost `template.next.agentage.io`, templates stay\n');
@@ -202,7 +201,7 @@ describe('extension create', () => {
       expect(existsSync(join(root, 'extension-market/src', part, 'index.test.ts'))).toBe(
         ['mcp', 'api'].includes(part)
       );
-    for (const dir of ['migrations', 'seeds', '.git'])
+    for (const dir of ['migrations', '.git'])
       expect(existsSync(join(root, 'extension-market', dir))).toBe(false);
   });
 
@@ -266,7 +265,7 @@ describe('extension create', () => {
     expect(read('.github/workflows/ci.yml')).toBe(unquoted);
   });
 
-  test('no parts keeps all eight, the store with its migrations and seeds', async () => {
+  test('no parts keeps all eight, the store with its migrations', async () => {
     const printed = await create('market');
     expect(printed.lines[1]).toBe(` kept      ${PARTS.join(', ')}`);
     expect(printed.lines).toHaveLength(5);
@@ -274,7 +273,6 @@ describe('extension create', () => {
     expect(manifest().agentage.parts).toEqual(MANIFEST.agentage.parts);
     expect(manifest().agentage.commands).toEqual(MANIFEST.agentage.commands);
     expect(read('migrations/001-ping.sql')).toBe('select 1;\n');
-    expect(read('seeds/001-hello.sql')).toBe('select 1;\n');
   });
 
   test.each([

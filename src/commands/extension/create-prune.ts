@@ -4,7 +4,7 @@ export const PRUNE: Record<string, { keys?: string[][]; paths?: string[]; dev?: 
   cli: { keys: [['agentage', 'commands']] },
   mcp: { keys: [['agentage', 'settings', 'mcp.listing']], paths: ['template.mcpc.json'] },
   api: { paths: ['openapi.json'] },
-  store: { paths: ['migrations', 'seeds'] },
+  store: { paths: ['migrations'] },
   app: {
     keys: [['agentage', 'app']],
     paths: ['src/app-part.test.tsx'],
