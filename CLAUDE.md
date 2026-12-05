@@ -82,8 +82,9 @@ Each row names the doc first, then the code that proves it. Read the doc before 
     `agentage {command}` and `agentage {id} {command}`. Its exit code is the CLI's.
 - **Verbs:** a verb that a core command, an extension id or an earlier install has stays
   namespaced. `commands.json`, written by cli 0.51, keeps who held each verb; nothing writes it now.
-- **Account:** `setup`, `status` and `setup --disconnect` register the machine at `/v1/machines`
-  (fire and forget, 2 s, never throwing). The profile lives at `/v1/profile` under one ETag.
+- **Account:** `setup`, `status` and `setup --disconnect` register the machine at the platform the site's
+  discovery document names (`<platform>/api/platform/machines`; fire and forget, 2 s, never
+  throwing). A site with no document has no platform: nothing is registered.
 - **Startup never imports the kit:** `src/core/kit-version.ts` reads its version from its
   `package.json`.
 - **Child processes:** every process the cli starts gets the token-free env of
