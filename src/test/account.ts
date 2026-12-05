@@ -188,11 +188,3 @@ export const connected = (
   dir.machine({}, { profileSource: 'cloud', accountId: 'user_1', profileEtag: etag });
   return etag;
 };
-
-// Registration runs alongside, so the profile's requests are read on their own.
-export const profileRequests = (account: FakeAccount): FakeRequest[] =>
-  account.requests.filter((r) => r.path === '/v1/profile');
-
-// e.g. ['GET 200', 'PUT 412']
-export const profileCalls = (account: FakeAccount): string[] =>
-  profileRequests(account).map((r) => `${r.method} ${r.status}`);

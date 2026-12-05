@@ -8,7 +8,7 @@ import { getConfigDir } from '../../lib/fs/config.js';
 
 const PACKAGE_ID = /^(?:@agentage\/extension-|agentage-extension-)([a-z][a-z0-9-]*)$/;
 
-// Written once plain setup tried every entry of the account profile: once per machine.
+// Written once plain setup tried every entry of the profile: once per machine.
 export const profileMarkerPath = (): string => join(getConfigDir(), 'setup.profile-installed');
 export const accountProfileInstalled = (): boolean => existsSync(profileMarkerPath());
 
@@ -43,7 +43,7 @@ const verbOf = (entry: ProfileEntry, have: Set<string>, done: boolean): PlanVerb
 export type ProfilePlan = Plan & { skipped: string[] };
 
 // What setup would send to the daemon: add, add disabled (off), or nothing (unchanged). Reads
-// installation.json only; `done` is a plain setup that installed the account profile already.
+// installation.json only; `done` is a plain setup that installed the profile already.
 export const profilePlan = (profile: Profile, done: boolean): ProfilePlan => {
   const rows = new Map(installationRows().map((row) => [row.id, row]));
   const entries = profileEntries(profile);

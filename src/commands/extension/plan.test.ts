@@ -69,7 +69,7 @@ describe('agentage setup --dry-run: what setup would send to the daemon', () => 
     expect(plan.summary).toEqual({ add: 1, update: 0, remove: 0, off: 1, unchanged: 1 });
   });
 
-  test('once the account profile was installed, plain setup would install nothing; --profile still would', async ({
+  test('once the profile was installed, plain setup would install nothing; --profile still would', async ({
     dir,
   }) => {
     machineWith(dir);

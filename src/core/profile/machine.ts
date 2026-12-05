@@ -86,10 +86,6 @@ const update = async (change: (machine: MachineFile) => MachineFile): Promise<Ma
 export const setProfileSource = async (source: ProfileSource): Promise<MachineFile> =>
   update((machine) => ({ ...machine, profileSource: source }));
 
-// After a pull or a push: profile.json mirrors the account's profile at `etag`.
-export const setCloud = async (etag: string): Promise<MachineFile> =>
-  update((machine) => ({ ...machine, profileSource: 'cloud', profileEtag: etag }));
-
 export const setAccount = async (accountId: string): Promise<MachineFile> =>
   update((machine) => ({ ...machine, accountId }));
 

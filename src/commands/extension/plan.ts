@@ -22,7 +22,7 @@ export interface PlanOptions {
 }
 
 // What setup would send to the daemon, with this machine's own entry from profile.json kept. A
-// file (`--profile`) is never gated; the local profile is, once the account profile was installed.
+// file (`--profile`) is never gated; the local profile is, once it was installed.
 const planFor = (profile: Profile, file: boolean): ProfilePlan => {
   const local = readProfile();
   const desired = keepMachine(profile, local?.ok ? local.profile : null, readMachine()?.id ?? '');

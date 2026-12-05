@@ -94,7 +94,7 @@ describe('agentage setup, signed in, and the local profile', () => {
     expect(daemon.rows).toEqual([marketRow('hello', '0.7.0')]);
     expect(dir.exists('setup.profile-installed')).toBe(true);
     expect((await setup(account)).lines).toContain(
-      'extensions your account profile was installed here already; setup installs nothing (agentage extension install)'
+      'extensions the profile was installed here already; setup installs nothing (agentage extension install)'
     );
   });
 

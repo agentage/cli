@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { isRecord } from '../../lib/fs/json-file.js';
 import { profileMarkerPath } from './profile-plan.js';
 
-// An entry of the account profile that did not install; `row`: the daemon kept it as failed.
+// An entry of the profile that did not install; `row`: the daemon kept it as failed.
 export interface FailedEntry {
   id: string;
   row: boolean;
