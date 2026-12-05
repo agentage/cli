@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 import { output, test } from '../../test/config-dir.js';
 import { PARTS, runExtensionCreate } from './create.js';
@@ -119,8 +119,33 @@ describe('extension create', () => {
   test('prints the host address from the site that env sets', async () => {
     vi.stubEnv('AGENTAGE_SITE_FQDN', 'spare.example.org');
     const printed = await create('market', ['api']);
-    expect(printed.lines).toContain(
-      ' id        market  ·  host market.spare.example.org  ·  contract market.mcpc.json'
+    expect(printed.lines).toContain(' id        market  ·  host market.spare.example.org');
+  });
+
+  test.for([
+    [['api,mcp'], ['api', 'mcp']],
+    [
+      ['api', 'mcp'],
+      ['api', 'mcp'],
+    ],
+    [
+      ['api,', 'mcp'],
+      ['api', 'mcp'],
+    ],
+    [['api mcp,api'], ['api', 'mcp']],
+  ])('accepts parts as %j', async ([given, kept]) => {
+    const printed = await create('market', given);
+    expect(printed.error).toBeNull();
+    expect(printed.lines).toContain(` kept      ${kept?.join(', ')}`);
+  });
+
+  test('prints the contract file only when the mcp part is kept', async () => {
+    const without = await create('market', ['api']);
+    expect(without.lines.join('\n')).not.toContain('contract');
+    expect(without.lines).toContain(` folder    ${resolve('extension-market')}`);
+    rmSync(join(root, 'extension-market'), { recursive: true, force: true });
+    expect((await create('market', ['mcp'])).lines.join('\n')).toContain(
+      'contract market.mcpc.json'
     );
   });
 
@@ -131,6 +156,7 @@ describe('extension create', () => {
     expect(printed.lines).toEqual([
       ' template  acme/old-template (default branch, kit 0.5.0)',
       ' kept      mcp, api',
+      ` folder    ${resolve('extension-market')}`,
       ' id        market  ·  host market on your site (set AGENTAGE_SITE_FQDN to print its address)  ·  contract market.mcpc.json',
       ' next      cd extension-market && agentage extension up',
       " ci        MIN_EXECUTED is 1: after the first green run, set it to the gate's count",
@@ -186,7 +212,7 @@ describe('extension create', () => {
   test('no parts keeps all eight, the store with its migrations and seeds', async () => {
     const printed = await create('market');
     expect(printed.lines[1]).toBe(` kept      ${PARTS.join(', ')}`);
-    expect(printed.lines).toHaveLength(4);
+    expect(printed.lines).toHaveLength(5);
     expect(read('.github/workflows/ci.yml')).toContain("MIN_EXECUTED: '25'\n");
     expect(manifest().agentage.parts).toEqual(MANIFEST.agentage.parts);
     expect(manifest().agentage.commands).toEqual(MANIFEST.agentage.commands);
