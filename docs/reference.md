@@ -39,7 +39,7 @@ agentage setup --profile ./profile.json            # save a profile file and ins
 agentage setup --profile ./profile.json --dry-run  # print the plan, write nothing
 agentage setup --check                             # exit 1 when setup would change anything
 agentage setup --latest                            # newest versions the ranges allow (below)
-agentage setup                                     # sign in; on a new machine, install your account's profile
+agentage setup                                     # sign in; on a new machine, install this machine's profile.json
 ```
 
 `--profile <file>` validates the file (schema v1), saves it as `profile.json` (mode 0600,
@@ -50,14 +50,14 @@ must be a semver range or an
 profile names each entry and the rule and writes nothing. `--disconnect` skips the extension
 steps.
 
-Plain `setup` signs in and pulls the profile in your account (below), and installs it once per
+Plain `setup` signs in and installs this machine's `profile.json` once per
 machine: the marker `setup.profile-installed` is written after the first try, with the ids of
 the entries that were refused or failed (that first `setup` names them and exits 1). A later
 plain `setup` tries only those ids, and exits 0 with one line per entry that still fails
 (`<id>: <why> (still fails; the next setup tries it again)`); a failed row you removed is not
 added again (`<id> was removed here; setup does not add it again`). Once none is left, plain
 `setup` installs nothing and prints
-`extensions your account profile was installed here already; setup installs nothing (agentage extension install)`,
+`extensions the profile was installed here already; setup installs nothing (agentage extension install)`,
 so an extension you removed does not come back. An `extension install` before the first `setup`
 does not block it. `setup --profile <file>` is an explicit ask and is never gated: it installs
 each entry of the file that is not installed yet. Either way, an entry already in
@@ -75,37 +75,25 @@ marker.
 An entry the daemon refuses, or a package that is not `@agentage/extension-<id>`, fails `setup`
 (exit 1, `extension_failed`) after the others, naming each.
 
-### The profile in your account
+### The profile on this machine
 
-Signed in, the profile lives in your account: one document under one ETag. `profile.json` is
-this machine's copy. Plain `setup` pulls it and never pushes a change. "Installs" below means: on
-a first run, through the daemon (above).
-
-| Your account answers                                   | `setup`                                                                                                                                                                                                                                                                                  |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `304`, the copy here is current (sent `If-None-Match`) | installs from `profile.json`                                                                                                                                                                                                                                                             |
-| `200`, a newer profile                                 | replaces `profile.json`, prints `profile    pulled from your account (etag "...")` and installs it                                                                                                                                                                                       |
-| `404 PROFILE_NOT_FOUND`, no profile yet                | installs this machine's `profile.json` (the built-in default when there is none), then creates it in your account with `If-None-Match: *`; when another machine created one first, takes that one and installs it                                                                        |
-| `5xx`, another `404`, no network or a timeout          | prints `cloud profile unavailable, using local profile.json (<reason>)` on stderr and installs from it; with no `profile.json` it prints `cloud profile unavailable and no local profile.json, nothing installed (<reason>)`, installs nothing and goes on to the status report (exit 0) |
-
-The profile in your account is no longer changed by any command but the first signed-in `setup`
-(which creates it). The lifecycle commands (`extension install`, `remove` and the others) change
-only the daemon's `installation.json` (see [Extension lifecycle](#extension-lifecycle)); they do
-not push to your account, and another machine's `setup` does not see their changes.
+`profile.json` is this machine's own list. Plain `setup` installs it through the daemon and asks
+your account for no profile; with none it prints `no local profile.json, nothing installed` on
+stderr and goes on (exit 0). The lifecycle commands (`extension install`, `remove` and the
+others) change only the daemon's `installation.json` (see
+[Extension lifecycle](#extension-lifecycle)).
 
 `machine.json` says where `profile.json` came from:
 
-| `profileSource` | `profile.json` is                                                                                                                               |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cloud`         | a copy of the profile in your account, at the ETag in `profileEtag`                                                                             |
-| `file`          | from `setup --profile`: never pulled or pushed; a later `setup` prints `profile    from a file (setup --profile), not synced with your account` |
-| `default`       | this machine's own: never signed in, or after `setup --disconnect`                                                                              |
+| `profileSource` | `profile.json` is                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| `file`          | from `setup --profile`: a later `setup` prints `profile    from a file (setup --profile)` |
+| `default`       | this machine's own: never set from a file, or after `setup --disconnect`                  |
 
 `setup --profile` makes no call to your account. The first signed-in `setup` records your
 account in `machine.json` as `accountId`; signed in to another account later, `setup` exits 1
 naming both accounts.
-`agentage setup --disconnect` forgets `accountId` and `profileEtag` (a `cloud` copy becomes
-`default`), and the next `agentage setup` connects the machine to the account it signs in to.
+`agentage setup --disconnect` forgets `accountId`, and the next `agentage setup` connects the machine to the account it signs in to.
 
 This machine is also one of your account's machines: every signed-in `setup` registers it (its
 `machine.json` id and name, platform, CLI version and `connected`) at the platform the site's
@@ -128,7 +116,7 @@ stderr. `setup --profile` registers nothing.
 | ----------- | ------------------------------------------- | ----------------------------------------------------------------- |
 | `add`       | `+ add <name> <range>`                      | in the profile, not installed: setup installs it                  |
 | `off`       | `o off <name> <range> (installed disabled)` | the same, turned off on this machine: installed disabled          |
-| `unchanged` | (not printed)                               | installed already (or the account profile was installed here)     |
+| `unchanged` | (not printed)                               | installed already (or the profile was installed here)             |
 | (skipped)   | `- <name>: not an extension, skipped`       | no `@agentage/extension-` prefix: the daemon can never install it |
 
 `update` and `remove` stay in the summary and are always 0: setup changes no installed entry. A
@@ -140,12 +128,11 @@ dry run    nothing written
 registry   default    https://registry.npmjs.org
 + add @agentage/extension-notes ^1
 plan: 1 to add, 0 off, 2 already installed
-from       profile.json on this machine; plain setup installs your account profile
+from       profile.json on this machine
 ```
 
 The last line names the profile the plan is of: the `--profile` file, `profile.json`, or the
-built-in default profile when there is no `profile.json`. Plain `setup`, signed in, installs the
-profile of your account instead, which `--check` does not read.
+built-in default profile when there is no `profile.json`. Plain `setup` installs `profile.json` too.
 
 `--check` prints the same lines without the header and exits 1 when anything would be installed
 (`not converged: 1 to add, 1 to install disabled`) or when `machine.json` is missing (it is read,
@@ -260,7 +247,7 @@ ones:
 | Line         | JSON key     | Meaning                                                                                  |
 | ------------ | ------------ | ---------------------------------------------------------------------------------------- |
 | `machine`    | `machine`    | this machine's id and name from `machine.json` (created on first use)                    |
-| `profile`    | `profile`    | `version <n> (source: cloud, file or default)`, `no profile` or `invalid`                |
+| `profile`    | `profile`    | `version <n> (source: file or default)`, `no profile` or `invalid`                       |
 | `extensions` | `extensions` | the extensions in `installation.json` (before the move: the profile, dev paths and tree) |
 |              | `plan`       | the plan summary: `{ add, update, remove, off, unchanged }`                              |
 
@@ -376,7 +363,7 @@ answers. A refused change keeps the old folder. Only the daemon's own trees are 
 
 Error codes: see [The --json envelope](#the---json-envelope).
 
-`extension install` and `remove` no longer change `profile.json` or the profile in your account:
+`extension install` and `remove` no longer change `profile.json`:
 `installation.json` is this machine's one list. The commands of an installed extension
 (`agentage <command>`) and `agentage --help` read `installation.json` directly, so they work while
 the daemon is down.
@@ -1144,10 +1131,6 @@ The cli's own codes:
 (`AGENTAGE_SITE_FQDN=<site>`). The other market
 codes name the URL and why. With `AGENTAGE_DEBUG=1` a failed command also prints the original
 error and its cause, with their stacks, on stderr (never on stdout).
-Until the cutover the default site `agentage.io` has no market, so `extension install <id>` and
-`extension update` resolve on npm there (see [lifecycle](#extension-lifecycle)), and
-`extension list --available` prints the `no_discovery` line and exits 0; the extensions are on
-`next.agentage.io`.
 
 The daemon's codes (the kit's envelope, and the cli's installer, which runs in the daemon):
 

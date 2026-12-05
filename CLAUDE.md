@@ -67,13 +67,11 @@ Each row names the doc first, then the code that proves it. Read the doc before 
 - **The 0.51 tree** under `extensions/trees/` is read-only: nothing in `src` switches or deletes
   it. A version in it runs from there (`core/installer/old-tree.ts`); `src/test/old-install.ts`
   builds it for tests.
-- **Profile** is the desired state. `setup` installs the account profile through the daemon once
+- **Profile** is the desired state. `setup` installs this machine's `profile.json` through the daemon once
   per machine (marker `setup.profile-installed`, with the failed ids, which a later setup tries
-  again); `setup --profile` is never gated; `off` entries install disabled. Plain `setup` pulls
-  the account profile and never pushes; on `404 PROFILE_NOT_FOUND` it creates it; after any other
-  failure it uses the local `profile.json`, or installs nothing and prints one dim line. The plan
-  (`setup --dry-run`, `setup --check`, the `status` count) says what it would change. No command
-  pushes an install or remove to the account. `setup --latest` is the old name of
+  again); `setup --profile` is never gated; `off` entries install disabled. With no
+  `profile.json` it installs nothing and prints one dim line; it asks the account for no profile. The plan
+  (`setup --dry-run`, `setup --check`, the `status` count) says what it would change. `setup --latest` is the old name of
   `extension update`.
 - **Two manifest kinds:**
   - The 1.0 API: `register(ctx)`, with `engines.agentage` over `EXTENSION_API_VERSION`.
