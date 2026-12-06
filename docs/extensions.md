@@ -295,7 +295,7 @@ Its CLI commands get the same values as its server parts: `ctx.settings`, `ctx.s
 `shared.<key>` in `agentage.settings` (or `agentage.secrets`) is one value for every extension
 that declares it, such as `shared.userNickName`. An owner marks a setting, a secret or a database
 with `share`; another extension lists it in `uses` to read it. `databases` names SQLite files
-under `data/<id>/sqlite/<name>.db`, with migrations in `migrations/sqlite/<name>/*.sql`. The CLI
+under `data/_local/<id>/sqlite/<name>/db.sqlite` (`_local`: no signed-in user), with migrations in `migrations/sqlite/<name>/*.sql`. The CLI
 resolves the values from the files with no daemon; a missing or unshared one exits 1 by name
 before the command runs. Users set them with `agentage config` (see
 [the reference](reference.md#config)):

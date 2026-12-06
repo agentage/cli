@@ -917,7 +917,7 @@ owners `share` and the extension lists in `uses`. A value that is missing or not
 owner that is not installed, a stored value that does not fit its declaration, or a value file
 that is not JSON exits 1 (`extension_failed`) with the kit's named error, and the command does
 not run; `--help` needs no values. A database is the SQLite file
-`data/<owner>/sqlite/<name>.db`; the owner's migrations run on first use, a used one opens read
+`data/_local/<owner>/sqlite/<name>/db.sqlite` (the daemon uses one folder per signed-in user in place of `_local`); the owner's migrations run on first use, a used one opens read
 only unless the owner shares it to write. The command runs unsealed in the CLI process.
 
 A command whose name is a core command, an extension id, or a command an earlier-installed
@@ -1244,21 +1244,21 @@ Otherwise it is `extensions` inside the config directory. The config directory i
 
 Everything lives in the config directory, `~/.agentage` by default:
 
-| Path                            | What                                                  |
-| ------------------------------- | ----------------------------------------------------- |
-| `~/.agentage/auth.json`         | your sign-in, owner-only                              |
-| `~/.agentage/profile.json`      | the profile: what this account wants                  |
-| `~/.agentage/machine.json`      | this machine's id, name, dev extensions and account   |
-| `~/.agentage/installation.json` | this machine's extension list, written by the daemon  |
-| `~/.agentage/daemon.json`       | the running daemon: pid, port, host token; owner-only |
-| `~/.agentage/extensions/`       | installed extensions, one tree per id and version     |
-| `~/.agentage/state/`            | the last run of each extension                        |
-| `~/.agentage/commands.json`     | cli 0.51's command holders; read, never written       |
-| `~/.agentage/settings.json`     | extension settings by id, `shared` for `shared.<key>` |
-| `~/.agentage/secrets.json`      | extension secrets, the same rows; owner-only          |
-| `~/.agentage/data/<id>/`        | what each extension keeps                             |
-| `~/.agentage/data/<id>/sqlite/` | its SQLite databases, `<name>.db`                     |
-| `~/.agentage/logs/`             | `daemon.log` and each extension's log                 |
+| Path                                   | What                                                  |
+| -------------------------------------- | ----------------------------------------------------- |
+| `~/.agentage/auth.json`                | your sign-in, owner-only                              |
+| `~/.agentage/profile.json`             | the profile: what this account wants                  |
+| `~/.agentage/machine.json`             | this machine's id, name, dev extensions and account   |
+| `~/.agentage/installation.json`        | this machine's extension list, written by the daemon  |
+| `~/.agentage/daemon.json`              | the running daemon: pid, port, host token; owner-only |
+| `~/.agentage/extensions/`              | installed extensions, one tree per id and version     |
+| `~/.agentage/state/`                   | the last run of each extension                        |
+| `~/.agentage/commands.json`            | cli 0.51's command holders; read, never written       |
+| `~/.agentage/settings.json`            | extension settings by id, `shared` for `shared.<key>` |
+| `~/.agentage/secrets.json`             | extension secrets, the same rows; owner-only          |
+| `~/.agentage/data/<id>/`               | what each extension keeps                             |
+| `~/.agentage/data/_local/<id>/sqlite/` | its SQLite databases, `<name>/db.sqlite`              |
+| `~/.agentage/logs/`                    | `daemon.log` and each extension's log                 |
 
 `status` writes `machine.json` even before you sign in.
 
