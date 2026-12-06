@@ -41,7 +41,7 @@ describe('a kit command reads the values, as the daemon resolves them, with no d
     expect(kit.out.join('')).not.toContain(TOKEN);
     expect(kit.runs[0]?.owners).toEqual({ keeper: fixture('keeper') });
     expect(kit.runs[0]?.shared?.values.secrets).toEqual({ 'keeper.token': TOKEN });
-    expect(dir.exists(join('data', 'keeper', 'sqlite', 'notes.db'))).toBe(true);
+    expect(dir.exists(join('data', '_local', 'keeper', 'sqlite', 'notes', 'db.sqlite'))).toBe(true);
   });
 
   test('keeper note: its own setting and its own database, migrated on first use', async ({
