@@ -13,9 +13,9 @@ const apphostJson = createRequire(import.meta.url).resolve('@agentage/apphost/pa
 
 // The desktop and the deployed app host show one shell: the shell package that apphost serves.
 describe('the bundled kit', () => {
-  it('is 0.26.1, and a kit-shaped ^0.26.0 range fits the cli', () => {
-    expect(kitVersion()).toBe('0.26.1');
-    expect(fits({ engine: '^0.26.0', kit: true }, cliGate())).toBe(true);
+  it('is 0.27.0, and a kit-shaped ^0.27.0 range fits the cli', () => {
+    expect(kitVersion()).toBe('0.27.0');
+    expect(fits({ engine: '^0.27.0', kit: true }, cliGate())).toBe(true);
   });
 
   // One kit in the tree: the daemon (apphost) runs the children on the kit the cli bundles.
@@ -33,7 +33,7 @@ describe('the bundled kit', () => {
   });
 });
 
-// `extension check` runs this kit: an extension on engines.agentage ^0.26 passes its stack rule.
+// `extension check` runs this kit: an extension on engines.agentage ^0.27 passes its stack rule.
 describe('the stack rule of the bundled kit', () => {
   const stackOf = async (dir: ConfigDir, engine: string): Promise<string[]> => {
     cpSync(fixture('probe'), dir.at('probe'), { recursive: true });
@@ -45,11 +45,11 @@ describe('the stack rule of the bundled kit', () => {
     return report.problems.filter((p) => p.rule === 'stack').map((p) => p.problem);
   };
 
-  test('passes engines.agentage ^0.26 with kit ^0.26.0', async ({ dir }) => {
-    expect(await stackOf(dir, '^0.26')).toEqual([]);
+  test('passes engines.agentage ^0.27 with kit ^0.27.0', async ({ dir }) => {
+    expect(await stackOf(dir, '^0.27')).toEqual([]);
   });
 
-  test('refuses engines.agentage ^0.27, the next kit minor', async ({ dir }) => {
-    expect(await stackOf(dir, '^0.27')).toContain('kit 0.26.1 is outside engines.agentage ^0.27');
+  test('refuses engines.agentage ^0.28, the next kit minor', async ({ dir }) => {
+    expect(await stackOf(dir, '^0.28')).toContain('kit 0.27.0 is outside engines.agentage ^0.28');
   });
 });
