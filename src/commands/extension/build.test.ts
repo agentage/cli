@@ -202,7 +202,7 @@ describe('extension check on the real kit', () => {
   const appPackage = (components: string) => {
     const dir = mkdtempSync(join(tmpdir(), 'app-deps-'));
     const agentage = { id: 'demo', parts: { app: true }, app: { title: 'Demo' } };
-    const pkg = { name: 'demo', version: '0.1.0', engines: { agentage: '^0.26' }, agentage };
+    const pkg = { name: 'demo', version: '0.1.0', engines: { agentage: '^0.27' }, agentage };
     const devDependencies = { '@agentage/components': components };
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ ...pkg, devDependencies }));
     mkdirSync(join(dir, 'dist/app'), { recursive: true });
