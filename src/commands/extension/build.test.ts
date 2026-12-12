@@ -210,7 +210,7 @@ describe('extension check on the real kit', () => {
     return dir;
   };
 
-  test('the app build check takes @agentage/components 0.24.x to 0.27.x and refuses 0.28.x', async () => {
+  test('the app build check takes @agentage/components 0.21.x to 0.27.x and refuses 0.28.x', async () => {
     const lines = async (components: string) => {
       const dir = appPackage(components);
       try {
