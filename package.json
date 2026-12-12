@@ -54,7 +54,7 @@
     "prepublishOnly": "npm run verify"
   },
   "dependencies": {
-    "@agentage/apphost": "0.12.0",
+    "@agentage/apphost": "0.12.1",
     "@agentage/extension": "0.28.0",
     "@electric-sql/pglite": "^0.6.0",
     "@tailwindcss/postcss": "^4.3.5",
