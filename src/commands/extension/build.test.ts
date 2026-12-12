@@ -202,7 +202,7 @@ describe('extension check on the real kit', () => {
   const appPackage = (components: string) => {
     const dir = mkdtempSync(join(tmpdir(), 'app-deps-'));
     const agentage = { id: 'demo', parts: { app: true }, app: { title: 'Demo' } };
-    const pkg = { name: 'demo', version: '0.1.0', engines: { agentage: '^0.27' }, agentage };
+    const pkg = { name: 'demo', version: '0.1.0', engines: { agentage: '^0.28' }, agentage };
     const devDependencies = { '@agentage/components': components };
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ ...pkg, devDependencies }));
     mkdirSync(join(dir, 'dist/app'), { recursive: true });
@@ -210,7 +210,7 @@ describe('extension check on the real kit', () => {
     return dir;
   };
 
-  test('the app build check takes @agentage/components 0.24.x to 0.26.x and refuses 0.27.x', async () => {
+  test('the app build check takes @agentage/components 0.21.x to 0.27.x and refuses 0.28.x', async () => {
     const lines = async (components: string) => {
       const dir = appPackage(components);
       try {
@@ -221,9 +221,9 @@ describe('extension check on the real kit', () => {
     };
     expect(await lines('^0.23.0')).not.toContain('@agentage/components');
     expect(await lines('^0.24.0')).not.toContain('@agentage/components');
-    expect(await lines('^0.26.0')).not.toContain('@agentage/components');
-    expect(await lines('^0.27.0')).toContain(
-      '@agentage/components ^0.27.0, the app part needs ^0.21 || ^0.22 || ^0.23 || ^0.24 || ^0.25 || ^0.26'
+    expect(await lines('^0.27.0')).not.toContain('@agentage/components');
+    expect(await lines('^0.28.0')).toContain(
+      '@agentage/components ^0.28.0, the app part needs ^0.21 || ^0.22 || ^0.23 || ^0.24 || ^0.25 || ^0.26 || ^0.27'
     );
   });
 });
