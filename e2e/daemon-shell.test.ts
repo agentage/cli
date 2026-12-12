@@ -1,5 +1,5 @@
 /**
- * @offline - the daemon serves the shell package of @agentage/apphost (shell-dashboard 0.7.0): rendered
+ * @offline - the daemon serves the shell package of @agentage/apphost (shell-dashboard 0.7.1): rendered
  * in Chromium, the page names that version and the nav foot holds the account area.
  */
 import { expect, test } from '@playwright/test';
@@ -23,11 +23,11 @@ test.afterAll(async () => {
   machine.cleanup();
 });
 
-test('the daemon serves shell 0.7.0: the account area sits in the nav foot @offline', async ({
+test('the daemon serves shell 0.7.1: the account area sits in the nav foot @offline', async ({
   page,
 }) => {
   await page.goto(`${url}/`);
-  await expect(page.locator('meta[name="agentage-shell"]')).toHaveAttribute('content', '0.7.0');
+  await expect(page.locator('meta[name="agentage-shell"]')).toHaveAttribute('content', '0.7.1');
   const foot = page.locator('.foot[data-shell-area="account"]');
   await expect(foot).toBeVisible();
 });
