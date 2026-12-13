@@ -106,7 +106,7 @@ describe('extension up on the daemon (D12)', () => {
     expect(fake.rows.map((r) => r.id)).toEqual(['demo']);
   });
 
-  test('the ready hook runs once the row exists and before up waits for its stop; a hook that fails stops nothing it ran before', async ({
+  test('the ready hook runs once the row exists and before up waits for its stop', async ({
     dir,
   }) => {
     const folder = workingCopy(dir);

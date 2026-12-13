@@ -1,6 +1,8 @@
 import { describe, expect } from 'vitest';
 import { fakeAccount, type FakeAccount } from '../../test/account.js';
 import { test } from '../../test/config-dir.js';
+import { readMachine } from '../../core/profile/machine.js';
+import { type LastReport, type ReportDeps } from '../extension/report.js';
 import { summaryLines } from '../extension/row-lines.js';
 import { gatherWithAccount } from './account-status.js';
 
@@ -60,5 +62,30 @@ describe('agentage status and the account', () => {
     const { status } = await gatherWithAccount(account.account());
     expect(status.machine.reported).toEqual({ at: '2026-12-13T10:00:00.000Z', count: 2 });
     expect(summaryLines(status)[3]).toContain('2 to your account at 2026-12-13T10:00:00.000Z');
+  });
+
+  test('status reports what the machine runs when it changed, and not again while it is the same', async ({
+    dir,
+  }) => {
+    dir.machine({}, { accountId: 'user_1' });
+    const account = fakeAccount();
+    account.machines.set('m_0000beef', { name: 'box' });
+    let saved: LastReport | null = null;
+    const deps: ReportDeps = {
+      account: async () => account.account(),
+      machine: () => readMachine(),
+      rows: async () => [
+        { id: 'notes', version: '1.0.0', source: 'market', state: 'running', enabled: true },
+      ],
+      last: () => saved,
+      save: (report) => void (saved = report),
+      now: Date.now,
+    };
+    const put = () => account.requests.filter((r) => r.path.endsWith('/installations'));
+    const first = (await gatherWithAccount(account.account(), deps)).status;
+    expect(put()).toHaveLength(1);
+    expect(first.machine.reported).toMatchObject({ count: 1 });
+    await gatherWithAccount(account.account(), deps);
+    expect(put()).toHaveLength(1);
   });
 });

@@ -142,8 +142,9 @@ const EXTENSIONS_HELP = `
 Extensions: adds this machine's id and name (machine.json), the local profile version
 (profile.json) with its source and the number of extensions, with what setup would change, e.g.
 (1 to add); agentage extension list shows one row per extension. Signed in, it also marks this
-machine seen in your account (--json: machine.registered). Extension code is never loaded; the
-only file written is machine.json.
+machine seen in your account (--json: machine.registered) and tells it what this machine runs when
+that changed (--json: machine.reported). Extension code is never loaded; the only files written
+are machine.json and installations-report.json.
 
 Daemon: the one daemon of this config folder (--json: daemon.pid, port, version), started when
 none runs; with AGENTAGE_NO_DAEMON=1 it is null.`;

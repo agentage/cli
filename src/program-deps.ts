@@ -100,13 +100,14 @@ const upLocal = (dir: string | undefined, json: boolean) =>
   runLocalUp(dir, { ...localUpDeps, ready: () => reportInstallations() }, json);
 
 export const defaultDeps: ProgramDeps = {
-  setup: (opts) =>
+  setup: reporting((opts) =>
     runExtensionSetup(opts, {
       ...setupDeps,
       ...editDeps,
       updateExtensions: () => runExtensionUpdate({}, listDeps),
       host: lifecycle.host,
-    }),
+    })
+  ),
   status: (opts) => runStatus(opts),
   update: (opts) => runUpdate(opts),
   authToken: (opts) => runAuthToken(opts),
@@ -136,7 +137,7 @@ export const defaultDeps: ProgramDeps = {
     start: reporting(() => runDaemonStart()),
     status: () => runDaemonStatus(),
     stop: () => runDaemonStop(),
-    restart: () => runDaemonRestart(),
+    restart: reporting(() => runDaemonRestart()),
     run: () => runDaemon({ installer, before: () => moveBeforeStart() }),
   },
   config: {
