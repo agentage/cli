@@ -105,7 +105,7 @@ stderr. `setup --profile` registers nothing.
 ### What this machine reports
 
 The platform is only told what this machine runs; the machine installs and runs by itself. After
-`setup`, `extension install`, `remove`, `update`, `enable`, `disable`, `up` (once the working copy runs, and
+a plain `setup` (not `--dry-run`, `--check`, `--profile` or `--disconnect`), `extension install`, `remove`, `update`, `enable`, `disable`, `up` (once the working copy runs, and
 again when it ends), `down`, `daemon start` and `daemon restart`, and from `status` when the list changed or the last
 report is 12 h old, a connected, signed-in machine whose daemon runs sends the whole list with
 `PUT /api/platform/machines/{id}/installations`: per extension its `id`, `version`, `mode` and `state`

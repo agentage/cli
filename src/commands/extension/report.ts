@@ -107,11 +107,15 @@ export const reportInstallations = async (
 
 // A command that may change what the machine runs: the report follows it, and never fails it.
 export const reporting =
-  <A, R>(run: (opts: A) => Promise<R>, report: typeof reportInstallations = reportInstallations) =>
+  <A, R>(
+    run: (opts: A) => Promise<R>,
+    changes: (opts: A) => boolean = () => true,
+    report: typeof reportInstallations = reportInstallations
+  ) =>
   async (opts: A): Promise<R> => {
     try {
       return await run(opts);
     } finally {
-      await report('always');
+      if (changes(opts)) await report('always');
     }
   };

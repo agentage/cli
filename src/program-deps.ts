@@ -100,13 +100,16 @@ const upLocal = (dir: string | undefined, json: boolean) =>
   runLocalUp(dir, { ...localUpDeps, ready: () => reportInstallations() }, json);
 
 export const defaultDeps: ProgramDeps = {
-  setup: reporting((opts) =>
-    runExtensionSetup(opts, {
-      ...setupDeps,
-      ...editDeps,
-      updateExtensions: () => runExtensionUpdate({}, listDeps),
-      host: lifecycle.host,
-    })
+  setup: reporting(
+    (opts) =>
+      runExtensionSetup(opts, {
+        ...setupDeps,
+        ...editDeps,
+        updateExtensions: () => runExtensionUpdate({}, listDeps),
+        host: lifecycle.host,
+      }),
+    // Only a setup that changes the machine: --dry-run, --check, --profile and --disconnect do not.
+    (opts) => !opts.dryRun && !opts.check && !opts.profile && !opts.disconnect
   ),
   status: (opts) => runStatus(opts),
   update: (opts) => runUpdate(opts),

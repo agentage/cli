@@ -149,9 +149,25 @@ describe('the installations report', () => {
 
   test('reporting runs the report after the command, a failed one too, and returns or throws what the command did', async () => {
     const report = vi.fn(async () => true);
-    expect(await reporting(async (n: number) => n + 1, report)(1)).toBe(2);
-    const failing = reporting(async () => Promise.reject(new Error('install failed')), report);
+    expect(
+      await reporting(
+        async (n: number) => n + 1,
+        () => true,
+        report
+      )(1)
+    ).toBe(2);
+    const failing = reporting(
+      async () => Promise.reject(new Error('install failed')),
+      () => true,
+      report
+    );
     await expect(failing(undefined)).rejects.toThrow('install failed');
+    expect(report).toHaveBeenCalledTimes(2);
+    await reporting(
+      async () => 1,
+      () => false,
+      report
+    )(undefined);
     expect(report).toHaveBeenCalledTimes(2);
   });
 });
