@@ -1,6 +1,4 @@
 import { createHash } from 'node:crypto';
-import { type HostRow } from '../../lib/daemon/host-client.js';
-
 export interface MachineInstallation {
   id: string;
   version: string;
@@ -12,7 +10,12 @@ export interface MachineInstallation {
 const MAX = 256;
 const VERSION_MAX = 64;
 
-type Row = Pick<HostRow, 'id' | 'version' | 'source' | 'state'>;
+interface Row {
+  id: string;
+  version: string;
+  source: string;
+  state: string;
+}
 
 // A daemon starting a child is on its way up; any other state that is not failed is not running.
 const stateOf = (state: string): MachineInstallation['state'] => {

@@ -1,4 +1,4 @@
-import { describe, expect } from 'vitest';
+import { describe, expect, vi } from 'vitest';
 import { type MachineFile, NO_MACHINE } from '../../core/profile/machine.js';
 import { fakeAccount, type FakeAccount } from '../../test/account.js';
 import { output, test } from '../../test/config-dir.js';
@@ -84,6 +84,40 @@ describe('the installations report', () => {
       expect(run).toMatchObject({ stdout: '', stderr: '', error: null });
     }
   );
+
+  test("another signed-in account than the machine's: skips, sends nothing", async () => {
+    const { account, deps } = setup({}, fakeAccount('user_2'));
+    expect(await reportInstallations('always', deps)).toBe(false);
+    expect(account.requests).toHaveLength(0);
+  });
+
+  test('a seam that never answers ends the report at 4 s with false', async () => {
+    vi.useFakeTimers();
+    try {
+      const { account, deps } = setup({ rows: () => new Promise(() => undefined) });
+      const done = reportInstallations('always', deps);
+      await vi.advanceTimersByTimeAsync(4_000);
+      expect(await done).toBe(false);
+      expect(account.requests).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('rows that come after the 4 s stop the report before it calls the platform', async () => {
+    vi.useFakeTimers();
+    try {
+      const late = (): Promise<HostRow[]> =>
+        new Promise((resolve) => setTimeout(() => resolve(ROWS), 5_000));
+      const { account, deps } = setup({ rows: late });
+      const done = reportInstallations('always', deps);
+      await vi.advanceTimersByTimeAsync(6_000);
+      expect(await done).toBe(false);
+      expect(account.requests).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   test('a platform without the route (404) is tolerated', async () => {
     const { deps } = setup({

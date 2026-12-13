@@ -58,12 +58,18 @@ const debug = (text: string): void => {
   if (process.env['AGENTAGE_DEBUG'] === '1') console.error(`report: ${text}`);
 };
 
-const sendOnce = async (when: 'always' | 'changed', deps: ReportDeps): Promise<boolean> => {
+const sendOnce = async (
+  when: 'always' | 'changed',
+  deps: ReportDeps,
+  deadline: number
+): Promise<boolean> => {
   const machine = deps.machine();
   if (machine === null || machine.accountId === null)
     return (debug('machine not connected'), false);
   const account = await deps.account();
   if (account === null) return (debug('signed out'), false);
+  const signedAs = await account.id();
+  if (signedAs !== null && signedAs !== machine.accountId) return (debug('other account'), false);
   const rows = await deps.rows();
   if (rows === null) return (debug('no daemon'), false);
   const list = installationsOf(rows);
@@ -71,7 +77,10 @@ const sendOnce = async (when: 'always' | 'changed', deps: ReportDeps): Promise<b
   const last = deps.last();
   const fresh = last !== null && deps.now() - Date.parse(last.at) < STALE_MS;
   if (when === 'changed' && fresh && last.digest === digest) return false;
-  if (!(await putInstallations(account.machines, machine.id, list))) return false;
+  // The cap cannot cancel work: a late start stops here and a started call gets only what is left.
+  const left = deadline - Date.now();
+  if (left <= 0) return (debug('too late'), false);
+  if (!(await putInstallations(account.machines, machine.id, list, left))) return false;
   deps.save({ at: new Date(deps.now()).toISOString(), count: list.length, digest });
   return true;
 };
@@ -81,12 +90,13 @@ export const reportInstallations = async (
   when: 'always' | 'changed' = 'always',
   deps: ReportDeps = defaultReportDeps
 ): Promise<boolean> => {
+  const deadline = Date.now() + LIMIT_MS;
   let timer: NodeJS.Timeout | undefined;
   const limit = new Promise<false>((resolve) => {
     timer = setTimeout(() => resolve(false), LIMIT_MS);
   });
   try {
-    return await Promise.race([sendOnce(when, deps), limit]);
+    return await Promise.race([sendOnce(when, deps, deadline), limit]);
   } catch (err) {
     debug(messageOf(err));
     return false;

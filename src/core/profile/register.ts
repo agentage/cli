@@ -88,13 +88,14 @@ export const disconnectMachine = async (fetch: CloudFetch, id: string): Promise<
 export const putInstallations = async (
   fetch: CloudFetch,
   id: string,
-  installations: readonly object[]
+  installations: readonly object[],
+  timeoutMs = BUDGET_MS
 ): Promise<boolean> => {
   const call: Call = {
     method: 'PUT',
     path: `${routeOf(id)}/installations`,
     body: { installations },
   };
-  const answer = await send(fetch, call);
+  const answer = await send(fetch, call, timeoutMs);
   return answer !== null && answer.status >= 200 && answer.status < 300;
 };
