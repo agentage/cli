@@ -20,6 +20,7 @@ describe('this machine in the account', () => {
         body: {
           name: 'box',
           platform: `${process.platform}-${process.arch}`,
+          kind: 'cli',
           cliVersion: VERSION,
           state: 'connected',
         },

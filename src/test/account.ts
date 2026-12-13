@@ -93,6 +93,7 @@ const logged = (fake: FakeAccount, path: string, init: CloudInit): FakeRequest =
 const answerTo = (fake: FakeAccount, r: FakeRequest): Response => {
   const [, , , id, action] = r.path.split('/');
   const known = id !== undefined && fake.machines.has(id);
+  if (action === 'installations') return putReport(fake, id, known, r.body ?? {});
   if (action === 'seen') return known ? answer(204) : failure(404, 'MACHINE_NOT_FOUND');
   if (r.method === 'PUT' && id) return putMachine(fake, id, r.body ?? {});
   if (!known || !id) return failure(404, 'MACHINE_NOT_FOUND');
@@ -115,3 +116,9 @@ export const editDeps = (account: FakeAccount | null) => ({
   npm: npmFromFixtures,
   account: async () => account?.account() ?? null,
 });
+
+const putReport = (fake: FakeAccount, id: string | undefined, known: boolean, body: Doc) => {
+  if (!known || !id) return failure(404, 'MACHINE_NOT_FOUND');
+  fake.machines.set(id, { ...fake.machines.get(id), installations: body['installations'] });
+  return answer(200, { success: true, data: { machineId: id, ...body } });
+};

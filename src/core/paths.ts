@@ -19,3 +19,5 @@ export const dataDir = (id: string): string => join(getConfigDir(), 'data', id);
 export const cacheDir = (id: string): string => join(getConfigDir(), 'cache', id);
 
 export const logsDir = (): string => join(getConfigDir(), 'logs');
+
+export const reportPath = (): string => join(getConfigDir(), 'installations-report.json');
