@@ -32,6 +32,7 @@ test.describe('this machine in your account @p0 @offline', () => {
     expect(put?.body).toEqual({
       name,
       platform: `${process.platform}-${process.arch}`,
+      kind: 'cli',
       cliVersion: VERSION,
       state: 'connected',
     });

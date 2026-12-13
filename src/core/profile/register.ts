@@ -55,6 +55,7 @@ const send = async (
 const registration = (machine: Pick<MachineFile, 'name'>) => ({
   name: machine.name.slice(0, NAME_MAX),
   platform: `${process.platform}-${process.arch}`,
+  kind: 'cli',
   cliVersion: VERSION,
   state: 'connected',
 });
@@ -81,4 +82,20 @@ export const seenMachine = async (fetch: CloudFetch, id: string): Promise<boolea
 
 export const disconnectMachine = async (fetch: CloudFetch, id: string): Promise<void> => {
   await send(fetch, { method: 'PATCH', path: routeOf(id), body: { state: 'disconnected' } });
+};
+
+// The whole list replaces the account's copy; false for any answer but a 2xx, a missing route too.
+export const putInstallations = async (
+  fetch: CloudFetch,
+  id: string,
+  installations: readonly object[],
+  timeoutMs = BUDGET_MS
+): Promise<boolean> => {
+  const call: Call = {
+    method: 'PUT',
+    path: `${routeOf(id)}/installations`,
+    body: { installations },
+  };
+  const answer = await send(fetch, call, timeoutMs);
+  return answer !== null && answer.status >= 200 && answer.status < 300;
 };
