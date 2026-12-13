@@ -43,4 +43,22 @@ describe('agentage status and the account', () => {
     );
     expect(account.requests.map((r) => r.path)).toEqual(['/v1/machines/m_0000beef/seen']);
   });
+
+  test('machine.reported and the reported line show the last report; without one there is none', async ({
+    dir,
+  }) => {
+    dir.machine();
+    const account = fakeAccount();
+    account.machines.set('m_0000beef', { name: 'box' });
+    const before = (await gatherWithAccount(account.account())).status;
+    expect(before.machine.reported).toBeNull();
+    expect(summaryLines(before)).toHaveLength(3);
+    dir.write(
+      'installations-report.json',
+      JSON.stringify({ at: '2026-12-13T10:00:00.000Z', count: 2, digest: 'x' })
+    );
+    const { status } = await gatherWithAccount(account.account());
+    expect(status.machine.reported).toEqual({ at: '2026-12-13T10:00:00.000Z', count: 2 });
+    expect(summaryLines(status)[3]).toContain('2 to your account at 2026-12-13T10:00:00.000Z');
+  });
 });

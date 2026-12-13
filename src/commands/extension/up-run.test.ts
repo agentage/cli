@@ -106,6 +106,17 @@ describe('extension up on the daemon (D12)', () => {
     expect(fake.rows.map((r) => r.id)).toEqual(['demo']);
   });
 
+  test('the ready hook runs once the row exists and before up waits for its stop; a hook that fails stops nothing it ran before', async ({
+    dir,
+  }) => {
+    const folder = workingCopy(dir);
+    const seen: string[] = [];
+    const made = depsOf([], async () => (seen.push('waiting'), 'down'), stageNpm().npm);
+    const ready = async () => void seen.push(`ready ${made.fake.rows.map((r) => r.id).join()}`);
+    await output(() => runLocalUp(folder, { ...made.deps, ready }));
+    expect(seen).toEqual(['ready demo', 'waiting']);
+  });
+
   test('a saved change in src/ builds in the stage, never in dist, and prints the reload line', async ({
     dir,
   }) => {

@@ -3,7 +3,7 @@ import { type MachineFile, NO_MACHINE } from '../../core/profile/machine.js';
 import { fakeAccount, type FakeAccount } from '../../test/account.js';
 import { output, test } from '../../test/config-dir.js';
 import { type HostRow } from '../../lib/daemon/host-client.js';
-import { reportInstallations, type LastReport, type ReportDeps } from './report.js';
+import { reportInstallations, reporting, type LastReport, type ReportDeps } from './report.js';
 
 const MACHINE: MachineFile = { ...NO_MACHINE, id: 'm_0000beef', name: 'box', accountId: 'user_1' };
 const ROWS: HostRow[] = [
@@ -145,5 +145,13 @@ describe('the installations report', () => {
     } finally {
       delete process.env['AGENTAGE_DEBUG'];
     }
+  });
+
+  test('reporting runs the report after the command, a failed one too, and returns or throws what the command did', async () => {
+    const report = vi.fn(async () => true);
+    expect(await reporting(async (n: number) => n + 1, report)(1)).toBe(2);
+    const failing = reporting(async () => Promise.reject(new Error('install failed')), report);
+    await expect(failing(undefined)).rejects.toThrow('install failed');
+    expect(report).toHaveBeenCalledTimes(2);
   });
 });

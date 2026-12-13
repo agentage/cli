@@ -102,6 +102,20 @@ seen, and `setup --disconnect` marks it `disconnected`. None of these calls take
 seconds, fails a command or prints anything; with `AGENTAGE_DEBUG=1` each prints one line on
 stderr. `setup --profile` registers nothing.
 
+### What this machine reports
+
+The platform is only told what this machine runs; the machine installs and runs by itself. After
+`extension install`, `remove`, `update`, `enable`, `disable`, `up` (once the working copy runs, and
+again when it ends), `down` and `daemon start`, and from `status` when the list changed or the last
+report is 12 h old, a connected, signed-in machine whose daemon runs sends the whole list with
+`PUT /api/platform/machines/{id}/installations`: per extension its `id`, `version`, `mode` and `state`
+and nothing else (no path). `mode` is `release` for a row from a market and `dev` for a working copy
+(a folder row). `state` is `running` (the daemon says `running` or `starting`), `failed`, or `stopped`
+(any other state, such as disabled). The platform marks a machine offline after 24 h without a report.
+A report never fails or delays a command by more than 4 seconds, tries once, prints nothing (with
+`AGENTAGE_DEBUG=1` one `report:` line), and is skipped when signed out, signed in as another account,
+or with no daemon; a platform without the route (404) is tolerated.
+
 ### setup --latest
 
 `setup --latest` is the old name of `agentage extension update` (see
@@ -264,7 +278,11 @@ Signed in, `status` also marks this machine seen in your account, and
 answers that it does not (`404 MACHINE_NOT_FOUND`), `null` signed out or when it cannot tell (no
 answer in time, or any other answer, such as a `404` from an API without the machines route).
 
-Extension code is never loaded and the only file written is `machine.json`. With no profile it
+`--json` also adds `machine.reported` (`{ at, count }` of the last report, `null` for none), and the
+text shows it as a `reported` line.
+
+Extension code is never loaded and the only files written are `machine.json` and
+`installations-report.json`. With no profile it
 prints `no profile` and exits 0; an invalid `profile.json` still prints the report, then
 exits 1 naming each bad entry on stderr. The rows themselves are in `extension doctor`. Once
 `installation.json` exists, `status` and `extension doctor` read it, not the profile.
@@ -1244,21 +1262,22 @@ Otherwise it is `extensions` inside the config directory. The config directory i
 
 Everything lives in the config directory, `~/.agentage` by default:
 
-| Path                                   | What                                                  |
-| -------------------------------------- | ----------------------------------------------------- |
-| `~/.agentage/auth.json`                | your sign-in, owner-only                              |
-| `~/.agentage/profile.json`             | the profile: what this account wants                  |
-| `~/.agentage/machine.json`             | this machine's id, name, dev extensions and account   |
-| `~/.agentage/installation.json`        | this machine's extension list, written by the daemon  |
-| `~/.agentage/daemon.json`              | the running daemon: pid, port, host token; owner-only |
-| `~/.agentage/extensions/`              | installed extensions, one tree per id and version     |
-| `~/.agentage/state/`                   | the last run of each extension                        |
-| `~/.agentage/commands.json`            | cli 0.51's command holders; read, never written       |
-| `~/.agentage/settings.json`            | extension settings by id, `shared` for `shared.<key>` |
-| `~/.agentage/secrets.json`             | extension secrets, the same rows; owner-only          |
-| `~/.agentage/data/<id>/`               | what each extension keeps                             |
-| `~/.agentage/data/_local/<id>/sqlite/` | its SQLite databases, `<name>/db.sqlite`              |
-| `~/.agentage/logs/`                    | `daemon.log` and each extension's log                 |
+| Path                                    | What                                                  |
+| --------------------------------------- | ----------------------------------------------------- |
+| `~/.agentage/auth.json`                 | your sign-in, owner-only                              |
+| `~/.agentage/profile.json`              | the profile: what this account wants                  |
+| `~/.agentage/machine.json`              | this machine's id, name, dev extensions and account   |
+| `~/.agentage/installation.json`         | this machine's extension list, written by the daemon  |
+| `~/.agentage/installations-report.json` | the last report to your account: time, count, digest  |
+| `~/.agentage/daemon.json`               | the running daemon: pid, port, host token; owner-only |
+| `~/.agentage/extensions/`               | installed extensions, one tree per id and version     |
+| `~/.agentage/state/`                    | the last run of each extension                        |
+| `~/.agentage/commands.json`             | cli 0.51's command holders; read, never written       |
+| `~/.agentage/settings.json`             | extension settings by id, `shared` for `shared.<key>` |
+| `~/.agentage/secrets.json`              | extension secrets, the same rows; owner-only          |
+| `~/.agentage/data/<id>/`                | what each extension keeps                             |
+| `~/.agentage/data/_local/<id>/sqlite/`  | its SQLite databases, `<name>/db.sqlite`              |
+| `~/.agentage/logs/`                     | `daemon.log` and each extension's log                 |
 
 `status` writes `machine.json` even before you sign in.
 

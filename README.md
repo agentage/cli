@@ -45,6 +45,10 @@ Each command has `--help`. The full reference is [docs/reference.md](docs/refere
 on stdout: `{ success, data }` or `{ success: false, error }`. On a server with no browser, use a
 personal access token: `AGENTAGE_TOKEN=aga_... agentage status`.
 
+Signed in, the cli tells your account which extensions this machine runs (id, version, release or
+dev, running or not) after each install, remove, `up` and `down`. Your account only gets the report;
+the machine installs and runs by itself. Details: [docs/reference.md](docs/reference.md).
+
 ## Make your first extension
 
 ![Make your first extension: create, verify, check, merge, released](https://github.com/agentage/cli/raw/master/docs/first-extension.svg)
