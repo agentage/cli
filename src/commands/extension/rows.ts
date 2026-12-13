@@ -41,7 +41,14 @@ export type ProfileStatus =
 export interface ExtensionsStatus {
   // `registered`, `status` only: whether the account knows this machine (null: not known);
   // `platform`, `status` only: the URL its machines calls go to (null: not known).
-  machine: { id: string; name: string; registered?: boolean | null; platform?: string | null };
+  // `reported`, `status` only: the last installations report this machine sent (null: none).
+  machine: {
+    id: string;
+    name: string;
+    registered?: boolean | null;
+    platform?: string | null;
+    reported?: { at: string; count: number } | null;
+  };
   profile: ProfileStatus;
   plan: PlanSummary;
   extensions: ExtensionRow[];

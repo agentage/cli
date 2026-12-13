@@ -38,7 +38,11 @@ export const summaryLines = (status: ExtensionsStatus): string[] => [
   line('machine', `${status.machine.id} (${status.machine.name})`),
   line('profile', profileText(status.profile)),
   line('extensions', `${status.extensions.length}${pendingText(status.plan)}`),
+  ...reportedLines(status.machine.reported),
 ];
+
+const reportedLines = (reported: ExtensionsStatus['machine']['reported']): string[] =>
+  reported ? [line('reported', `${reported.count} to your account at ${reported.at}`)] : [];
 
 const lastRunText = (run: ExtensionRow['lastRun']): string => {
   if (run === null) return '';

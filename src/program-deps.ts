@@ -20,6 +20,8 @@ import { runMarketAdd, runMarketList, runMarketRemove } from './commands/extensi
 import { runRelease } from './commands/extension/release.js';
 import { runExtensionTypes } from './commands/extension/types.js';
 import { runExtensionSetup } from './commands/extension/setup.js';
+import { reporting, reportInstallations } from './commands/extension/report.js';
+import { localUpDeps, runLocalUp } from './commands/extension/up-run.js';
 import { runExtensionDown, runExtensionToken, runExtensionUp } from './commands/extension/up.js';
 import { runStatus, statusDeps } from './commands/status/status.js';
 import { runUpdate } from './commands/update/update.js';
@@ -93,31 +95,40 @@ const hasMarket = async (id: string): Promise<boolean> => {
   return !noSiteMarket(market.down());
 };
 
+// The report goes out once the working copy runs, not only when up ends.
+const upLocal = (dir: string | undefined, json: boolean) =>
+  runLocalUp(dir, { ...localUpDeps, ready: () => reportInstallations() }, json);
+
 export const defaultDeps: ProgramDeps = {
-  setup: (opts) =>
-    runExtensionSetup(opts, {
-      ...setupDeps,
-      ...editDeps,
-      updateExtensions: () => runExtensionUpdate({}, listDeps),
-      host: lifecycle.host,
-    }),
+  setup: reporting(
+    (opts) =>
+      runExtensionSetup(opts, {
+        ...setupDeps,
+        ...editDeps,
+        updateExtensions: () => runExtensionUpdate({}, listDeps),
+        host: lifecycle.host,
+      }),
+    // Only a setup that changes the machine: --dry-run, --check, --profile and --disconnect do not.
+    (opts) => !opts.dryRun && !opts.check && !opts.profile && !opts.disconnect
+  ),
   status: (opts) => runStatus(opts),
   update: (opts) => runUpdate(opts),
   authToken: (opts) => runAuthToken(opts),
-  extensionInstall: (opts) =>
-    runInstall(opts, { ...lifecycle, fromNpm, hasMarket, sealOff, repo: { repo, siteKnows } }),
-  extensionRemove: (opts) => runRemove(opts, { ...lifecycle, io: terminalIo() }),
+  extensionInstall: reporting((opts) =>
+    runInstall(opts, { ...lifecycle, fromNpm, hasMarket, sealOff, repo: { repo, siteKnows } })
+  ),
+  extensionRemove: reporting((opts) => runRemove(opts, { ...lifecycle, io: terminalIo() })),
   extensionList: (opts) => runList(opts, listDeps),
-  extensionUpdate: (opts) => runExtensionUpdate(opts, listDeps),
-  extensionEnabled: ({ id, enabled }) => runEnabled(id, enabled, lifecycle),
+  extensionUpdate: reporting((opts) => runExtensionUpdate(opts, listDeps)),
+  extensionEnabled: reporting(({ id, enabled }) => runEnabled(id, enabled, lifecycle)),
   extensionConfigure: (opts) => runConfigure(opts, { ...lifecycle, input: stdinInput(readHidden) }),
   extensionDoctor: (opts) => runExtensionDoctor(opts),
   extensionCreate: (opts) => runExtensionCreate(opts),
   extensionCheck: (opts) => runExtensionCheck(opts),
   extensionBuild: (opts) => runExtensionBuild(opts),
   extensionRelease: (opts) => runRelease(opts),
-  extensionUp: (opts) => runExtensionUp(opts),
-  extensionDown: (opts) => runExtensionDown(opts),
+  extensionUp: reporting((opts) => runExtensionUp(opts, loadKitTool, upLocal)),
+  extensionDown: reporting((opts) => runExtensionDown(opts)),
   extensionToken: (opts) => runExtensionToken(opts),
   extensionTypes: (opts) => runExtensionTypes(opts),
   market: {
@@ -126,10 +137,10 @@ export const defaultDeps: ProgramDeps = {
     remove: (opts) => runMarketRemove(opts),
   },
   daemon: {
-    start: () => runDaemonStart(),
+    start: reporting(() => runDaemonStart()),
     status: () => runDaemonStatus(),
     stop: () => runDaemonStop(),
-    restart: () => runDaemonRestart(),
+    restart: reporting(() => runDaemonRestart()),
     run: () => runDaemon({ installer, before: () => moveBeforeStart() }),
   },
   config: {

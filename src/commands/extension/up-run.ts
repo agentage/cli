@@ -23,6 +23,8 @@ export interface LocalUpDeps {
   stopped: (dir: string, nonce: string, ended: Promise<string>) => Promise<string>;
   // S1.2.3: the warm app build of a package with parts.app (null: none).
   app?: (dir: string) => Promise<AppBuilder | null>;
+  // Once the working copy runs and the watch is on, before up waits for its stop.
+  ready?: () => Promise<unknown>;
 }
 
 export const localUpDeps: LocalUpDeps = {
@@ -191,6 +193,7 @@ const watchUntilStopped = async (run: Run, mode: UpMode, w: Watching): Promise<s
       ...(tsc && { tsc }),
     }).catch((err: unknown) => cancelled(run, w.up, err));
     ready(w.up, w.ctx.json);
+    await w.deps.ready?.();
     return await w.deps.stopped(run.dir, nonce, w.death.ended);
   } finally {
     for (const watcher of watchers) watcher.stop();
