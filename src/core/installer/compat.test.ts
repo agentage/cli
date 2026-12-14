@@ -84,3 +84,20 @@ describe('what npm view <name>@>=0.0.0 name version engines agentage.parts --jso
     expect(parsePublished('42')).toBeNull();
   });
 });
+
+describe('a patch floor in engines.agentage keeps an older cli on the older version', () => {
+  it('a cli on kit 0.30.6 keeps memory on ^0.28, a cli on 0.30.7 takes the ^0.30.7 version', () => {
+    const memory = [
+      { version: '2026.1213.8', engine: '^0.28', kit: true },
+      { version: '2026.1215.1', engine: '^0.30.7', kit: true },
+    ];
+    expect(newestCompatible(memory, { api: '1.0.0', kit: '0.30.6' })).toEqual({
+      version: '2026.1213.8',
+      skipped: [memory[1]],
+    });
+    expect(newestCompatible(memory, { api: '1.0.0', kit: '0.30.7' })).toEqual({
+      version: '2026.1215.1',
+      skipped: [],
+    });
+  });
+});
