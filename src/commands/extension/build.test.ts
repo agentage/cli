@@ -210,7 +210,7 @@ describe('extension check on the real kit', () => {
     return dir;
   };
 
-  test('the app build check takes @agentage/components 0.21.x to 0.27.x and refuses 0.28.x', async () => {
+  test('the app build check takes @agentage/components 0.21.x to 0.28.x and refuses 0.29.x', async () => {
     const lines = async (components: string) => {
       const dir = appPackage(components);
       try {
@@ -221,9 +221,9 @@ describe('extension check on the real kit', () => {
     };
     expect(await lines('^0.23.0')).not.toContain('@agentage/components');
     expect(await lines('^0.24.0')).not.toContain('@agentage/components');
-    expect(await lines('^0.27.0')).not.toContain('@agentage/components');
-    expect(await lines('^0.28.0')).toContain(
-      '@agentage/components ^0.28.0, the app part needs ^0.21 || ^0.22 || ^0.23 || ^0.24 || ^0.25 || ^0.26 || ^0.27'
+    expect(await lines('^0.28.0')).not.toContain('@agentage/components');
+    expect(await lines('^0.29.0')).toContain(
+      '@agentage/components ^0.29.0, the app part needs ^0.21 || ^0.22 || ^0.23 || ^0.24 || ^0.25 || ^0.26 || ^0.27 || ^0.28'
     );
   });
 });
