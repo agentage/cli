@@ -107,15 +107,26 @@ const ensureNoImages = async (g: GuardInput, exec: Exec): Promise<void> => {
   }
 };
 
-// A released version is never rebuilt: its images and record stay as first pushed.
-export const releaseGuard = async (g: GuardInput, exec: Exec): Promise<'build' | 'reuse'> => {
-  const record = await downloadOf(g, RECORD, exec);
-  if (record.ok) return reuse(g, record.out, exec);
+const ensureNoRecord = (g: GuardInput, record: Ran): void =>
   notFound(
     record,
     /release not found|no assets match|no assets to download/,
     `the ${g.tag} release record`
   );
+
+// Throws unless GitHub and the registry both answer that the tag has no record and no image.
+export const ensureEmpty = async (g: GuardInput, exec: Exec): Promise<void> => {
+  const record = await downloadOf(g, RECORD, exec);
+  if (record.ok) throw new Error(`${g.tag} has its record`);
+  ensureNoRecord(g, record);
+  await ensureNoImages(g, exec);
+};
+
+// A released version is never rebuilt: its images and record stay as first pushed.
+export const releaseGuard = async (g: GuardInput, exec: Exec): Promise<'build' | 'reuse'> => {
+  const record = await downloadOf(g, RECORD, exec);
+  if (record.ok) return reuse(g, record.out, exec);
+  ensureNoRecord(g, record);
   await ensureNoImages(g, exec);
   return 'build';
 };

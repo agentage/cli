@@ -719,9 +719,12 @@ January is `105`, 22 November `1122`), and `N` one more than the highest `N` tag
 that UTC day. The version and `repository` (the releasing repo, which the
 `org.opencontainers.image.source` label and npm provenance read) go into `package.json`, its
 `package-lock.json` and the contracts `check --write` writes, in the CI copy only: never committed.
-The build allows only those files to differ from `HEAD`. Then the tag `<id>@<version>` is created
-on the commit (a tag on another commit is refused), before the build, so a failed build uses up its
-`N`. The guard and images are as above; npm is published before the records are attached, so a
+Only those files may differ from `HEAD`: any other change is refused (`uncommitted_changes`) before
+the tag. Then the tag `<id>@<version>` is created on the commit (a tag on another commit is refused),
+before the build. When the guard or the build then fails, the tag that this run created is deleted
+again if it has no record and no image (`PASS cleanup:`), so the next run takes the same `N`; else it
+stays and uses up its `N` (`FAIL cleanup:` with the reason). A tag that was there before the run is
+never deleted. The guard and images are as above; npm is published before the records are attached, so a
 version with a record is on npm, unless npm was skipped (a private package, or a private repo, see
 below). When npm fails, no record goes up:
 a re-run of that commit is refused by the guard (images pushed, no record), and the next commit

@@ -100,6 +100,9 @@ export interface World {
   refFails?: string;
   downloadFails?: string;
   npmFails?: string;
+  /** Images the registry has: `docker manifest inspect` answers ok for them. */
+  images?: string[];
+  deleteFails?: string;
   /** What `gh api repos/<repo> --jq .private` answers (default: false); a Ran to fail it. */
   visibility?: string | Ran;
 }
@@ -119,6 +122,7 @@ const gh = (w: World, args: string[]): Ran => {
   }
   if (call.startsWith('release view')) return ran(false, 'release not found');
   if (call === `api repos/${REPO} --jq .private`) return visibilityOf(w);
+  if (args.includes('DELETE')) return w.deleteFails ? ran(false, w.deleteFails) : ran(true);
   if (args[0] === 'api' && args.includes('--jq')) return ran(true, `${w.refAt ?? ''}\n`);
   if (args[0] === 'api' && w.refFails) return ran(false, w.refFails);
   return ran(true);
@@ -139,7 +143,7 @@ export const changedDeps = (w: World, calls: string[], env: NodeJS.ProcessEnv) =
       calls.push([cmd, ...args].join(' '));
       if (cmd === 'gh') return gh(w, args);
       if (cmd === 'npm') return npm(w, args);
-      return ran(false, 'manifest unknown');
+      return w.images?.includes(args[2] ?? '') ? ran(true, '{}') : ran(false, 'manifest unknown');
     };
   return { exec, tool: async () => kitStub(calls), env, now: () => NOW } satisfies ReleaseDeps;
 };

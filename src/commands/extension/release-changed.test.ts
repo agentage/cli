@@ -231,13 +231,13 @@ describe('extension release --changed: the guards', () => {
     expect(run.error).toBe('FAIL folders: no extension package at the root or in extensions/*');
   });
 
-  test('a file the run did not write makes the tree dirty: the build is refused', async () => {
+  test('a file the run did not write makes the tree dirty: refused before any tag', async () => {
     const dir = ciClone(oneExtension('extensions/probe', 'probe'));
     writeFileSync(join(dir, 'stray.txt'), 'x');
     const run = await release({ dir });
     expect(run.code).toBe('uncommitted_changes');
     expect(run.error).toContain('?? stray.txt');
-    expect(run.calls.some((c) => c.startsWith('build'))).toBe(false);
+    expect(run.calls.some((c) => c.startsWith('build') || c.includes('/git/refs'))).toBe(false);
   });
 
   test('the template id is refused before its tag', async () => {

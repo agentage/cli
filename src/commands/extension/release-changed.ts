@@ -3,7 +3,7 @@ import type { ExtensionPackage } from '@agentage/extension/tool';
 import { CliError } from '../../lib/json-output.js';
 import type { ExtensionReleaseOptions, ReleaseDeps } from './release.js';
 import { writeCiCopy } from './release-folders.js';
-import { imagesOf, releaseGuard, type Exec } from './release-guard.js';
+import { imagesOf, releaseGuard, type Exec, type GuardInput } from './release-guard.js';
 import { amber, npmRefusal } from './release-npm.js';
 import { fetchTags, git, planRelease, type Plan, type Planned } from './release-plan.js';
 import { rowsOf, summary, type Row } from './release-summary.js';
@@ -20,6 +20,7 @@ import {
   step,
   takeSecrets,
 } from './release-steps.js';
+import { withTag } from './release-tag.js';
 
 type Session = {
   root: string;
@@ -45,23 +46,6 @@ const committedBut = (s: Session) => async (): Promise<void> => {
   const dirty = (await git(s.run, args, 'build')).trim();
   if (dirty)
     throw new CliError('uncommitted_changes', `uncommitted changes: ${dirty}: commit first`);
-};
-
-// Tag first: a failed build still uses up its N, so the next run takes a new version.
-const createTag = async (s: Session, tag: string): Promise<void> => {
-  const ref = ['-f', `ref=refs/tags/${tag}`, '-f', `sha=${s.sha}`];
-  const made = await s.run('gh', ['api', `repos/${s.repo}/git/refs`, ...ref]);
-  if (made.ok) return step(`tag: ${tag} created on ${s.sha}`);
-  if (!/Reference already exists/.test(made.err)) fail(`tag: ${made.err}`);
-  const at = await s.run('gh', [
-    'api',
-    `repos/${s.repo}/git/ref/tags/${tag}`,
-    '--jq',
-    '.object.sha',
-  ]);
-  const on = at.out.trim();
-  if (on !== s.sha) fail(`tag: ${tag} is on ${on || at.err}, not ${s.sha}: a moved tag is refused`);
-  step(`tag: ${tag} is on ${s.sha}`);
 };
 
 // The date version in package.json, the lock and the committed contracts that carry it.
@@ -92,16 +76,11 @@ const npmStep = async (s: Session, run: Exec, { dir, pkg, refusal }: Npm) => {
 };
 
 // A released version is never rebuilt: the guard reuses its record, else it builds the images.
-const imagesStep = async (s: Session, p: Planned, run: Exec, pkg: ExtensionPackage) => {
-  const { parts, oneImage } = imagesOf(pkg);
-  const dir = join(s.root, p.rel);
-  const g = { dir, tag: p.tag, sha: s.sha, repo: s.repo, id: p.id, version: p.version };
-  const decision = await releaseGuard({ ...g, parts, oneImage }, run).catch((e: Error) =>
-    fail(`guard: ${e.message}`)
-  );
+const imagesStep = async (s: Session, g: GuardInput, run: Exec) => {
+  const decision = await releaseGuard(g, run).catch((e: Error) => fail(`guard: ${e.message}`));
   const built = decision === 'build';
-  step(`guard: ${p.tag} ${built ? 'has no record and no image: build' : 'is released: npm only'}`);
-  return built ? buildImages(dir, oneImage, s.deps.tool, committedBut(s)) : [];
+  step(`guard: ${g.tag} ${built ? 'has no record and no image: build' : 'is released: npm only'}`);
+  return built ? buildImages(g.dir, g.oneImage, s.deps.tool, committedBut(s)) : [];
 };
 
 // The record is the "released" marker: it goes up only after npm has the version.
@@ -113,17 +92,13 @@ const releaseOne = async (s: Session, p: Planned, row: Row) => {
   const refusal = isPrivate ? undefined : await npmRefusal(run, s.repo, pkg);
   if (refusal) row.result = 'released, AMBER: npm skipped';
   if (!isPrivate && !refusal) await npmVersion(run);
-  await createTag(s, p.tag);
-  const records = await imagesStep(s, p, run, pkg);
+  await committedBut(s)();
+  const { id, version, tag } = p;
+  const g = { dir, tag, sha: s.sha, repo: s.repo, id, version, ...imagesOf(pkg) };
+  const records = await withTag(g, run, () => imagesStep(s, g, run));
   await npmStep(s, run, { dir, pkg, refusal });
-  if (records.length > 0) await attach(run, p.tag, s.repo, records, s.sha);
-  return {
-    id: p.id,
-    version: p.version,
-    tag: p.tag,
-    built: records.length > 0,
-    published: !isPrivate && !refusal,
-  };
+  if (records.length > 0) await attach(run, tag, s.repo, records, s.sha);
+  return { id, version, tag, built: records.length > 0, published: !isPrivate && !refusal };
 };
 
 // Every changed extension is tried; its folder then no longer counts as a change for the next build.
