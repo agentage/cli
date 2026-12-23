@@ -50,6 +50,14 @@ describe('extension release --changed: the tag of a failed run', () => {
     ]);
   });
 
+  test('an image from before the build: the guard refuses, the tag stays', async () => {
+    const run = await release({ dir: ciClone(probe()), w: { images: [IMAGE] } });
+    expect(run.error).toContain(`probe: FAIL guard: ${IMAGE} is already pushed`);
+    expect(run.calls.some((c) => c.startsWith('build') || c.includes('DELETE'))).toBe(false);
+    expect(cleanups(run.lines)).toHaveLength(1);
+    expect(cleanups(run.lines)[0]).toContain(`FAIL cleanup: ${TAG} stays: ${IMAGE}`);
+  });
+
   test('a tag with a record stays', async () => {
     const w: World = {};
     const run = await failingBuild(w, () => (w.records = { [TAG]: 'c'.repeat(40) }));
