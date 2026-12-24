@@ -12,7 +12,7 @@ export type Plan = { changed: Planned[]; unchanged: Folder[]; refused: Refused[]
 
 export type PlanInput = { root: string; run: Exec; sha: string; repo: string; now: Date };
 
-// A build that always fails stops here: no new tag after this many tags in a row with no record.
+// No new tag after this many tags in a row with no record; a failed image build drops its tag.
 export const UNRECORDED_LIMIT = 3;
 
 // Fail closed: a git call that cannot answer stops the release, never reads as "no change".
