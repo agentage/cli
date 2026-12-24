@@ -16,3 +16,12 @@ provenance, and pushes the tag `vX.Y.Z`. It skips a version already on npm.
 - Before the release PR merges, check: the PR checks of the release commit are green, and the cli
   project of the gate passes in full against the packed tarball of that commit
   (`AGENTAGE_CLI_TARBALL=<tgz> npm run test:cli -- --retries=0`).
+
+## A bad published version
+
+The release line goes forward only. `release.yml` skips a version that is on npm already.
+
+1. Revert the bad commit on `master` with a PR.
+2. Dispatch `prepare-release.yml` with `bump: patch`. Its release publishes the fixed version.
+3. Until then, a user goes back with `npm install -g @agentage/cli@<good version>` and `agentage daemon restart` (a newer daemon that runs is not downgraded by itself). `agentage update` installs the newest version again.
+4. The owner can mark the bad version with `npm deprecate @agentage/cli@<bad version> "<reason>"`. Do not unpublish it.

@@ -4,17 +4,111 @@ An extension is an npm package that adds to the `agentage` CLI, for example new 
 page is for people who write them. Extensions are part of every `agentage` install; there is
 nothing to turn on. Flags and exit codes are in [`reference.md`](reference.md).
 
-This page describes the `register(ctx)` shape, for packages without `parts`. An extension built on
-the kit (with `parts`) is described in the kit: [parts.md](https://github.com/agentage/kit/blob/master/docs/parts.md) and the `CLAUDE.md` of the template.
+This page starts with the kit shape (`parts`), which `extension create` makes. The older
+`register(ctx)` shape follows it. The kit shape is described in full in the kit: [parts.md](https://github.com/agentage/kit/blob/master/docs/parts.md) and the `CLAUDE.md` of the template.
 
 ## Two shapes
 
-- **`register(ctx)`**: an entry that exports `register(ctx)`. Described below.
+- **`register(ctx)`**: an entry that exports `register(ctx)`. See "The `register(ctx)` shape".
 - **Kit-shaped**: `agentage.parts` in `package.json`, built with `@agentage/extension`, created by
   `agentage extension create <id> [part...]`. The CLI never loads it with `register`; see "Built on the extension kit".
 
 `extension create`, `check`, `build`, `up`, `down`, `token` and `release` serve kit-shaped packages. `extension
 install`, `list` and `remove` act on the daemon's list of this machine, for both shapes.
+
+## Built on the extension kit
+
+A package whose `agentage` block has `parts` is built on the extension kit
+(`@agentage/extension`) instead of the `register(ctx)` API: its `engines.agentage` ranges over the kit's
+version, its commands are `agentage.commands[].name` with a `summary` each, and its command entry
+is `parts.cli.entry`, else `./dist/cli/index.js`, exporting `create(ctx)`. The CLI never imports
+it to load it: `extension doctor` asks the kit whether the entry exports `create` and its
+handlers are the declared commands, and running `agentage <command>` or `agentage <id> <command>`
+hands the rest of the command line to the kit, which parses the args and runs the handler. The
+kit's [parts guide](https://github.com/agentage/kit/blob/master/docs/parts.md) and the template `CLAUDE.md` cover writing one; `agentage extension install .` links your working
+copy, `agentage extension up` runs it on the daemon and reloads each saved change, and
+`up --docker` runs the whole package on Docker.
+
+Its CLI commands get the same values as its server parts: `ctx.settings`, `ctx.secrets`,
+`ctx.setting('<owner>.<key>')`, `ctx.secret('<owner>.<key>')` and `ctx.db('<name>')`. A
+`shared.<key>` in `agentage.settings` (or `agentage.secrets`) is one value for every extension
+that declares it, such as `shared.userNickName`. An owner marks a setting, a secret or a database
+with `share`; another extension lists it in `uses` to read it. `databases` names SQLite files
+under `data/_local/<id>/sqlite/<name>/db.sqlite` (`_local`: no signed-in user), with migrations in `migrations/sqlite/<name>/*.sql`. The CLI
+resolves the values from the files with no daemon; a missing or unshared one exits 1 by name
+before the command runs. Users set them with `agentage config` (see
+[the reference](reference.md#config)):
+
+```bash
+agentage config set shared.userNickName=ann
+agentage config set keeper.token < token.txt   # a secret: stdin or a hidden prompt
+agentage config list keeper
+```
+
+`agentage extension types` writes `src/agentage-env.d.ts` so those keys are typed; it finds the
+owners in `uses` among the installed extensions, then in `node_modules` (or `--owner <dir>`).
+Run `agentage extension types --check` in CI: it exits 1 when the file is out of date.
+
+## Author commands
+
+| Command                                                     | What it does                                                                                       |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `agentage extension create <id> [part...]`                  | New `./extension-<id>`, built and installed in the daemon (`--no-install`)                         |
+| `agentage extension check [dir] [--write]`                  | Check that an extension package conforms (the kit rules)                                           |
+| `agentage extension build [--docker\|--container] [--push]` | Build the package (no Docker); `--docker`: part images; `--container`: one image; `--push`: pushed |
+| `agentage extension release`                                | Release from a tag in CI: guard, part images, one image, records, npm package                      |
+| `agentage extension up [--docker]` / `down`                 | Run the working copy on the daemon, reload each change (`--docker`: on Docker); `down` removes it  |
+| `agentage extension token --scope <scope> [--dir <path>]`   | Print a token from the dev issuer `extension up` started for that folder                           |
+
+## Run it locally
+
+`extension create <id> [part...]` makes `./extension-<id>` from the template. A part is one piece
+of an extension: `pages`, `ui`, `api`, `mcp`, `worker`, `cli`, `app` or `store`. With fewer than eight
+parts, `create` sets `MIN_EXECUTED` to 1. `MIN_EXECUTED` is the least number of e2e tests that CI
+must run. After the first green run, set it to the real count. When `create` cannot find that
+line, it says so and you set it by hand.
+
+`create` also removes the text and the dev dependencies of the parts you drop. In a `.md` file of the
+template, a block between `<!-- part:mcp -->` and `<!-- /part:mcp -->` (each on its own line) stays,
+with only the two marker lines removed, when `mcp` is kept; it is removed with its markers when
+`mcp` is dropped. `<!-- part:app+api -->` keeps the block only when all named parts are kept.
+Blocks do not nest. A block with no closing marker is an error that names the file. `create` also
+removes from `package.json` the dev dependencies that only a dropped part uses: `jsdom` and
+`@agentage/components` (`app`), `@agentage/widget` and `@axe-core/playwright` (`ui`), and React with its
+types (both `app` and `ui`). The Playwright, jsx-a11y and react-hooks packages stay, as the config files name them.
+
+The template is the folder `template/` of the kit repo (`agentage/kit:template`); only that
+folder is copied, with no history. `--from <owner/repo>` takes another template repo at its root
+(for example `acme/their-template`), `--from <owner/repo#branch>` one of its
+branches, and `:folder` after either one folder of it. For any source other than the kit's
+`template` folder, `create` first prints
+that code from that repo will be built and run on this machine, and asks `run it? (y/N)`; with
+`--yes` it does not ask, and with no terminal (or `--json`) it needs `--yes`. After the clone,
+`create` runs `npm ci --ignore-scripts`, builds the package (as `extension build` does) and gives
+the folder to the daemon (`agentage extension install <folder>`). `--no-install` only scaffolds:
+the clone, the rename and the parts dropped, no npm and no build. `create` adds `.agentage/` to the
+folder's `.gitignore` when it is missing, and says so. It ends
+with `url       <the first public route of the api that answers>`.
+
+1. Install git and npm for `create`, which clones the kit repo from GitHub. `build --container`,
+   `build --push`, `up --docker` and `release` also need Docker and a committed tree.
+2. Inside the extension folder, run `npx agentage extension up`. Use `npx agentage`, not the
+   global `agentage`, which can be older than the version the project pins. It builds the
+   package, runs it on the daemon (`127.0.0.1:4243/api/<id>/`) and prints the URL. Each saved
+   change under `src/` is built into `dist.next/` and reloaded; a build error or a build that
+   does not start keeps the last good build. Ctrl-C stops the watch; `npx agentage extension
+down` in the folder removes the row (its data stays).
+3. `npx agentage extension up --docker` runs every part on Docker. It needs ports 4280 (gateway)
+   and 4281 (token issuer) free; when another working copy holds them, it refuses and names its
+   compose project.
+4. `npx agentage extension token --scope <id>:read` prints a token from the Docker stack of this
+   folder. It needs Docker unless `--issuer` is given.
+5. `npx agentage extension down` stops the watch, removes the row `up` added, and removes the Docker stack
+   (containers, network, store volume) of this folder.
+
+## The `register(ctx)` shape
+
+The sections from here on are for packages without `parts`.
 
 ## What an extension is
 
@@ -126,22 +220,8 @@ prints while loading goes to stderr. npm runs with `--ignore-scripts` at install
 
 ## The `ctx` object
 
-`register(ctx)` gets one frozen `ctx`. It is the only surface the core gives you.
-
-| Member            | Type                                | Meaning                                 |
-| ----------------- | ----------------------------------- | --------------------------------------- |
-| `id`              | `string`                            | The `agentage.id`.                      |
-| `version`         | `string`                            | The package version.                    |
-| `previousVersion` | `string \| null`                    | Last version that loaded ok here.       |
-| `mode`            | `'installed' \| 'dev' \| 'test'`    | `'dev'` for a local development path.   |
-| `config`          | `Readonly<Record<string, unknown>>` | Settings, defaults filled, no secrets.  |
-| `secrets`         | `{ get, set, delete }` (async)      | Per-machine secret values.              |
-| `data`            | `string`                            | Path of the durable data directory.     |
-| `cache`           | `string`                            | Path of the disposable cache directory. |
-| `log`             | `(message, fields?) => void`        | Append one line to the extension's log. |
-| `commands`        | `{ add(...registrars) }`            | Add CLI commands.                       |
-| `use`             | `(id, { optional? }) => api`        | Call a peer extension.                  |
-| `subscriptions`   | `{ push(...disposables) }`          | Things to dispose on exit.              |
+`register(ctx)` gets one frozen `ctx`. It is the only surface the core gives you. The member
+table is in [the reference](reference.md#extension-context).
 
 `register` may return a plain object of functions for dependents, or nothing. It may be async.
 After a failed or timed-out load, every `ctx` method throws.
@@ -276,93 +356,3 @@ registry URL; other packages come from the public npm registry.
 8. `register` finishes well inside 10 seconds; slow work waits for a command.
 9. Anything that needs cleanup is pushed to `ctx.subscriptions`.
 10. `agentage extension doctor` shows `ok`, and nothing in your code reads `AGENTAGE_TOKEN`.
-
-## Built on the extension kit
-
-A package whose `agentage` block has `parts` is built on the extension kit
-(`@agentage/extension`) instead of this API: its `engines.agentage` ranges over the kit's
-version, its commands are `agentage.commands[].name` with a `summary` each, and its command entry
-is `parts.cli.entry`, else `./dist/cli/index.js`, exporting `create(ctx)`. The CLI never imports
-it to load it: `extension doctor` asks the kit whether the entry exports `create` and its
-handlers are the declared commands, and running `agentage <command>` or `agentage <id> <command>`
-hands the rest of the command line to the kit, which parses the args and runs the handler. The
-kit's [parts guide](https://github.com/agentage/kit/blob/master/docs/parts.md) and the template `CLAUDE.md` cover writing one; `agentage extension install .` links your working
-copy, `agentage extension up` runs it on the daemon and reloads each saved change, and
-`up --docker` runs the whole package on Docker.
-
-Its CLI commands get the same values as its server parts: `ctx.settings`, `ctx.secrets`,
-`ctx.setting('<owner>.<key>')`, `ctx.secret('<owner>.<key>')` and `ctx.db('<name>')`. A
-`shared.<key>` in `agentage.settings` (or `agentage.secrets`) is one value for every extension
-that declares it, such as `shared.userNickName`. An owner marks a setting, a secret or a database
-with `share`; another extension lists it in `uses` to read it. `databases` names SQLite files
-under `data/_local/<id>/sqlite/<name>/db.sqlite` (`_local`: no signed-in user), with migrations in `migrations/sqlite/<name>/*.sql`. The CLI
-resolves the values from the files with no daemon; a missing or unshared one exits 1 by name
-before the command runs. Users set them with `agentage config` (see
-[the reference](reference.md#config)):
-
-```bash
-agentage config set shared.userNickName=ann
-agentage config set keeper.token < token.txt   # a secret: stdin or a hidden prompt
-agentage config list keeper
-```
-
-`agentage extension types` writes `src/agentage-env.d.ts` so those keys are typed; it finds the
-owners in `uses` among the installed extensions, then in `node_modules` (or `--owner <dir>`).
-Run `agentage extension types --check` in CI: it exits 1 when the file is out of date.
-
-## Author commands
-
-| Command                                                     | What it does                                                                                       |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `agentage extension create <id> [part...]`                  | New `./extension-<id>`, built and installed in the daemon (`--no-install`)                         |
-| `agentage extension check [dir] [--write]`                  | Check that an extension package conforms (the six kit rules)                                       |
-| `agentage extension build [--docker\|--container] [--push]` | Build the package (no Docker); `--docker`: part images; `--container`: one image; `--push`: pushed |
-| `agentage extension release`                                | Release from a tag in CI: guard, part images, one image, records, npm package                      |
-| `agentage extension up [--docker]` / `down`                 | Run the working copy on the daemon, reload each change (`--docker`: on Docker); `down` removes it  |
-| `agentage extension token --scope <scope> [--dir <path>]`   | Print a token from the dev issuer `extension up` started for that folder                           |
-
-## Run it locally
-
-`extension create <id> [part...]` makes `./extension-<id>` from the template. A part is one piece
-of an extension: `pages`, `ui`, `api`, `mcp`, `worker`, `cli`, `app` or `store`. With fewer than eight
-parts, `create` sets `MIN_EXECUTED` to 1. `MIN_EXECUTED` is the least number of e2e tests that CI
-must run. After the first green run, set it to the real count. When `create` cannot find that
-line, it says so and you set it by hand.
-
-`create` also removes the text and the dev dependencies of the parts you drop. In a `.md` file of the
-template, a block between `<!-- part:mcp -->` and `<!-- /part:mcp -->` (each on its own line) stays,
-with only the two marker lines removed, when `mcp` is kept; it is removed with its markers when
-`mcp` is dropped. `<!-- part:app+api -->` keeps the block only when all named parts are kept.
-Blocks do not nest. A block with no closing marker is an error that names the file. `create` also
-removes from `package.json` the dev dependencies that only a dropped part uses: `jsdom` and
-`@agentage/components` (`app`), `@agentage/widget` and `@axe-core/playwright` (`ui`), and React with its
-types (both `app` and `ui`). The Playwright, jsx-a11y and react-hooks packages stay, as the config files name them.
-
-The template is the folder `template/` of the kit repo (`agentage/kit:template`); only that
-folder is copied, with no history. `--from <owner/repo>` takes another template repo at its root
-(for example `acme/their-template`), `--from <owner/repo#branch>` one of its
-branches, and `:folder` after either one folder of it. For any source other than the kit's
-`template` folder, `create` first prints
-that code from that repo will be built and run on this machine, and asks `run it? (y/N)`; with
-`--yes` it does not ask, and with no terminal (or `--json`) it needs `--yes`. After the clone,
-`create` runs `npm ci --ignore-scripts`, builds the package (as `extension build` does) and gives
-the folder to the daemon (`agentage extension install <folder>`). `--no-install` only scaffolds:
-the clone, the rename and the parts dropped, no npm and no build. `create` adds `.agentage/` to the
-folder's `.gitignore` when it is missing, and says so. It ends
-with `url       <the first public route of the api that answers>`.
-
-1. Install git and npm for `create`, which clones the kit repo from GitHub. `build --container`,
-   `build --push`, `up --docker` and `release` also need Docker and a committed tree.
-2. Inside the extension folder, run `npx agentage extension up`. Use `npx agentage`, not the
-   global `agentage`, which can be older than the version the project pins. It builds the
-   package, runs it on the daemon (`127.0.0.1:4243/api/<id>/`) and prints the URL. Each saved
-   change under `src/` is built into `dist.next/` and reloaded; a build error or a build that
-   does not start keeps the last good build. Ctrl-C stops the watch; `npx agentage extension
-down` in the folder removes the row (its data stays).
-3. `npx agentage extension up --docker` runs every part on Docker. It needs ports 4280 (gateway)
-   and 4281 (token issuer) free; when another working copy holds them, it refuses and names its
-   compose project.
-4. `npx agentage extension token --scope <id>:read` prints a token from the Docker stack of this
-   folder. It needs Docker unless `--issuer` is given.
-5. `npx agentage extension down` stops the watch, removes the row `up` added, and removes the Docker stack
-   (containers, network, store volume) of this folder.

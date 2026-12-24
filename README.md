@@ -60,7 +60,7 @@ agentage extension create my-ext app api    # parts to keep; none = all eight
 cd extension-my-ext
 npm ci
 npm run verify
-npx agentage extension check    # PASS my-ext 0.1.2 conforms (6 rules)
+npx agentage extension check    # PASS my-ext 0.1.2 conforms (7 rules)
 git init -b master && git add -A && git commit -m "feat: my-ext extension"
 ```
 
@@ -97,6 +97,8 @@ you remove `"private": true`. The rule in full: [docs/reference.md](docs/referen
 ## Links
 
 - [docs/reference.md](docs/reference.md): every flag, exit code, environment variable and file.
+- [docs/architecture.md](docs/architecture.md): the parts and who calls whom.
+- [docs/operate.md](docs/operate.md): release, a bad version, health and logs.
 - [docs/extensions.md](docs/extensions.md): write, check and run your own extension.
 - [docs/profiles.md](docs/profiles.md): profiles, extension states, the plan and updates.
 - [agentage/kit](https://github.com/agentage/kit): the kit and the extension template.

@@ -23,6 +23,7 @@ not repeat them here.
 
 Each row names the doc first, then the code that proves it. Read the doc before `src/`.
 
+- Parts and calls: `docs/architecture.md`; release and a bad version: `docs/operate.md`.
 - Install, sign-in, command list: `README.md`; config dir: `docs/reference.md` "Files"; `src/program.ts`, `src/lib/fs/config.ts`.
 - `setup`, `status`, `update`: `docs/reference.md` sections of those names; `src/commands/auth/`,
   `status/`, `update/`, `extension/setup.ts`.

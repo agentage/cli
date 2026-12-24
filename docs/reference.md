@@ -593,13 +593,13 @@ invalid, or on integrity drift.
 ## extension check
 
 ```bash
-agentage extension check [dir]            # the six rules every build runs, on the package in dir
+agentage extension check [dir]            # the rules every build runs, on the package in dir
 agentage extension check --json           # { conforms, problems: [{ rule, file, line, problem }] }
 agentage extension check --write          # write the committed contracts ({id}.mcpc.json) first
 ```
 
 Checks a working copy against the kit's conformance rules (manifest, entries, surface, stack,
-store, sealing) and prints `manifest ok · ... · sealing ok` and `PASS <id> <version> conforms (6
+store, sealing, data) and prints `manifest ok · ... · data ok` and `PASS <id> <version> conforms (7
 rules)`, or one line per problem (`sealing: src/api/index.ts:7 reads process.env`) and `FAIL n
 problems in m rules` on stderr. The store rule applies the migrations on a throwaway postgres and
 prints `store skipped: no docker` without docker (`build` never skips it). Exits 1 when the
@@ -1246,20 +1246,21 @@ Otherwise it is `extensions` inside the config directory. The config directory i
 (`$HOME`). So `AGENTAGE_CONFIG_DIR` moves the extensions directory too, unless
 `AGENTAGE_EXTENSIONS_DIR` is set. `<config>` below means the config directory.
 
-| Variable                     | Purpose                                                                                                 | Default               |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------- |
-| `AGENTAGE_SITE_FQDN`         | Target host                                                                                             | `agentage.io`         |
-| `AGENTAGE_CORE_URL`          | The origin of the market in place of the one the site's discovery names; the daemon reads it at start   | unset                 |
-| `AGENTAGE_CONFIG_DIR`        | Config and credentials directory (`auth.json`)                                                          | `$HOME/.agentage`     |
-| `AGENTAGE_TOKEN`             | Personal access token for CI and headless machines                                                      | unset                 |
-| `NO_COLOR`                   | Disable colored output (any non-empty value)                                                            | unset                 |
-| `AGENTAGE_EXTENSIONS_DIR`    | Extensions directory (the trees and their lock)                                                         | `<config>/extensions` |
-| `AGENTAGE_DEBUG`             | `1` prints one stderr line for each call that registers this machine, and the stack of a failed command | unset                 |
-| `AGENTAGE_DAEMON_PORT`       | The daemon's port on 127.0.0.1                                                                          | `4243`                |
-| `AGENTAGE_NO_DAEMON`         | `1`: no daemon is started or used (`daemon_disabled`)                                                   | unset                 |
-| `AGENTAGE_STARTED_BY`        | `desktop` when the desktop starts the daemon (`startedBy` in `daemon.json`)                             | `cli`                 |
-| `AGENTAGE_SIGN_IN_RETURN`    | `desktop`: the sign-in page ends with the deep link `agentage://signed-in`                              | unset                 |
-| `AGENTAGE_DAEMON_CLOCK_RATE` | Tests only: the test clock of the daemon it starts (`createDaemon({ clockRate })`)                      | unset                 |
+| Variable                       | Purpose                                                                                                 | Default               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------- | --------------------- |
+| `AGENTAGE_SITE_FQDN`           | Target host                                                                                             | `agentage.io`         |
+| `AGENTAGE_CORE_URL`            | The origin of the market in place of the one the site's discovery names; the daemon reads it at start   | unset                 |
+| `AGENTAGE_CONFIG_DIR`          | Config and credentials directory (`auth.json`)                                                          | `$HOME/.agentage`     |
+| `AGENTAGE_TOKEN`               | Personal access token for CI and headless machines                                                      | unset                 |
+| `NO_COLOR`                     | Disable colored output (any non-empty value)                                                            | unset                 |
+| `AGENTAGE_EXTENSIONS_DIR`      | Extensions directory (the trees and their lock)                                                         | `<config>/extensions` |
+| `AGENTAGE_DEBUG`               | `1` prints one stderr line for each call that registers this machine, and the stack of a failed command | unset                 |
+| `AGENTAGE_DAEMON_PORT`         | The daemon's port on 127.0.0.1                                                                          | `4243`                |
+| `AGENTAGE_NO_DAEMON`           | `1`: no daemon is started or used (`daemon_disabled`)                                                   | unset                 |
+| `AGENTAGE_STARTED_BY`          | `desktop` when the desktop starts the daemon (`startedBy` in `daemon.json`)                             | `cli`                 |
+| `AGENTAGE_SIGN_IN_RETURN`      | `desktop`: the sign-in page ends with the deep link `agentage://signed-in`                              | unset                 |
+| `AGENTAGE_REGISTER_TIMEOUT_MS` | Time limit of `register` in milliseconds (a positive integer); tests shorten it                         | `10000`               |
+| `AGENTAGE_DAEMON_CLOCK_RATE`   | Tests only: the test clock of the daemon it starts (`createDaemon({ clockRate })`)                      | unset                 |
 
 ## Files
 
