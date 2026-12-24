@@ -1259,7 +1259,7 @@ Otherwise it is `extensions` inside the config directory. The config directory i
 | `AGENTAGE_NO_DAEMON`           | `1`: no daemon is started or used (`daemon_disabled`)                                                   | unset                 |
 | `AGENTAGE_STARTED_BY`          | `desktop` when the desktop starts the daemon (`startedBy` in `daemon.json`)                             | `cli`                 |
 | `AGENTAGE_SIGN_IN_RETURN`      | `desktop`: the sign-in page ends with the deep link `agentage://signed-in`                              | unset                 |
-| `AGENTAGE_REGISTER_TIMEOUT_MS` | Tests: the time limit of `register` in milliseconds (a positive integer)                                | `10000`               |
+| `AGENTAGE_REGISTER_TIMEOUT_MS` | Time limit of `register` in milliseconds (a positive integer); tests shorten it                         | `10000`               |
 | `AGENTAGE_DAEMON_CLOCK_RATE`   | Tests only: the test clock of the daemon it starts (`createDaemon({ clockRate })`)                      | unset                 |
 
 ## Files
