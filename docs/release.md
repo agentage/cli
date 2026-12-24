@@ -23,5 +23,5 @@ The release line goes forward only. `release.yml` skips a version that is on npm
 
 1. Revert the bad commit on `master` with a PR.
 2. Dispatch `prepare-release.yml` with `bump: patch`. Its release publishes the fixed version.
-3. Until then, a user goes back with `npm install -g @agentage/cli@<good version>`. `agentage update` installs the newest version again.
+3. Until then, a user goes back with `npm install -g @agentage/cli@<good version>` and `agentage daemon restart` (a newer daemon that runs is not downgraded by itself). `agentage update` installs the newest version again.
 4. The owner can mark the bad version with `npm deprecate @agentage/cli@<bad version> "<reason>"`. Do not unpublish it.
