@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http';
 import { type AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { runAgentRuns } from '../commands/agent/agent-runs.js';
+import { runAgentShow } from '../commands/agent/agent-show.js';
 import { run } from '../program.js';
 import { defaultDeps } from '../program-deps.js';
 
@@ -19,6 +20,16 @@ export const row = (n: number, more: object = {}) => ({
   title: 'Where is\nthe backup of my notes?',
   ...more,
 });
+export const FRAMES: [string, object][] = [
+  ['run.started', { run: 'run_2', where: 'local', model: { provider: 'fake' } }],
+  ['tool.started', { call: 'c1', tool: 'memory_search', args: { query: 'backup' } }],
+  ['tool.completed', { call: 'c1', ok: true, ms: 310 }],
+  ['input.required', { kind: 'approval' }],
+  ['message', { text: 'Daily copies.' }],
+  ['run.expired', { limit: 'time', usage: { turns: 2, toolCalls: 1, credits: 3 } }],
+];
+const SSE = FRAMES.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join('');
+
 let server: Server | undefined;
 export const urls: string[] = [];
 
@@ -54,6 +65,10 @@ export const daemon = async (reply = answer): Promise<number> => {
   server = createServer((req, res) => {
     urls.push(req.url ?? '');
     const url = new URL(req.url ?? '', 'http://daemon');
+    if (url.pathname.endsWith('/events')) {
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      return void res.end(SSE);
+    }
     const [status, body] = reply(url);
     res.writeHead(status, { 'content-type': 'application/json' });
     res.end(JSON.stringify(body));
@@ -80,6 +95,7 @@ export const exec = async (port: number, args: string[], columns?: number) => {
     agent: {
       ...defaultDeps.agent,
       runs: (o) => runAgentRuns(o, agent),
+      show: (o) => runAgentShow(o, agent),
     },
     writeOut: write,
     writeErr: (text) => void (err += text),

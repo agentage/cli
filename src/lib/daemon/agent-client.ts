@@ -39,6 +39,11 @@ export interface RunRow {
   title?: string;
 }
 
+export interface RunDetail extends RunRow {
+  output?: string;
+  steps?: { call: string; tool: string; ok: boolean; ms: number }[];
+}
+
 export interface RunQuery {
   ref?: AgentRef;
   status?: string;
@@ -53,6 +58,7 @@ export interface RunPage {
 }
 
 const READ_MS = 10_000;
+const FIND_PAGES = 10;
 export const PAGE_SIZE = 100;
 
 const runsPath = ({ id, name }: AgentRef): string => `/agent/${id}/${name}/runs`;
@@ -79,10 +85,10 @@ export const listAgents = async (port: number): Promise<AgentRow[]> => {
   );
 };
 
-// The runner names an unknown agent; any other 404 is a daemon with no runner.
+// The runner names an unknown agent or run; any other 404 is a daemon with no runner.
 const refusal = async (res: Response): Promise<Error> => {
   const err = daemonFailure(res.status, await res.json().catch(() => null));
-  if (res.status !== 404 || err.code === 'AGENT_NOT_FOUND') return err;
+  if (res.status !== 404 || ['AGENT_NOT_FOUND', 'RUN_NOT_FOUND'].includes(err.code)) return err;
   return new CliError('no_agent_runner', 'the daemon has no agent runner; run agentage update');
 };
 
@@ -121,6 +127,10 @@ export const startRun = async (
     body: JSON.stringify({ input: { question }, stream: true }),
     signal,
   });
+  return stream(res);
+};
+
+const stream = async (res: Response): Promise<AsyncGenerator<RunEvent>> => {
   if (!res.ok) throw await refusal(res);
   if (!res.body || !res.headers.get('content-type')?.includes('text/event-stream'))
     throw new CliError('run_failed', 'the daemon did not answer with an event stream');
@@ -160,3 +170,29 @@ export const listRuns = async (port: number, query: RunQuery): Promise<RunPage> 
     ...(typeof total === 'number' && { total }),
   };
 };
+
+// The one lookup of a run by its id alone.
+export const findRun = async (port: number, run: string): Promise<RunRow> => {
+  let cursor: string | undefined;
+  for (let page = 0; page < FIND_PAGES; page++) {
+    const { rows, nextCursor } = await listRuns(port, { limit: PAGE_SIZE, cursor });
+    const found = rows.find((row) => row.id === run);
+    if (found) return found;
+    if (!nextCursor) throw new CliError('run_not_found', `${run} is not a run on this machine`);
+    cursor = nextCursor;
+  }
+  const why = `${run} is not in the newest ${FIND_PAGES * PAGE_SIZE} runs of this machine`;
+  throw new CliError('run_not_found', why);
+};
+
+const runPath = ({ agent, id }: RunRow): string => {
+  const [owner = '', name = ''] = agent.split('/');
+  return `${runsPath({ id: owner, name })}/${encodeURIComponent(id)}`;
+};
+
+export const getRun = async (port: number, row: RunRow): Promise<RunDetail> =>
+  (await read(port, runPath(row)))['data'] as RunDetail;
+
+// No time limit: a run that still goes on streams until it ends.
+export const runEvents = async (port: number, row: RunRow): Promise<AsyncGenerator<RunEvent>> =>
+  stream(await request(port, `${runPath(row)}/events`));

@@ -20,7 +20,13 @@ export interface AgentListOptions {
   json?: boolean;
 }
 
-const USAGE = ['invalid_argument', 'VALIDATION_ERROR', 'AGENT_NOT_FOUND'];
+const USAGE = [
+  'invalid_argument',
+  'VALIDATION_ERROR',
+  'AGENT_NOT_FOUND',
+  'RUN_NOT_FOUND',
+  'run_not_found',
+];
 const NO_DAEMON = ['daemon_unavailable', 'daemon_disabled', 'no_agent_runner'];
 
 export const exiting = <T>(run: () => Promise<T>): Promise<T> =>
@@ -103,4 +109,10 @@ const addRuns = (group: Command, actions: Actions): void => {
       .option('--limit <n>', 'how many runs, 20 if not set')
       .option('--all', 'every run')
   ).action((agent: string | undefined, opts: AgentRunsOptions) => actions.runs({ ...opts, agent }));
+  addJson(
+    group
+      .command('show')
+      .description('One run: its facts and its transcript')
+      .argument('<run>', 'the run id, as agent runs shows it')
+  ).action((run: string, opts: { json?: boolean }) => actions.show({ ...opts, run }));
 };

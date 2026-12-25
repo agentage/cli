@@ -3,6 +3,7 @@ import { Command, CommanderError } from 'commander';
 import { registerAgent, type AgentListOptions } from './commands/agent/agent.js';
 import { type AgentRunOptions } from './commands/agent/agent-run.js';
 import { type AgentRunsOptions } from './commands/agent/agent-runs.js';
+import { type AgentShowOptions } from './commands/agent/agent-show.js';
 import { registerSetup, type SetupOptions } from './commands/auth/setup.js';
 import { registerAuth, type AuthTokenOptions } from './commands/auth/token.js';
 import { registerConfig } from './commands/config/config.js';
@@ -75,6 +76,7 @@ export interface ProgramDeps {
     list: Run<AgentListOptions>;
     run: Run<AgentRunOptions>;
     runs: Run<AgentRunsOptions>;
+    show: Run<AgentShowOptions>;
   };
   market: MarketRuns;
   daemon: Record<'start' | 'status' | 'stop' | 'restart' | 'run', Run<DaemonOptions>>;
@@ -171,6 +173,7 @@ export const createProgram = (
     list: withAction(deps, deps.agent.list),
     run: withAction(deps, deps.agent.run),
     runs: withAction(deps, deps.agent.runs),
+    show: withAction(deps, deps.agent.show),
   });
   addExtensions(program, deps, argv);
   return program;
