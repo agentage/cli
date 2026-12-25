@@ -143,7 +143,7 @@ export const cancelRun = async (port: number, ref: AgentRef, run: string): Promi
   if (!res.ok) throw await refusal(res);
 };
 
-const read = async (port: number, path: string): Promise<Record<string, unknown>> => {
+export const read = async (port: number, path: string): Promise<Record<string, unknown>> => {
   const res = await request(port, path, { signal: AbortSignal.timeout(READ_MS) });
   if (!res.ok) throw await refusal(res);
   const body: unknown = await res.json().catch(() => null);

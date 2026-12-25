@@ -1,4 +1,7 @@
-export const secs = (ms: unknown): string => `${(Number(ms) / 1000).toFixed(1)} s`;
+export const duration = (ms: unknown): string => {
+  const whole = Math.round(Number(ms));
+  return whole < 1000 ? `${whole} ms` : `${(whole / 1000).toFixed(1)} s`;
+};
 
 export const startTime = (iso: string): string => {
   const at = new Date(iso);

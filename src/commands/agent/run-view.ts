@@ -1,28 +1,35 @@
 import { type RunEvent } from '../../lib/daemon/agent-client.js';
 import { isRecord } from '../../lib/fs/json-file.js';
-import { secs } from './run-format.js';
+import { duration } from './run-format.js';
 
 export const ENDS = ['run.completed', 'run.failed', 'run.cancelled', 'run.expired'];
 
 export const whyOf = ({ error, message, limit }: RunEvent): string =>
   [error, message, limit && `the ${String(limit)} limit`].filter(Boolean).join(': ');
 
-// Where the prompt and the notes that the agent reads go, by model provider.
-const VENDORS: Record<string, string> = {
-  copilot: 'Copilot (your sign-in). The prompt and the notes it reads go to GitHub Copilot.',
-  'own-key': 'your own key. The prompt and the notes it reads go to the vendor of that key.',
-  local: 'local. The prompt and the notes it reads go to your local model.',
-  host: 'the host model. The prompt and the notes it reads go to the vendor of the host.',
-  fake: 'fake (for tests). No model vendor is called.',
+// Who gets the prompt and the text that the agent reads, by model provider.
+const GOES: Record<string, string> = {
+  copilot: 'go to GitHub Copilot',
+  'own-key': 'go to the model provider of your key',
+  local: 'stay on this machine',
+  host: 'go to the model provider of the host',
+  fake: 'go nowhere',
 };
 
-const placeLines = ({ where, model }: RunEvent): string[] => {
-  const named = isRecord(model) ? model['provider'] : '';
-  const provider = typeof named === 'string' ? named : '';
-  const vendor = Object.hasOwn(VENDORS, provider) ? VENDORS[provider] : provider;
-  const place = where === 'cloud' ? 'runs in the cloud.' : 'runs on this machine.';
+const vendorText = (provider: string, name: unknown): string => {
+  if (!provider) return '';
+  const goes = Object.hasOwn(GOES, provider) ? GOES[provider] : `go to ${provider}`;
+  const note = provider === 'fake' ? 'test engine' : name;
+  const tail = note ? ` (${String(note)})` : '';
+  return ` The prompt and the text that it reads ${goes}${tail}.`;
+};
+
+const placeLines = (agent: string, { where, model }: RunEvent): string[] => {
+  const used = isRecord(model) ? model : {};
+  const provider = typeof used['provider'] === 'string' ? used['provider'] : '';
+  const place = where === 'cloud' ? 'in the cloud' : 'on this machine';
   const own = where !== 'cloud' && ['copilot', 'own-key', 'local'].includes(provider);
-  const first = `  ${place}${vendor && ` Model: ${vendor}`}`;
+  const first = `  ${agent} runs ${place}.${vendorText(provider, used['name'])}`;
   return own ? [first, '  No text goes to agentage.'] : [first];
 };
 
@@ -36,11 +43,11 @@ const argOf = (args: unknown): string => {
 const toolLine = (start: RunEvent | undefined, done: RunEvent): string => {
   const tool = String(start?.['tool'] ?? done['call']).padEnd(13);
   const failed = done['ok'] === false ? '  failed' : '';
-  return `  ${tool}  ${argOf(start?.['args']).padEnd(38)}  ${secs(done['ms'] ?? 0)}${failed}`;
+  return `  ${tool}  ${argOf(start?.['args']).padEnd(38)}  ${duration(done['ms'] ?? 0)}${failed}`;
 };
 
 // `live` is false for a run that is only read.
-export const runView = (write: (text: string) => void, live = true) => {
+export const runView = (agent: string, write: (text: string) => void, live = true) => {
   const calls = new Map<unknown, RunEvent>();
   let run = '';
   let midLine = false;
@@ -68,7 +75,7 @@ export const runView = (write: (text: string) => void, live = true) => {
   const handlers: Record<string, (event: RunEvent) => void> = {
     'run.started': (e) => {
       run = String(e['run'] ?? '');
-      for (const text of placeLines(e)) line(text);
+      for (const text of placeLines(agent, e)) line(text);
     },
     'tool.started': (e) => void calls.set(e['call'], e),
     'tool.completed': (e) => line(toolLine(calls.get(e['call']), e)),

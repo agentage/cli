@@ -9,7 +9,7 @@ import { CliError, isJsonRun, WithMeta } from '../../lib/json-output.js';
 import { table } from '../extension/table.js';
 import { refOf } from './agent-run.js';
 import { exiting, type AgentDeps } from './agent.js';
-import { secs, startTime } from './run-format.js';
+import { duration, startTime } from './run-format.js';
 
 export interface AgentRunsOptions {
   agent?: string;
@@ -48,7 +48,7 @@ const cells = (row: RunRow): string[] => [
   row.trigger,
   row.model?.provider ?? '-',
   startTime(row.startedAt),
-  typeof row.ms === 'number' ? secs(row.ms) : '-',
+  typeof row.ms === 'number' ? duration(row.ms) : '-',
 ];
 
 const cut = (text: string, room: number): string => {

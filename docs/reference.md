@@ -1081,7 +1081,7 @@ port }`), `{ stopped }` and `{ port }`; `status` adds `move`, the report of the
 ## agent
 
 ```bash
-agentage agent list                        # each agent: id, title, tools, model
+agentage agent list                        # each agent, then the engine
 agentage agent run memory/ask "backup?"    # ask it; Ctrl-C cancels the run
 agentage agent runs                        # the newest 20 runs of all agents
 agentage agent runs memory/ask --limit 50  # of one agent
@@ -1094,7 +1094,16 @@ provider, local start time, duration and title (cut to the terminal width). `sho
 looks for the id in at most 10 pages of the list, newest first, and it follows a run that still goes
 on until it ends.
 
-`--json`: `run` prints one event a line. The others print `{ success, data }`; `runs` adds
+`list` ends with one engine line, for example `Engine: Copilot sign-in, ready.` or
+`Engine: Copilot sign-in, not ready: <problem>`; a daemon that reports no engine gets no line.
+Before the first model call, `run` and `show` say where the agent runs and who gets the text:
+`memory/ask runs on this machine. The prompt and the text that it reads go to GitHub Copilot
+(<model>).` A time under one second prints as `31 ms`, else as `1.4 s`.
+
+`--json`: `run` prints one event a line. When the daemon refuses the run before the first event
+(`AGENT_NOT_FOUND`, `VALIDATION_ERROR`, `AGENT_REFUSED`, `ENGINE_UNAVAILABLE`, `no_agent_runner`),
+stdout holds one line `{ success: false, error: { code, message } }`. The others print
+`{ success, data }`; `list` adds `meta: { engine: { provider, ready, problem? } }`, `runs` adds
 `meta: { nextCursor, total? }`, and `show` gives in `data` the run with `output`, `steps` and
 `events`.
 

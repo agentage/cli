@@ -1,6 +1,8 @@
 import { createServer, type Server } from 'node:http';
 import { type AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
+import { runAgentList } from '../commands/agent/agent.js';
+import { runAgentRun } from '../commands/agent/agent-run.js';
 import { runAgentRuns } from '../commands/agent/agent-runs.js';
 import { runAgentShow } from '../commands/agent/agent-show.js';
 import { run } from '../program.js';
@@ -95,6 +97,8 @@ export const exec = async (port: number, args: string[], columns?: number) => {
     refreshUpdateCache: async () => undefined,
     agent: {
       ...defaultDeps.agent,
+      list: (o) => runAgentList(o, agent),
+      run: (o) => runAgentRun(o, agent),
       runs: (o) => runAgentRuns(o, agent),
       show: (o) => runAgentShow(o, agent),
     },
