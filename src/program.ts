@@ -1,5 +1,7 @@
 import chalk from 'chalk';
 import { Command, CommanderError } from 'commander';
+import { registerAgent, type AgentListOptions } from './commands/agent/agent.js';
+import { type AgentRunOptions } from './commands/agent/agent-run.js';
 import { registerSetup, type SetupOptions } from './commands/auth/setup.js';
 import { registerAuth, type AuthTokenOptions } from './commands/auth/token.js';
 import { registerConfig } from './commands/config/config.js';
@@ -68,6 +70,7 @@ export interface ProgramDeps {
   extensionDown: Run<ExtensionDownOptions>;
   extensionToken: Run<ExtensionTokenOptions>;
   extensionTypes: Run<ExtensionTypesOptions>;
+  agent: { list: Run<AgentListOptions>; run: Run<AgentRunOptions> };
   market: MarketRuns;
   daemon: Record<'start' | 'status' | 'stop' | 'restart' | 'run', Run<DaemonOptions>>;
   config: {
@@ -159,6 +162,10 @@ export const createProgram = (
     set: withAction(deps, deps.config.set),
     unset: withAction(deps, deps.config.unset),
   });
+  registerAgent(program, {
+    list: withAction(deps, deps.agent.list),
+    run: withAction(deps, deps.agent.run),
+  });
   addExtensions(program, deps, argv);
   return program;
 };
@@ -187,6 +194,7 @@ export const run = async (
     await createProgram(deps, argv).parseAsync(argv);
     return takeExit() ?? EXIT_OK;
   } catch (err) {
-    return exitCodeOf(err, deps, argv);
+    // A command that failed may ask for its own code (agent: 2 and 3).
+    return takeExit() ?? exitCodeOf(err, deps, argv);
   }
 };

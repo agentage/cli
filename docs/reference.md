@@ -905,7 +905,7 @@ core commands, then each extension's:
 
 ```
 error: unknown command 'nope'
-core: setup, status, update, daemon, config, extension
+core: setup, status, update, daemon, config, agent, extension
 hello: hello
 world: world
 ```
@@ -1078,6 +1078,12 @@ answers on its port, and `stop` says when it removed a stale `daemon.json`. With
 port }`), `{ stopped }` and `{ port }`; `status` adds `move`, the report of the
 [move from the old lists](#the-move-from-the-old-lists), and prints its warning and skipped entries.
 
+## agent
+
+`agent list` and `agent run <id>/<name> "<question>"` (`--json`: one event a line) use the running
+daemon; Ctrl-C cancels. Exit 0 completed; 1 failed, expired, cancelled or `agent_refused`; 2 usage,
+`invalid_input` or `agent_not_found`; 3 no daemon or no agent runner.
+
 ## update
 
 ```bash
@@ -1119,7 +1125,7 @@ and nothing else there (progress lines go to stderr), and never prompts:
 { "success": false, "error": { "code": "not_installed", "message": "probe is not installed" } }
 ```
 
-An error exits 1, success 0. The other exit codes are 130 and 129: `extension up` (also with
+An error exits 1, success 0; the [agent](#agent) commands also use 2 and 3. The other exit codes are 130 and 129: `extension up` (also with
 `--json`) stopped by Ctrl-C or by a closed terminal, after its envelope. A `code` is stable, in one of two forms: the cli's own
 codes are lowercase snake_case, the daemon's codes are UPPER_SNAKE and pass through unchanged.
 An expected failure (no network, a full disk, a folder you may not write, a market that is not
@@ -1133,10 +1139,10 @@ The cli's own codes:
 `cancelled`, `confirmation_required`, `daemon_disabled`, `daemon_unavailable`,
 `daemon_unresponsive`, `disk_full`, `error` (any other), `extension_failed`, `integrity_drift`,
 `invalid_argument`, `invalid_manifest`, `market_auth`, `market_failed`, `market_timeout`,
-`market_unreachable`, `needed_by_dependents`, `network_unavailable`, `no_discovery`,
+`market_unreachable`, `needed_by_dependents`, `network_unavailable`, `no_agent_runner`, `no_discovery`,
 `no_manifest`, `no_market`, `not_conforming`,
 `not_installed`, `permission_denied`, `port_in_use`, `profile_invalid`,
-`release_refused`, `secret_refused`, `stop_failed`, `timeout`, `token_request_failed`,
+`release_refused`, `run_failed`, `secret_refused`, `stop_failed`, `timeout`, `token_request_failed`,
 `uncommitted_changes`, `usage`.
 <!-- /codes -->
 

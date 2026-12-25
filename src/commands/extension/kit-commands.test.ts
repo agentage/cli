@@ -155,7 +155,7 @@ describe('a command name someone else has: only agentage <id> <command> runs it'
     const nope = await agentage({ kitTool: fakeKit().tool }, 'nope');
     expect(nope.code).toBe(2);
     expect(nope.err).toBe(
-      "error: unknown command 'nope'\ncore: setup, status, update, daemon, config, extension\n" +
+      "error: unknown command 'nope'\ncore: setup, status, update, daemon, config, agent, extension\n" +
         'probe: ping\npong: pong ping, pong status\n'
     );
   });

@@ -24,6 +24,7 @@ Each command has `--help`. The full reference is [docs/reference.md](docs/refere
 | `agentage update`              | Update `@agentage/cli` to the latest published version                   |
 | `agentage daemon`              | Start, show, stop or restart the local daemon that runs extensions       |
 | `agentage config`              | List, get, set or unset the settings and secrets of extensions           |
+| `agentage agent list \| run`   | Show the agents of the extensions on the daemon, or ask one a question   |
 | `extension install <name>`     | Install an extension (`<id>`, `<id>@<version>` or a folder) and run it   |
 | `extension list`               | Show each installed extension: id, version, source, state                |
 | `extension update [id]`        | Move each market extension, or one, to its newest version                |
