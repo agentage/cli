@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { type HostRow } from '../../lib/daemon/host-client.js';
+import { type HostRow } from '../../lib/daemon/daemon-contract.js';
 import { CliError, messageOf, WithMeta } from '../../lib/json-output.js';
 import { type Market, type MarketListing } from '../../lib/net/market.js';
 import { fromNpmLine, noSiteMarket } from '../../lib/net/market-error.js';

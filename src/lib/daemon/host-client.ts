@@ -1,27 +1,10 @@
 import { isRecord } from '../fs/json-file.js';
 import { CliError, DaemonError, messageOf } from '../json-output.js';
+import { type HostReload, type HostRow, type HostSummary } from './daemon-contract.js';
 import { daemonFailure } from './daemon-answer.js';
 import { daemonFilePath, readHostToken } from './daemon-file.js';
 import { provenPort } from './daemon-probe.js';
 import { type ValueRow, type ValuesDone, type ValuesPatch } from './values.types.js';
-
-// One row of GET /host/extensions (C5); the daemon may add fields, they pass through.
-export interface HostRow {
-  id: string;
-  version: string;
-  source: string;
-  state: string;
-  enabled: boolean;
-  error?: string;
-  [key: string]: unknown;
-}
-
-export interface HostSummary {
-  id: string;
-  version: string;
-  state: string;
-  error?: string;
-}
 
 export interface HostPatch {
   version?: string;
@@ -44,16 +27,6 @@ export interface HostClient {
   // D125.8: the value API of `agentage config`; a secret is only its name and whether it is set.
   values: (owner?: string) => Promise<ValueRow[]>;
   patchValues: (patch: ValuesPatch) => Promise<ValuesDone>;
-}
-
-export interface HostReload {
-  id: string;
-  version: string;
-  state: string;
-  pid?: number;
-  reloaded: boolean;
-  refused?: string;
-  part?: string;
 }
 
 // An install runs npm (the daemon waits up to 660 s), then starts the child: past that it is stuck.

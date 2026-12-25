@@ -1,4 +1,4 @@
-import { type HostSummary } from './host-client.js';
+import { type HostSummary } from './daemon-contract.js';
 
 // One row of GET /host/values: an owner (an extension id or `shared`) and its keys.
 export interface SettingRow {

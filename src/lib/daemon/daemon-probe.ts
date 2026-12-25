@@ -1,39 +1,16 @@
 import { isRecord } from '../fs/json-file.js';
 import { CliError } from '../json-output.js';
-import { readDaemonFile, type DaemonFile } from './daemon-file.js';
+import { DAEMON_SERVICE, type DaemonFile, type Health } from './daemon-contract.js';
+import { readDaemonFile } from './daemon-file.js';
 
 // A wait longer than this prints one line on stderr, so a slow start or stop does not look hung.
 export const PROGRESS_MS = 3_000;
-
-// C4/C5: the protocol this cli speaks; a daemon with another one is restarted.
-export const PROTOCOL = 1;
-export const DAEMON_SERVICE = 'agentage-daemon';
-
-export interface Health {
-  status: string;
-  service: string;
-  pid: number;
-  version: string;
-  protocol: number;
-  extensions: HealthEntry[];
-}
-
-// One entry of /health; kit 0.15 adds parts, seal and restarts (C1).
-export interface HealthEntry {
-  id: string;
-  version: string;
-  state: string;
-  parts?: string[];
-  seal?: 'on' | 'off';
-  restarts?: number;
-  // The kit gives the failed entry's own words (for example the DATA_VERSION refusal).
-  error?: string;
-}
 
 // What answers on a port: our daemon, another program, nothing (refused), or nothing in time.
 export type Probe =
   { kind: 'ours'; health: Health } | { kind: 'foreign' } | { kind: 'none' } | { kind: 'silent' };
 
+// Who answers, not the full contract: a daemon of any kit version counts as ours.
 const isHealth = (body: unknown): body is Health =>
   isRecord(body) &&
   body['service'] === DAEMON_SERVICE &&

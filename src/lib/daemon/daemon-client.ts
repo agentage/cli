@@ -8,6 +8,7 @@ import { CliError } from '../json-output.js';
 import { compareVersions } from '../update/update-check.js';
 import { VERSION } from '../../utils/version.js';
 import { waitFor } from '../wait.js';
+import { PROTOCOL, type DaemonFile, type Health } from './daemon-contract.js';
 import {
   daemonFilePath,
   daemonOff,
@@ -16,7 +17,6 @@ import {
   isAlive,
   readDaemonFile,
   removeDaemonFile,
-  type DaemonFile,
 } from './daemon-file.js';
 import {
   otherFolder,
@@ -25,11 +25,9 @@ import {
   probe,
   probeRetry,
   PROGRESS_MS,
-  PROTOCOL,
   proven,
   provenPort,
   unresponsive,
-  type Health,
   type Probe,
 } from './daemon-probe.js';
 import { stopDaemon, type StopResult } from './daemon-stop.js';

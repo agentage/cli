@@ -1,30 +1,16 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { getConfigDir } from '../fs/config.js';
-import { probe, type Health, type HealthEntry } from './daemon-probe.js';
+import {
+  FAILED,
+  STARTING,
+  type Health,
+  type HealthEntry,
+  type PendingChange,
+} from './daemon-contract.js';
+import { probe } from './daemon-probe.js';
 
-// One change the daemon took and has not answered (kit 0.14 /health `pending`).
-export interface PendingChange {
-  op: string;
-  id?: string;
-  source?: string;
-  since: string;
-  timedOut?: true;
-}
-
-// What /health of kit 0.14 adds; each is absent when there is nothing to say.
-export interface HealthMarks {
-  pending?: PendingChange[];
-  unsynced?: string[];
-  installation?: 'invalid' | 'unreadable';
-  installationError?: string;
-  // C2: off below the Node floor, with the reason in sealError.
-  seal?: 'on' | 'off';
-  sealError?: string;
-  clockRate?: number;
-}
-
-const UNSETTLED = ['starting', 'failed'];
+const UNSETTLED: readonly string[] = [STARTING, FAILED];
 
 // The kit keeps a copy only of a file whose rows it refused at boot, not of one that later broke.
 const invalidReason = (): string =>
@@ -33,7 +19,7 @@ const invalidReason = (): string =>
     : 'installation.json is invalid';
 
 // Why the daemon says degraded: every cause the kit counts, in words; empty when ok.
-export const degradedReasons = (health: Health & HealthMarks): string[] => {
+export const degradedReasons = (health: Health): string[] => {
   if (health.status === 'ok') return [];
   const reasons = health.extensions
     .filter((ext) => UNSETTLED.includes(ext.state))
@@ -65,7 +51,7 @@ const entryLine = ({ id, version, state, parts, seal, restarts }: HealthEntry): 
 };
 
 // An entry with seal off carries the daemon's reason in --json too.
-export const withSealError = (health: Health & HealthMarks): Health & HealthMarks => ({
+export const withSealError = (health: Health): Health => ({
   ...health,
   extensions: health.extensions.map((ext) =>
     ext.seal === 'off' && health.sealError ? { ...ext, sealError: health.sealError } : ext
@@ -76,12 +62,12 @@ export const withSealError = (health: Health & HealthMarks): Health & HealthMark
 export const sealOffLine = async (port: number, look = probe): Promise<string | null> => {
   const found = await look(port);
   if (found.kind !== 'ours') return null;
-  const { seal, sealError } = found.health as Health & HealthMarks;
+  const { seal, sealError } = found.health;
   return seal === 'off' ? (sealError ?? 'seal off') : null;
 };
 
 // The lines under the first one of `daemon status`.
-export const healthLines = (health: Health & HealthMarks, reasons: string[]): string[] => [
+export const healthLines = (health: Health, reasons: string[]): string[] => [
   ...health.extensions.map(entryLine),
   ...(health.pending ?? []).map(pendingLine),
   ...reasons.map((reason) => `  degraded: ${reason}`),

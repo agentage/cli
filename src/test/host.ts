@@ -1,7 +1,8 @@
 import { vi } from 'vitest';
 import { cliInstaller } from '../commands/daemon/installer.js';
 import { CliError, DaemonError } from '../lib/json-output.js';
-import { type HostClient, type HostRow } from '../lib/daemon/host-client.js';
+import { type HostRow } from '../lib/daemon/daemon-contract.js';
+import { type HostClient } from '../lib/daemon/host-client.js';
 
 // The kit 0.14 409: the details name the installed entry (no source for a market one).
 const conflict = ({ id, version, source }: HostRow): DaemonError =>

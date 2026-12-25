@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { type DaemonFile } from '../../lib/daemon/daemon-file.js';
+import { type DaemonFile } from '../../lib/daemon/daemon-contract.js';
 import { startedByOf } from './run.js';
 import { runDaemonStart } from './start.js';
 

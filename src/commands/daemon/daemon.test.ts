@@ -13,7 +13,7 @@ afterEach(async () => {
 
 const HEALTH = {
   status: 'ok',
-  service: 'agentage-daemon',
+  service: 'agentage-daemon' as const,
   pid: process.pid,
   protocol: 1,
   version: '0.52.0',

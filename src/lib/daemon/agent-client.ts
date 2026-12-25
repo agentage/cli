@@ -1,16 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { isRecord } from '../fs/json-file.js';
 import { CliError, messageOf } from '../json-output.js';
+import { type AgentRow } from './daemon-contract.js';
 import { daemonFailure } from './daemon-answer.js';
 import { readHostToken } from './daemon-file.js';
-
-export interface AgentRow {
-  id: string;
-  title: string;
-  tools: string[];
-  model: 'fast' | 'balanced' | 'strong';
-  writes?: boolean;
-}
 
 // The `data` of one stream event, with the SSE event name as `type`.
 export interface RunEvent {

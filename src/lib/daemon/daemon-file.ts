@@ -1,22 +1,12 @@
 import { join } from 'node:path';
 import { getConfigDir } from '../fs/config.js';
 import { isRecord, readJson, unlinkQuiet } from '../fs/json-file.js';
+import { type DaemonFile } from './daemon-contract.js';
 
 export const DEFAULT_DAEMON_PORT = 4243;
 
 // `daemon run` exits with this on a busy port, so the cli that spawned it stops waiting at once.
 export const EADDRINUSE_EXIT = 3;
-
-// C4: what the daemon writes when it listens.
-export interface DaemonFile {
-  pid: number;
-  port: number;
-  version: string;
-  protocol: number;
-  startedBy: string;
-  // D11 (kit 0.15): sent as a bearer on /host/*; a daemon of cli 0.52 or older writes none.
-  hostToken?: string;
-}
 
 export const daemonPort = (env: NodeJS.ProcessEnv = process.env): number => {
   const port = Number(env['AGENTAGE_DAEMON_PORT']);
@@ -32,6 +22,7 @@ export const daemonFilePath = (): string => join(getConfigDir(), 'daemon.json');
 // A pid the cli may signal: 0 and -1 name process groups, 1 is init.
 export const isPid = (pid: unknown): pid is number => Number.isInteger(pid) && (pid as number) > 1;
 
+// Loose: a file of an older or newer daemon still names its pid and port.
 const isDaemonFile = (value: unknown): value is DaemonFile =>
   isRecord(value) && isPid(value['pid']) && Number.isInteger(value['port']);
 

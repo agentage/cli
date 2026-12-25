@@ -1,20 +1,10 @@
 import { type Command } from 'commander';
 import { ensureDaemon } from '../../lib/daemon/daemon-client.js';
-import { isAlive, readDaemonFile, type DaemonFile } from '../../lib/daemon/daemon-file.js';
-import {
-  PROGRESS_MS,
-  probeRetry,
-  proven,
-  type Health,
-  type Probe,
-} from '../../lib/daemon/daemon-probe.js';
+import { STARTING, type DaemonFile, type Health } from '../../lib/daemon/daemon-contract.js';
+import { isAlive, readDaemonFile } from '../../lib/daemon/daemon-file.js';
+import { PROGRESS_MS, probeRetry, proven, type Probe } from '../../lib/daemon/daemon-probe.js';
 import { waitFor } from '../../lib/wait.js';
-import {
-  degradedReasons,
-  healthLines,
-  withSealError,
-  type HealthMarks,
-} from '../../lib/daemon/daemon-health.js';
+import { degradedReasons, healthLines, withSealError } from '../../lib/daemon/daemon-health.js';
 import { stopDaemon, type StopResult } from '../../lib/daemon/daemon-stop.js';
 import { addJson } from '../../lib/json-output.js';
 import { readMoveReport, type MoveReport } from './move.js';
@@ -27,11 +17,11 @@ export interface DaemonOptions {
 export type DaemonStatus = (
   | { running: false }
   | { running: false; unresponsive: true; pid: number; port: number }
-  | ({ running: true; port: number; reasons?: string[] } & Health & HealthMarks)
+  | ({ running: true; port: number; reasons?: string[] } & Health)
 ) & { move?: MoveReport | null };
 
 // Degraded always comes with its reasons, in the lines and in --json.
-const report = (file: DaemonFile, found: Health & HealthMarks): DaemonStatus => {
+const report = (file: DaemonFile, found: Health): DaemonStatus => {
   const live = withSealError(found);
   console.log(`daemon: ${live.status} on 127.0.0.1:${file.port}, pid ${live.pid}, ${live.version}`);
   const reasons = degradedReasons(live);
@@ -112,7 +102,7 @@ export const settled = async (
   const none = async (): Promise<boolean> => {
     const found = await look(port);
     if (found.kind !== 'ours') return ((starting = []), true);
-    starting = found.health.extensions.filter((e) => e.state === 'starting').map((e) => e.id);
+    starting = found.health.extensions.filter((e) => e.state === STARTING).map((e) => e.id);
     return starting.length === 0;
   };
   const line = 'waiting for the extensions to start...';
