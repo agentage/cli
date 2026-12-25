@@ -5,7 +5,7 @@ import {
   type RunDetail,
   type RunEvent,
 } from '../../lib/daemon/agent-client.js';
-import { isJsonRun } from '../../lib/json-output.js';
+import { CliError, isJsonRun } from '../../lib/json-output.js';
 import { exiting, type AgentDeps } from './agent.js';
 import { secs, startTime } from './run-format.js';
 import { ENDS, runView, whyOf } from './run-view.js';
@@ -44,7 +44,8 @@ const transcript = async (
     show?.(event);
   }
   const end = seen.find((event) => ENDS.includes(event.type));
-  const why = end && whyOf(end);
+  if (!end) throw new CliError('run_failed', 'the stream ended before the run did');
+  const why = whyOf(end);
   if (show && why) write(`  ${why}\n`);
   return seen;
 };

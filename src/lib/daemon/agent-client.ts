@@ -190,8 +190,11 @@ const runPath = ({ agent, id }: RunRow): string => {
   return `${runsPath({ id: owner, name })}/${encodeURIComponent(id)}`;
 };
 
-export const getRun = async (port: number, row: RunRow): Promise<RunDetail> =>
-  (await read(port, runPath(row)))['data'] as RunDetail;
+export const getRun = async (port: number, row: RunRow): Promise<RunDetail> => {
+  const { data } = await read(port, runPath(row));
+  if (!isRecord(data)) throw new CliError('daemon_unavailable', `127.0.0.1:${port} gave no run`);
+  return data as unknown as RunDetail;
+};
 
 // No time limit: a run that still goes on streams until it ends.
 export const runEvents = async (port: number, row: RunRow): Promise<AsyncGenerator<RunEvent>> =>

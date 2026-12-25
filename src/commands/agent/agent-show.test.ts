@@ -27,6 +27,16 @@ describe('agent show', () => {
     expect(plain.code).toBe(0);
   });
 
+  test('an answer with no run, or a stream with no end, is an error', async () => {
+    const detail: Reply = (url) =>
+      url.pathname.endsWith('/_runs') ? answer(url) : [200, { success: true }];
+    const none = await exec(await daemon(detail), ['show', 'run_1']);
+    expect(none.code).toBe(3);
+    expect(none.err).toContain('gave no run');
+    const cut = await exec(await daemon(answer, FRAMES.slice(0, 3)), ['show', 'run_2']);
+    expect(cut).toMatchObject({ code: 1, err: 'the stream ended before the run did\n' });
+  });
+
   test('finds the run on a later page; the header, then the transcript', async () => {
     const { code, out } = await exec(await daemon(), ['show', 'run_2']);
     expect(code).toBe(0);

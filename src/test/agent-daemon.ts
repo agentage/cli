@@ -28,7 +28,8 @@ export const FRAMES: [string, object][] = [
   ['message', { text: 'Daily copies.' }],
   ['run.expired', { limit: 'time', usage: { turns: 2, toolCalls: 1, credits: 3 } }],
 ];
-const SSE = FRAMES.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join('');
+const sseOf = (frames: [string, object][]): string =>
+  frames.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join('');
 
 let server: Server | undefined;
 export const urls: string[] = [];
@@ -59,7 +60,7 @@ export const answer: Reply = (url) => {
   return [200, { success: true, data: row(2, { status: 'expired', output: 'Daily copies.' }) }];
 };
 
-export const daemon = async (reply = answer): Promise<number> => {
+export const daemon = async (reply = answer, frames = FRAMES): Promise<number> => {
   server?.close();
   urls.length = 0;
   server = createServer((req, res) => {
@@ -67,7 +68,7 @@ export const daemon = async (reply = answer): Promise<number> => {
     const url = new URL(req.url ?? '', 'http://daemon');
     if (url.pathname.endsWith('/events')) {
       res.writeHead(200, { 'content-type': 'text/event-stream' });
-      return void res.end(SSE);
+      return void res.end(sseOf(frames));
     }
     const [status, body] = reply(url);
     res.writeHead(status, { 'content-type': 'application/json' });
