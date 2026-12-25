@@ -2,6 +2,7 @@ import chalk from 'chalk';
 import { Command, CommanderError } from 'commander';
 import { registerAgent, type AgentListOptions } from './commands/agent/agent.js';
 import { type AgentRunOptions } from './commands/agent/agent-run.js';
+import { type AgentRunsOptions } from './commands/agent/agent-runs.js';
 import { registerSetup, type SetupOptions } from './commands/auth/setup.js';
 import { registerAuth, type AuthTokenOptions } from './commands/auth/token.js';
 import { registerConfig } from './commands/config/config.js';
@@ -70,7 +71,11 @@ export interface ProgramDeps {
   extensionDown: Run<ExtensionDownOptions>;
   extensionToken: Run<ExtensionTokenOptions>;
   extensionTypes: Run<ExtensionTypesOptions>;
-  agent: { list: Run<AgentListOptions>; run: Run<AgentRunOptions> };
+  agent: {
+    list: Run<AgentListOptions>;
+    run: Run<AgentRunOptions>;
+    runs: Run<AgentRunsOptions>;
+  };
   market: MarketRuns;
   daemon: Record<'start' | 'status' | 'stop' | 'restart' | 'run', Run<DaemonOptions>>;
   config: {
@@ -165,6 +170,7 @@ export const createProgram = (
   registerAgent(program, {
     list: withAction(deps, deps.agent.list),
     run: withAction(deps, deps.agent.run),
+    runs: withAction(deps, deps.agent.runs),
   });
   addExtensions(program, deps, argv);
   return program;

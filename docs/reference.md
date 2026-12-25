@@ -1080,8 +1080,21 @@ port }`), `{ stopped }` and `{ port }`; `status` adds `move`, the report of the
 
 ## agent
 
-`agent list` and `agent run <id>/<name> "<question>"` (`--json`: one event a line) use the running
-daemon; Ctrl-C cancels. Exit 0 completed; 1 failed, expired, cancelled or `AGENT_REFUSED`; 2 usage,
+```bash
+agentage agent list                        # each agent: id, title, tools, model
+agentage agent run memory/ask "backup?"    # ask it; Ctrl-C cancels the run
+agentage agent runs                        # the newest 20 runs of all agents
+agentage agent runs memory/ask --limit 50  # of one agent
+agentage agent runs --status failed,expired --all
+```
+
+All of them use the running daemon. `runs` shows for each run: id, agent, status, trigger, model
+provider, local start time, duration and title (cut to the terminal width).
+
+`--json`: `run` prints one event a line. The others print `{ success, data }`; `runs` adds
+`meta: { nextCursor, total? }`.
+
+Exit 0 done; 1 a run that `run` started failed, expired, was cancelled or `AGENT_REFUSED`; 2 usage,
 `VALIDATION_ERROR` or `AGENT_NOT_FOUND`; 3 no daemon, no agent runner or `ENGINE_UNAVAILABLE`.
 
 ## update

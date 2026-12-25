@@ -7,6 +7,7 @@ import {
 import { isRecord } from '../../lib/fs/json-file.js';
 import { CliError } from '../../lib/json-output.js';
 import { exiting, type AgentDeps } from './agent.js';
+import { secs } from './run-format.js';
 
 export interface AgentRunOptions {
   agent: string;
@@ -42,9 +43,8 @@ const argOf = (args: unknown): string => {
 };
 
 const toolLine = (start: RunEvent | undefined, done: RunEvent): string => {
-  const secs = `${(Number(done['ms'] ?? 0) / 1000).toFixed(1)} s`;
   const tool = String(start?.['tool'] ?? done['call']).padEnd(13);
-  return `  ${tool}  ${argOf(start?.['args']).padEnd(38)}  ${secs}${done['ok'] === false ? '  failed' : ''}`;
+  return `  ${tool}  ${argOf(start?.['args']).padEnd(38)}  ${secs(done['ms'] ?? 0)}${done['ok'] === false ? '  failed' : ''}`;
 };
 
 const ENDS = ['run.completed', 'run.failed', 'run.cancelled', 'run.expired'];
@@ -91,7 +91,7 @@ const runView = (write: (text: string) => void) => {
   };
 };
 
-const refOf = (agent: string): AgentRef => {
+export const refOf = (agent: string): AgentRef => {
   const [, id, name] = /^([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(agent) ?? [];
   if (!id || !name) throw new CliError('invalid_argument', `${agent} is not <id>/<name>`);
   return { id, name };
