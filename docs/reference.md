@@ -1068,7 +1068,8 @@ once more and uses a proven daemon found there; else it fails with `daemon_unava
 `daemon started on 127.0.0.1:<port>` on stderr; when the command then fails (a refused install,
 no market), the daemon keeps running, as the service it is, and the failure is the last line and
 the exit code. `agentage update` restarts a running daemon after it installs a new cli. `AGENTAGE_NO_DAEMON=1` makes
-every command that needs the daemon fail with `daemon_disabled`; nothing starts.
+every command that needs the daemon fail with `daemon_disabled`; nothing starts. `update` still
+updates the cli and skips its extension step.
 The daemon writes its output, and each extension's, to `<config>/logs/daemon.log`; at each start
 a log over 5 MB moves to `daemon.log.1` (one old file is kept). A daemon that cannot bind its port
 exits 3. `status`, `stop` and `restart` exit 0 when no daemon runs; `status` says when a pid does
@@ -1124,8 +1125,10 @@ an install it restarts a running daemon, so the daemon runs the new version.
 
 Then it does the work of `extension update`. After an install, the new cli does this work in a
 child process. With no market extension in `installation.json`, it prints
-`no extensions to update` and starts no daemon. Else it starts the daemon when none runs, with
-`--check` too. A failed install, or another update that holds the lock, stops the command before
+`no extensions to update` and starts no daemon. With `AGENTAGE_NO_DAEMON=1` it prints
+`extensions not updated: the daemon is off`, exits 0, and `--json` gives `extensions: null` and
+`skipped: "daemon_disabled"`. Else it starts the daemon when none runs, with `--check` too.
+`--check` sends no [installations report](#what-this-machine-reports). A failed install, or another update that holds the lock, stops the command before
 this step. A failure in this step does not undo the cli update: the command exits 1 and the
 error starts with `extensions not updated:`. With `--json`, `data.extensions` is the `data` of
 `extension update`, or `null` when the step did not run. After a failed step,
@@ -1246,7 +1249,7 @@ exits 1 with the error object, code `usage`, and the usage line on stderr.
 | `extension market remove`                             | `{ name, repo }`                                                                                                                                                                      |
 | `extension update`                                    | `[{ id, from, to, updated }]`                                                                                                                                                         |
 | `extension remove`                                    | `{ id, purged }`                                                                                                                                                                      |
-| `update`                                              | `{ installed, status, latest, updated, extensions }`                                                                                                                                  |
+| `update`                                              | `{ installed, status, latest, updated, extensions }`, `skipped` with the daemon off                                                                                                   |
 | `extension create`                                    | `{ id, dir, from, kept, installed, url }`                                                                                                                                             |
 | `extension build`                                     | `{ dir, built, contracts, conforms }`; the kit's result for images                                                                                                                    |
 | `extension release`                                   | `{ id, version, tag, built, published }`; `--changed`: `{ released, unchanged }`, with `--dry-run` `{ dryRun, changed, unchanged }`                                                   |

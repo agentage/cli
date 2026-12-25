@@ -43,6 +43,12 @@ describe('runUpdateChild', () => {
     });
   });
 
+  it("passes a daemon code and its details through from the child's envelope", async () => {
+    const error = { code: 'INSTALL_FAILED', message: 'no x', details: { id: 'x' } };
+    const path = answer({ success: false, error }, 1);
+    await expect(runUpdateChild({ json: true }, path)).rejects.toMatchObject(error);
+  });
+
   it('a child that exits non-zero or prints no envelope is a failed step', async () => {
     await expect(runUpdateChild({}, entry('process.exitCode = 1;'))).rejects.toThrow('with 1');
     await expect(runUpdateChild({ json: true }, entry(''))).rejects.toThrow('with 0');

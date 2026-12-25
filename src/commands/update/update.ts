@@ -8,7 +8,12 @@ import { restartIfRunning } from '../../lib/daemon/daemon-client.js';
 import { addJson, messageOf } from '../../lib/json-output.js';
 import { checkForUpdate, INSTALL_HINT, type UpdateInfo } from '../../lib/update/update-check.js';
 import { VERSION } from '../../utils/version.js';
-import { runExtensionStep, stepFailed, type ExtensionStepDeps } from './update-extensions.js';
+import {
+  runExtensionStep,
+  stepFailed,
+  type ExtensionStepDeps,
+  type StepResult,
+} from './update-extensions.js';
 
 const INSTALL_TIMEOUT_MS = 5 * 60_000;
 const NPM_TAIL_LINES = 10;
@@ -64,10 +69,7 @@ export interface CliResult {
   updated: boolean;
 }
 
-export interface UpdateResult extends CliResult {
-  // The data of `extension update`; null when that step did not run.
-  extensions: unknown;
-}
+export type UpdateResult = CliResult & StepResult;
 
 const describe = (info: UpdateInfo): string => {
   const s = info.status;
@@ -129,12 +131,12 @@ const runCliStep = async (opts: UpdateOptions, deps: UpdateDeps): Promise<CliSte
 export const runUpdate = async (opts: UpdateOptions, deps: UpdateDeps): Promise<UpdateResult> => {
   const { result, locked } = await runCliStep(opts, deps);
   if (opts.extensions === false || locked) return { ...result, extensions: null };
-  const extensions = await runExtensionStep(opts, result.updated, deps.extensions).catch(
+  const step = await runExtensionStep(opts, result.updated, deps.extensions).catch(
     (err: unknown) => {
       throw stepFailed(err, result);
     }
   );
-  return { ...result, extensions };
+  return { ...result, ...step };
 };
 
 export const registerUpdate = (
