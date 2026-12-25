@@ -91,7 +91,7 @@ const runView = (write: (text: string) => void) => {
   };
 };
 
-const refOf = (agent: string): AgentRef => {
+export const refOf = (agent: string): AgentRef => {
   const [, id, name] = /^([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(agent) ?? [];
   if (!id || !name) throw new CliError('invalid_argument', `${agent} is not <id>/<name>`);
   return { id, name };

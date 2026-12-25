@@ -61,7 +61,11 @@ const exec = async (port: number, args: string[], interrupt = false) => {
     ...defaultDeps,
     updateHint: () => null,
     refreshUpdateCache: async () => undefined,
-    agent: { list: (o) => runAgentList(o, agent), run: (o) => runAgentRun(o, agent) },
+    agent: {
+      ...defaultDeps.agent,
+      list: (o) => runAgentList(o, agent),
+      run: (o) => runAgentRun(o, agent),
+    },
     writeOut: write,
     writeErr: (text) => void (err += text),
   });

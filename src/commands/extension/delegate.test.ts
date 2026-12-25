@@ -27,7 +27,7 @@ const agentage = async (...args: string[]) => {
     extensionDown: notHere,
     extensionToken: notHere,
     extensionTypes: notHere,
-    agent: { list: notHere, run: notHere },
+    agent: { list: notHere, run: notHere, runs: notHere },
     market: { add: notHere, list: notHere, remove: notHere },
     extensionUpdate: notHere,
     extensionEnabled: notHere,

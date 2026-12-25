@@ -23,7 +23,37 @@ export interface AgentRef {
   name: string;
 }
 
+export type RunUse = 'turns' | 'toolCalls' | 'toolErrors' | 'tokensIn' | 'tokensOut' | 'credits';
+
+export interface RunRow {
+  id: string;
+  agent: string;
+  version: string;
+  status: 'queued' | 'running' | 'waiting' | 'completed' | 'failed' | 'cancelled' | 'expired';
+  trigger: 'manual' | 'cron' | 'change' | 'api';
+  where: 'local' | 'cloud';
+  model: { provider: string; name: string };
+  startedAt: string;
+  ms?: number;
+  usage?: Partial<Record<RunUse, number>>;
+  title?: string;
+}
+
+export interface RunQuery {
+  ref?: AgentRef;
+  status?: string;
+  limit: number;
+  cursor?: string;
+}
+
+export interface RunPage {
+  rows: RunRow[];
+  nextCursor: string | null;
+  total?: number;
+}
+
 const READ_MS = 10_000;
+export const PAGE_SIZE = 100;
 
 const runsPath = ({ id, name }: AgentRef): string => `/agent/${id}/${name}/runs`;
 
@@ -101,4 +131,32 @@ export const cancelRun = async (port: number, ref: AgentRef, run: string): Promi
   const path = `${runsPath(ref)}/${encodeURIComponent(run)}/cancel`;
   const res = await request(port, path, { method: 'POST', signal: AbortSignal.timeout(READ_MS) });
   if (!res.ok) throw await refusal(res);
+};
+
+const read = async (port: number, path: string): Promise<Record<string, unknown>> => {
+  const res = await request(port, path, { signal: AbortSignal.timeout(READ_MS) });
+  if (!res.ok) throw await refusal(res);
+  const body: unknown = await res.json().catch(() => null);
+  if (isRecord(body) && body['success'] === true) return body;
+  throw new CliError('daemon_unavailable', `127.0.0.1:${port} gave no agent runner answer`);
+};
+
+// The path of one agent takes no filter, so a status filter goes to the list of all runs.
+const listPath = ({ ref, status, limit, cursor }: RunQuery): string => {
+  const own = ref && !status ? runsPath(ref) : undefined;
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (cursor) query.set('cursor', cursor);
+  if (status) query.set('status', status);
+  if (ref && !own) query.set('agent', `${ref.id}/${ref.name}`);
+  return `${own ?? '/agent/_runs'}?${query.toString()}`;
+};
+
+export const listRuns = async (port: number, query: RunQuery): Promise<RunPage> => {
+  const { data, meta } = await read(port, listPath(query));
+  const { nextCursor, total } = isRecord(meta) ? meta : {};
+  return {
+    rows: Array.isArray(data) ? (data as RunRow[]) : [],
+    nextCursor: typeof nextCursor === 'string' ? nextCursor : null,
+    ...(typeof total === 'number' && { total }),
+  };
 };

@@ -6,11 +6,14 @@ import { provenPort } from '../../lib/daemon/daemon-probe.js';
 import { addJson, CliError, codeOf, isJsonRun } from '../../lib/json-output.js';
 import { helpOrUnknown } from '../extension/list.js';
 import { type ProgramDeps } from '../../program.js';
+import { type AgentRunsOptions } from './agent-runs.js';
 
 export interface AgentDeps {
   port: () => Promise<number>;
   write: (text: string) => void;
   onInterrupt: (fn: () => void) => () => void;
+  // None when stdout is not a terminal, and then nothing is cut.
+  columns?: () => number | undefined;
 }
 
 export interface AgentListOptions {
@@ -59,6 +62,7 @@ export const agentDeps: AgentDeps = {
     throw new CliError('daemon_unavailable', 'the daemon is not running: agentage daemon start');
   },
   write: (text) => void process.stdout.write(text),
+  columns: () => process.stdout.columns,
   onInterrupt: (fn) => {
     process.once('SIGINT', fn);
     return () => void process.off('SIGINT', fn);
@@ -71,7 +75,7 @@ type Actions = { [K in keyof Agent]: (opts: Parameters<Agent[K]>[0]) => Promise<
 export const registerAgent = (program: Command, actions: Actions): void => {
   const group = program
     .command('agent')
-    .description('List and run the agents of the extensions on this machine')
+    .description('List and run the agents of the extensions on this machine, and read their runs')
     .allowExcessArguments()
     .action(helpOrUnknown);
   addJson(group.command('list').description('Each agent: id, title, tools, model')).action(
@@ -86,4 +90,17 @@ export const registerAgent = (program: Command, actions: Actions): void => {
     .action((agent: string, question: string, opts: { json?: boolean }) =>
       actions.run({ agent, question, events: opts.json })
     );
+  addRuns(group, actions);
+};
+
+const addRuns = (group: Command, actions: Actions): void => {
+  addJson(
+    group
+      .command('runs')
+      .description('The runs of all agents or of one, newest first')
+      .argument('[agent]', '<id>/<name>, as agent list shows it')
+      .option('--status <list>', 'only these statuses, with commas: failed,expired')
+      .option('--limit <n>', 'how many runs, 20 if not set')
+      .option('--all', 'every run')
+  ).action((agent: string | undefined, opts: AgentRunsOptions) => actions.runs({ ...opts, agent }));
 };
