@@ -29,7 +29,7 @@ describe('agent runs', () => {
     for (const width of [80, 81]) {
       const { out } = await exec(port, ['runs'], width);
       expect(out.split('\n')[0]).toMatch(/\u{1F600}\.\.\.$/u);
-      expect(out).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+      expect(Buffer.from(out, 'utf8').toString('utf8')).toBe(out);
     }
   });
 
