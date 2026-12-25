@@ -1,6 +1,6 @@
-import { isRecord } from '../fs/json-file.js';
 import { cliFetch } from './fetch.js';
 import { links, type Links } from './origins.js';
+import { siteDocumentOf, siteDocumentUrl, type SiteDocument } from './site-document.js';
 
 type Get = (url: string) => Promise<Response>;
 
@@ -62,16 +62,14 @@ const read = async (url: string, get: Get): Promise<unknown> => {
   return undefined;
 };
 
-const platformOf = (doc: unknown, site: string, url: string): Platform => {
-  const platform = isRecord(doc) ? doc['platform'] : undefined;
+const platformOf = ({ platform }: SiteDocument, site: string, url: string): Platform => {
   if (typeof platform !== 'string' || !sameSite(platform, site))
     throw new Error(`FAIL discovery: ${url} has no "platform"`);
   const origin = new URL(platform).origin;
   return { url: origin, machines: `${origin}/api/platform/machines` };
 };
 
-const issuerOf = (doc: unknown, base: Links, url: string): string => {
-  const issuer = isRecord(doc) ? doc['issuer'] : undefined;
+const issuerOf = ({ issuer }: SiteDocument, base: Links, url: string): string => {
   if (issuer === undefined) return base.auth;
   if (typeof issuer !== 'string' || !issuerAllowed(issuer, base.site))
     throw new Error(`FAIL discovery: ${url} names an issuer outside the site`);
@@ -83,9 +81,10 @@ export const derivedTarget = (fqdn: string): Target => ({ links: links(fqdn), pl
 
 const fetchTarget = async (fqdn: string, get: Get): Promise<Target> => {
   const base = links(fqdn);
-  const url = `${base.site}/.well-known/agentage.json`;
-  const doc = await read(url, get);
-  if (doc === undefined) return derivedTarget(fqdn);
+  const url = siteDocumentUrl(base.site);
+  const body = await read(url, get);
+  if (body === undefined) return derivedTarget(fqdn);
+  const doc = siteDocumentOf(body) ?? {};
   const platform = platformOf(doc, base.site, url);
   return { links: { ...base, auth: issuerOf(doc, base, url) }, platform };
 };

@@ -1,5 +1,4 @@
 import type { CoreClient, CoreReason, Fetch, Listing } from '@agentage/extension/core';
-import { isRecord } from '../fs/json-file.js';
 import { CliError } from '../json-output.js';
 import { cliFetch, headedFetch } from './fetch.js';
 import {
@@ -13,6 +12,7 @@ import {
   unreached,
 } from './market-error.js';
 import { links, siteFqdn } from './origins.js';
+import { siteDocumentOf, siteDocumentUrl, type SiteDocument } from './site-document.js';
 
 export type { Listing, Offered, Skipped } from '@agentage/extension/core';
 
@@ -60,8 +60,8 @@ const fetched = (get: Get, url: string): Promise<Response> =>
 
 // Only the site's own 404 means it has none. A redirect or a page that is no JSON object (a
 // network's sign-in page) is not the site's answer; another status is a failure.
-const discovery = async (fqdn: string, get: Get): Promise<Record<string, unknown>> => {
-  const url = `${links(fqdn).site}/.well-known/agentage.json`;
+const discovery = async (fqdn: string, get: Get): Promise<SiteDocument> => {
+  const url = siteDocumentUrl(links(fqdn).site);
   const res = await fetched(get, url);
   if (res.status === 404) throw noDiscovery(fqdn, url, 'answered 404');
   if (res.status >= 300 && res.status < 400) {
@@ -69,20 +69,19 @@ const discovery = async (fqdn: string, get: Get): Promise<Record<string, unknown
     throw notTheDocument(url, `answered ${res.status} to ${to}`);
   }
   if (!res.ok) throw answered(url, res.status);
-  const doc = await res.json().catch(() => null);
-  if (!isRecord(doc)) throw notTheDocument(url, `answered ${res.status} with no JSON object`);
+  const doc = siteDocumentOf(await res.json().catch(() => null));
+  if (!doc) throw notTheDocument(url, `answered ${res.status} with no JSON object`);
   return doc;
 };
 
 // The first market the site's discovery document names: https, or http when the site is local.
 const marketUrl = async (fqdn: string, get: Get): Promise<string> => {
-  const doc = await discovery(fqdn, get);
+  const { markets } = await discovery(fqdn, get);
   const { site } = links(fqdn);
-  const first = Array.isArray(doc['markets']) ? doc['markets'][0] : undefined;
+  const first = Array.isArray(markets) ? markets[0] : undefined;
   const url = typeof first === 'string' && URL.canParse(first) ? new URL(first) : null;
   const local = url?.protocol === 'http:' && site.startsWith('http:');
-  if (!url || (url.protocol !== 'https:' && !local))
-    throw noMarket(fqdn, `${site}/.well-known/agentage.json`);
+  if (!url || (url.protocol !== 'https:' && !local)) throw noMarket(fqdn, siteDocumentUrl(site));
   return url.origin;
 };
 
