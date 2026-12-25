@@ -55,7 +55,7 @@
   },
   "dependencies": {
     "@agentage/apphost": "0.14.18",
-    "@agentage/extension": "0.30.19",
+    "@agentage/extension": "0.30.20",
     "@electric-sql/pglite": "^0.6.0",
     "@tailwindcss/postcss": "^4.3.5",
     "chalk": "^6.0.0",
