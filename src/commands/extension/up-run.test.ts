@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from
 import { join } from 'node:path';
 import { describe, expect, vi } from 'vitest';
 import { takeExit } from '../../lib/exit-code.js';
-import { type HostReload, type HostRow } from '../../lib/daemon/host-client.js';
+import { type HostReload, type HostRow } from '../../lib/daemon/daemon-contract.js';
 import { output, test, type ConfigDir } from '../../test/config-dir.js';
 import { fakeHost } from '../../test/host.js';
 import { type Npm, type PackageBuild } from './package-build.js';

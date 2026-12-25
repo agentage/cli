@@ -1,5 +1,6 @@
 import { ensureDaemon } from '../../lib/daemon/daemon-client.js';
-import { readDaemonFile, type DaemonFile } from '../../lib/daemon/daemon-file.js';
+import { type DaemonFile } from '../../lib/daemon/daemon-contract.js';
+import { readDaemonFile } from '../../lib/daemon/daemon-file.js';
 import { CliError } from '../../lib/json-output.js';
 
 // C5 for a client such as the desktop: where the daemon answers; the host token stays in the file.

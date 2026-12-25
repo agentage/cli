@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { degradedReasons, healthLines, sealOffLine, withSealError } from './daemon-health.js';
-import { type Health, type Probe } from './daemon-probe.js';
+import { type Health } from './daemon-contract.js';
+import { type Probe } from './daemon-probe.js';
 
 const SEAL = 'seal off: Node 22.22.2 or 24.14.1 needed, this is Node 24.6.0';
 const probeEntry = { id: 'probe', version: '0.7.0', state: 'running' };

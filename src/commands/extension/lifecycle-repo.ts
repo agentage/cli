@@ -1,6 +1,6 @@
 import { installVersion } from '../../core/loader/installed.js';
 import { newestFirst } from '../../core/semver-range.js';
-import { type HostRow } from '../../lib/daemon/host-client.js';
+import { type HostRow } from '../../lib/daemon/daemon-contract.js';
 import { messageOf } from '../../lib/json-output.js';
 import { type RepoOffer } from '../../lib/market/repo-entries.js';
 import { marketOffers, type RepoDeps } from '../../lib/market/repo-resolve.js';

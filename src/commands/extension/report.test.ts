@@ -2,7 +2,7 @@ import { describe, expect, vi } from 'vitest';
 import { type MachineFile, NO_MACHINE } from '../../core/profile/machine.js';
 import { fakeAccount, type FakeAccount } from '../../test/account.js';
 import { output, test } from '../../test/config-dir.js';
-import { type HostRow } from '../../lib/daemon/host-client.js';
+import { type HostRow } from '../../lib/daemon/daemon-contract.js';
 import { reportInstallations, reporting, type LastReport, type ReportDeps } from './report.js';
 
 const MACHINE: MachineFile = { ...NO_MACHINE, id: 'm_0000beef', name: 'box', accountId: 'user_1' };

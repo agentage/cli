@@ -1,6 +1,7 @@
 import { realpathSync } from 'node:fs';
 import { existingOf, type Existing } from '../../lib/daemon/daemon-answer.js';
-import { type HostClient, type HostRow, type HostSummary } from '../../lib/daemon/host-client.js';
+import { type HostRow, type HostSummary } from '../../lib/daemon/daemon-contract.js';
+import { type HostClient } from '../../lib/daemon/host-client.js';
 import { CliError, DaemonError } from '../../lib/json-output.js';
 import { installVersion } from '../../core/loader/installed.js';
 

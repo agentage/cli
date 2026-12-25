@@ -1,7 +1,8 @@
 import { type Command } from 'commander';
 import { daemonOff } from '../../lib/daemon/daemon-file.js';
 import { setExit } from '../../lib/exit-code.js';
-import { listAgents, type AgentRow } from '../../lib/daemon/agent-client.js';
+import { type AgentRow } from '../../lib/daemon/daemon-contract.js';
+import { listAgents } from '../../lib/daemon/agent-client.js';
 import { provenPort } from '../../lib/daemon/daemon-probe.js';
 import { addJson, CliError, codeOf, isJsonRun, WithMeta } from '../../lib/json-output.js';
 import { helpOrUnknown } from '../extension/list.js';
