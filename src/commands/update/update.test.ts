@@ -16,6 +16,8 @@ const stepDeps = (logs: string[], order: string[]) => ({
     order.push('child');
     return { data: moved };
   }),
+  daemonOff: vi.fn(() => false),
+  report: vi.fn(async (_when: string) => {}),
   log: (m: string) => void logs.push(m),
 });
 
@@ -171,10 +173,50 @@ describe('update and the extensions', () => {
     expect(h.logs.join()).toContain('Updated.');
   });
 
-  it('a code the cli does not list becomes extension_failed', async () => {
+  it("keeps the daemon's code and details beside the cli result", async () => {
     const h = makeDeps({ kind: 'current' });
-    h.extensions.inProcess.mockRejectedValue(new DaemonError('NOT_FOUND', 'no probe'));
-    await expect(runUpdate({}, h.deps)).rejects.toMatchObject({ code: 'extension_failed' });
+    const error = new DaemonError('INSTALL_FAILED', 'no probe', 502, { id: 'probe' });
+    h.extensions.inProcess.mockRejectedValue(error);
+    await expect(runUpdate({}, h.deps)).rejects.toMatchObject({
+      code: 'INSTALL_FAILED',
+      details: { id: 'probe', cli: { updated: false } },
+    });
+  });
+
+  it('a switched off daemon skips the step with one line and says why', async () => {
+    for (const status of [behind, { kind: 'current' } as const]) {
+      const h = makeDeps(status);
+      h.extensions.daemonOff.mockReturnValue(true);
+      const result = await runUpdate({}, h.deps);
+      expect(result).toMatchObject({ extensions: null, skipped: 'daemon_disabled' });
+      expect(h.logs).toContain('extensions not updated: the daemon is off');
+      expect(h.order.filter((s) => s !== 'extensions')).toEqual([]);
+      expect(h.extensions.inProcess).not.toHaveBeenCalled();
+      expect(h.extensions.report).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each([
+    ['in process', { kind: 'current' } as const, 'always'],
+    ['after a child', behind, 'changed'],
+  ])('reports once %s, and never with --check', async (_name, status, when) => {
+    const h = makeDeps(status);
+    await runUpdate({}, h.deps);
+    expect(h.extensions.report).toHaveBeenCalledExactlyOnceWith(when);
+    const check = makeDeps(status);
+    await runUpdate({ check: true }, check.deps);
+    expect(check.extensions.report).not.toHaveBeenCalled();
+  });
+
+  it('reports once when the step fails, and when the child cannot start', async () => {
+    const failed = makeDeps(behind);
+    failed.extensions.child.mockRejectedValue(new Error('boom'));
+    await expect(runUpdate({}, failed.deps)).rejects.toThrow('boom');
+    expect(failed.extensions.report).toHaveBeenCalledOnce();
+    const fallback = makeDeps(behind);
+    fallback.extensions.child.mockResolvedValue(null);
+    await runUpdate({}, fallback.deps);
+    expect(fallback.extensions.report).toHaveBeenCalledExactlyOnceWith('always');
   });
 
   it('a failed cli step runs no extension step', async () => {
