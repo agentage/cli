@@ -26,6 +26,7 @@ const makeDeps = (over: Partial<ProgramDeps> = {}) => {
     extensionDown: vi.fn(async () => undefined),
     extensionToken: vi.fn(async () => undefined),
     extensionTypes: vi.fn(async () => undefined),
+    agent: { list: vi.fn(async () => undefined), run: vi.fn(async () => undefined) },
     market: {
       add: vi.fn(async () => undefined),
       list: vi.fn(async () => undefined),
@@ -197,6 +198,7 @@ describe('createProgram', () => {
         'auth',
         'daemon',
         'config',
+        'agent',
         'extension',
       ]);
     }

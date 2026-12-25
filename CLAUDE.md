@@ -1,7 +1,7 @@
 # CLAUDE.md - @agentage/cli
 
 The `agentage` command (npm `@agentage/cli`). Core commands: `setup` (OAuth sign-in), `status`,
-`update`, `daemon`, `config` and `extension`. Human docs are in [README.md](README.md); flags and exit
+`update`, `daemon`, `config`, `agent` and `extension`. Human docs are in [README.md](README.md); flags and exit
 codes in [docs/reference.md](docs/reference.md); the extension author guide in
 [docs/extensions.md](docs/extensions.md); profiles in [docs/profiles.md](docs/profiles.md). Do
 not repeat them here.

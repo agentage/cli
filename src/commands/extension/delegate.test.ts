@@ -27,6 +27,7 @@ const agentage = async (...args: string[]) => {
     extensionDown: notHere,
     extensionToken: notHere,
     extensionTypes: notHere,
+    agent: { list: notHere, run: notHere },
     market: { add: notHere, list: notHere, remove: notHere },
     extensionUpdate: notHere,
     extensionEnabled: notHere,
@@ -82,7 +83,7 @@ describe('agentage <extension command>', () => {
     const nope = await agentage('nope');
     expect(nope.code).toBe(2);
     expect(nope.err).toBe(
-      "error: unknown command 'nope'\ncore: setup, status, update, daemon, config, extension\nhello: hello\nworld: world\n"
+      "error: unknown command 'nope'\ncore: setup, status, update, daemon, config, agent, extension\nhello: hello\nworld: world\n"
     );
   });
 

@@ -16,7 +16,7 @@ const tailOf = (status: number, code: string, details: Record<string, unknown>):
     return `; ${STATUS} shows it under pending; try again when it ends`;
   if (code === 'INSTALLATION_UNREADABLE') return `; ${STATUS} shows the reason`;
   if (code === 'TIMEOUT') return `; ${RECORDED_NOT}`;
-  if (status === 503) return '; try again';
+  if (status === 503 && code !== 'ENGINE_UNAVAILABLE') return '; try again';
   return '';
 };
 

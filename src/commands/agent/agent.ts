@@ -1,0 +1,89 @@
+import { type Command } from 'commander';
+import { daemonOff } from '../../lib/daemon/daemon-file.js';
+import { setExit } from '../../lib/exit-code.js';
+import { listAgents, type AgentRow } from '../../lib/daemon/agent-client.js';
+import { provenPort } from '../../lib/daemon/daemon-probe.js';
+import { addJson, CliError, codeOf, isJsonRun } from '../../lib/json-output.js';
+import { helpOrUnknown } from '../extension/list.js';
+import { type ProgramDeps } from '../../program.js';
+
+export interface AgentDeps {
+  port: () => Promise<number>;
+  write: (text: string) => void;
+  onInterrupt: (fn: () => void) => () => void;
+}
+
+export interface AgentListOptions {
+  json?: boolean;
+}
+
+const USAGE = ['invalid_argument', 'VALIDATION_ERROR', 'AGENT_NOT_FOUND'];
+const NO_DAEMON = ['daemon_unavailable', 'daemon_disabled', 'no_agent_runner'];
+
+export const exiting = <T>(run: () => Promise<T>): Promise<T> =>
+  run().catch((err: unknown) => {
+    if (USAGE.includes(codeOf(err))) setExit(2);
+    if ([...NO_DAEMON, 'ENGINE_UNAVAILABLE'].includes(codeOf(err))) setExit(3);
+    throw err;
+  });
+
+const cells = (row: AgentRow): string[] => [
+  row.id,
+  row.title,
+  `tools: ${row.tools?.length ?? 0}`,
+  `writes: ${row.writes ? 'yes' : 'none'}`,
+  `model: ${row.model}`,
+];
+
+const lines = (rows: string[][]): string[] => {
+  const width = (i: number): number => Math.max(...rows.map((r) => r[i]?.length ?? 0));
+  return rows.map((r) => r.map((cell, i) => cell.padEnd(width(i))).join('    '));
+};
+
+export const runAgentList = (_opts: AgentListOptions, deps: AgentDeps) =>
+  exiting(async () => {
+    const rows = await listAgents(await deps.port());
+    const text = rows.length
+      ? lines(rows.map(cells))
+      : ['No extension on this machine has agents.'];
+    if (!isJsonRun()) for (const line of text) console.log(line);
+    return rows;
+  });
+
+export const agentDeps: AgentDeps = {
+  // Never starts a daemon, and sends a question only to the daemon of this config folder.
+  port: async () => {
+    if (daemonOff()) throw new CliError('daemon_disabled', 'AGENTAGE_NO_DAEMON=1 is set');
+    const found = await provenPort();
+    if (found) return found;
+    throw new CliError('daemon_unavailable', 'the daemon is not running: agentage daemon start');
+  },
+  write: (text) => void process.stdout.write(text),
+  onInterrupt: (fn) => {
+    process.once('SIGINT', fn);
+    return () => void process.off('SIGINT', fn);
+  },
+};
+
+type Agent = ProgramDeps['agent'];
+type Actions = { [K in keyof Agent]: (opts: Parameters<Agent[K]>[0]) => Promise<void> };
+
+export const registerAgent = (program: Command, actions: Actions): void => {
+  const group = program
+    .command('agent')
+    .description('List and run the agents of the extensions on this machine')
+    .allowExcessArguments()
+    .action(helpOrUnknown);
+  addJson(group.command('list').description('Each agent: id, title, tools, model')).action(
+    (opts: AgentListOptions) => actions.list(opts)
+  );
+  group
+    .command('run')
+    .description('Ask one agent a question and print its answer')
+    .argument('<agent>', '<id>/<name>, as agent list shows it')
+    .argument('<question>', 'the question, in quotes')
+    .option('--json', 'one JSON object for each event, one on each line')
+    .action((agent: string, question: string, opts: { json?: boolean }) =>
+      actions.run({ agent, question, events: opts.json })
+    );
+};

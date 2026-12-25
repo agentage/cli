@@ -1,3 +1,5 @@
+import { agentDeps, runAgentList } from './commands/agent/agent.js';
+import { runAgentRun } from './commands/agent/agent-run.js';
 import { runAuthToken } from './commands/auth/token.js';
 import { type SetupDeps } from './commands/auth/setup.js';
 import { runDaemonRestart, runDaemonStatus, runDaemonStop } from './commands/daemon/daemon.js';
@@ -131,6 +133,10 @@ export const defaultDeps: ProgramDeps = {
   extensionDown: reporting((opts) => runExtensionDown(opts)),
   extensionToken: (opts) => runExtensionToken(opts),
   extensionTypes: (opts) => runExtensionTypes(opts),
+  agent: {
+    list: (opts) => runAgentList(opts, agentDeps),
+    run: (opts) => runAgentRun(opts, agentDeps),
+  },
   market: {
     add: (opts) => runMarketAdd(opts, repo),
     list: (opts) => runMarketList(opts, repo),
