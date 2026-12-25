@@ -1,9 +1,28 @@
+import { Command } from 'commander';
 import { describe, expect, it, vi } from 'vitest';
+import { CliError, DaemonError } from '../../lib/json-output.js';
 import type { UpdateInfo } from '../../lib/update/update-check.js';
-import { installLatest, runUpdate, type UpdateDeps } from './update.js';
+import { installLatest, registerUpdate, runUpdate, type UpdateDeps } from './update.js';
+
+const moved = [{ id: 'probe', from: '1.0.0', to: '1.1.0', updated: true }];
+
+const stepDeps = (logs: string[], order: string[]) => ({
+  present: vi.fn(() => true),
+  inProcess: vi.fn(async (_opts: { check?: boolean }): Promise<unknown> => {
+    order.push('extensions');
+    return moved;
+  }),
+  child: vi.fn(async (_opts: { json?: boolean }): Promise<{ data: unknown } | null> => {
+    order.push('child');
+    return { data: moved };
+  }),
+  log: (m: string) => void logs.push(m),
+});
 
 const makeDeps = (status: UpdateInfo['status'], over: Partial<UpdateDeps> = {}) => {
   const logs: string[] = [];
+  const order: string[] = [];
+  const extensions = stepDeps(logs, order);
   const install = over.install ?? vi.fn(async () => {});
   const releaseLock = over.releaseLock ?? vi.fn(() => {});
   const restartDaemon = over.restartDaemon ?? vi.fn(async () => true);
@@ -14,8 +33,9 @@ const makeDeps = (status: UpdateInfo['status'], over: Partial<UpdateDeps> = {}) 
     acquireLock: over.acquireLock ?? (() => true),
     releaseLock,
     log: (m) => logs.push(m),
+    extensions,
   };
-  return { deps, logs, install, releaseLock, restartDaemon };
+  return { deps, logs, order, extensions, install, releaseLock, restartDaemon };
 };
 
 describe('update', () => {
@@ -81,6 +101,98 @@ describe('update', () => {
     );
     await expect(runUpdate({}, h.deps)).rejects.toThrow('npm exploded');
     expect(h.releaseLock).toHaveBeenCalledOnce();
+  });
+});
+
+describe('update and the extensions', () => {
+  const behind: UpdateInfo['status'] = { kind: 'update-available', latest: '0.0.9' };
+
+  it('a current cli: the cli step, then the extension step in this process', async () => {
+    const h = makeDeps({ kind: 'current' });
+    const result = await runUpdate({}, h.deps);
+    expect(result.extensions).toEqual(moved);
+    expect(h.extensions.inProcess).toHaveBeenCalledExactlyOnceWith({ check: undefined });
+    expect(h.extensions.child).not.toHaveBeenCalled();
+    expect(h.logs[0]).toContain('latest version');
+  });
+
+  it('a new cli: restarts the daemon, then runs the child, not the in-process step', async () => {
+    const h = makeDeps(behind);
+    h.restartDaemon = vi.fn(async () => h.order.push('restart'));
+    h.deps.restartDaemon = h.restartDaemon;
+    h.deps.install = async () => void h.order.push('install');
+    expect((await runUpdate({ json: true }, h.deps)).extensions).toEqual(moved);
+    expect(h.order).toEqual(['install', 'restart', 'child']);
+    expect(h.extensions.child).toHaveBeenCalledWith({ json: true });
+    expect(h.extensions.inProcess).not.toHaveBeenCalled();
+  });
+
+  it('a child that cannot start: one line, then the step in this process', async () => {
+    const h = makeDeps(behind);
+    h.extensions.child.mockResolvedValue(null);
+    expect((await runUpdate({}, h.deps)).extensions).toEqual(moved);
+    expect(h.extensions.inProcess).toHaveBeenCalledOnce();
+    expect(h.logs.join()).toContain('did not start');
+  });
+
+  it('--check reports both and changes nothing', async () => {
+    const h = makeDeps(behind);
+    expect((await runUpdate({ check: true }, h.deps)).extensions).toEqual(moved);
+    expect(h.extensions.inProcess).toHaveBeenCalledExactlyOnceWith({ check: true });
+    expect(h.extensions.child).not.toHaveBeenCalled();
+    expect(h.install).not.toHaveBeenCalled();
+  });
+
+  it('--no-extensions updates only the cli', async () => {
+    const h = makeDeps(behind);
+    const result = await runUpdate({ extensions: false }, h.deps);
+    expect(result).toMatchObject({ updated: true, extensions: null });
+    expect(h.order).toEqual([]);
+    expect(h.extensions.present).not.toHaveBeenCalled();
+  });
+
+  it('no market extension: one line, nothing runs', async () => {
+    const h = makeDeps({ kind: 'current' });
+    h.extensions.present.mockReturnValue(false);
+    expect((await runUpdate({}, h.deps)).extensions).toBeNull();
+    expect(h.logs).toContain('no extensions to update');
+    expect(h.order).toEqual([]);
+  });
+
+  it('a failed extension step keeps the cli result and fails the run', async () => {
+    const h = makeDeps(behind);
+    h.extensions.child.mockRejectedValue(new CliError('extension_failed', 'probe: no version'));
+    const error = await runUpdate({}, h.deps).catch((e: unknown) => e);
+    expect(error).toMatchObject({
+      code: 'extension_failed',
+      message: 'extensions not updated: probe: no version',
+      details: { cli: { updated: true, latest: '0.0.9' } },
+    });
+    expect(h.logs.join()).toContain('Updated.');
+  });
+
+  it('a code the cli does not list becomes extension_failed', async () => {
+    const h = makeDeps({ kind: 'current' });
+    h.extensions.inProcess.mockRejectedValue(new DaemonError('NOT_FOUND', 'no probe'));
+    await expect(runUpdate({}, h.deps)).rejects.toMatchObject({ code: 'extension_failed' });
+  });
+
+  it('a failed cli step runs no extension step', async () => {
+    const h = makeDeps(behind, { install: async () => Promise.reject(new Error('npm failed')) });
+    await expect(runUpdate({}, h.deps)).rejects.toThrow('npm failed');
+    expect(h.order).toEqual([]);
+    const locked = makeDeps(behind, { acquireLock: () => false });
+    expect((await runUpdate({}, locked.deps)).extensions).toBeNull();
+    expect(locked.order).toEqual([]);
+  });
+
+  it('registers --check, --no-extensions and the description', async () => {
+    const action = vi.fn(async (_opts: unknown) => {});
+    const program = new Command();
+    registerUpdate(program, action);
+    await program.parseAsync(['update', '--no-extensions'], { from: 'user' });
+    expect(action.mock.calls[0]?.[0]).toEqual({ extensions: false });
+    expect(program.commands[0]?.description()).toContain('each market extension');
   });
 });
 

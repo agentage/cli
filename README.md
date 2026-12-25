@@ -21,7 +21,7 @@ Each command has `--help`. The full reference is [docs/reference.md](docs/refere
 | ------------------------------ | ------------------------------------------------------------------------ |
 | `agentage setup`               | Sign in and connect this machine to your account; start the daemon       |
 | `agentage status`              | Show the cli, account, endpoint, machine, profile and extension status   |
-| `agentage update`              | Update `@agentage/cli` to the latest published version                   |
+| `agentage update`              | Update `@agentage/cli` and each market extension to the latest version   |
 | `agentage daemon`              | Start, show, stop or restart the local daemon that runs extensions       |
 | `agentage config`              | List, get, set or unset the settings and secrets of extensions           |
 | `agentage agent list \| run`   | Show the agents of the extensions on the daemon, or ask one a question   |
