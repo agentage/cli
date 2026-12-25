@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { isRecord } from '../fs/json-file.js';
 import { CliError, messageOf } from '../json-output.js';
 import { daemonFailure } from './daemon-answer.js';
+import { readHostToken } from './daemon-file.js';
 
 export interface AgentRow {
   id: string;
@@ -26,11 +27,16 @@ const READ_MS = 10_000;
 
 const runsPath = ({ id, name }: AgentRef): string => `/agent/${id}/${name}/runs`;
 
-const request = (port: number, path: string, init: RequestInit = {}): Promise<Response> =>
-  fetch(`http://127.0.0.1:${port}${path}`, { redirect: 'error', ...init }).catch((err: unknown) => {
+const request = (port: number, path: string, init: RequestInit = {}): Promise<Response> => {
+  const headers = new Headers(init.headers);
+  const token = readHostToken();
+  if (token) headers.set('authorization', `Bearer ${token}`);
+  const sent: RequestInit = { redirect: 'error', ...init, headers };
+  return fetch(`http://127.0.0.1:${port}${path}`, sent).catch((err: unknown) => {
     const why = `the daemon on 127.0.0.1:${port} is not reachable: ${messageOf(err)}`;
     throw new CliError('daemon_unavailable', why);
   });
+};
 
 export const listAgents = async (port: number): Promise<AgentRow[]> => {
   const signal = AbortSignal.timeout(READ_MS);

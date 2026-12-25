@@ -25,8 +25,9 @@ const VENDORS: Record<string, string> = {
 };
 
 const placeLines = ({ where, model }: RunEvent): string[] => {
-  const provider = isRecord(model) ? String(model['provider']) : '';
-  const vendor = VENDORS[provider] ?? provider;
+  const named = isRecord(model) ? model['provider'] : '';
+  const provider = typeof named === 'string' ? named : '';
+  const vendor = Object.hasOwn(VENDORS, provider) ? VENDORS[provider] : provider;
   const place = where === 'cloud' ? 'runs in the cloud.' : 'runs on this machine.';
   const own = where !== 'cloud' && ['copilot', 'own-key', 'local'].includes(provider);
   const first = `  ${place}${vendor && ` Model: ${vendor}`}`;
@@ -43,7 +44,7 @@ const argOf = (args: unknown): string => {
 const toolLine = (start: RunEvent | undefined, done: RunEvent): string => {
   const secs = `${(Number(done['ms'] ?? 0) / 1000).toFixed(1)} s`;
   const tool = String(start?.['tool'] ?? done['call']).padEnd(13);
-  return `  ${tool}  ${argOf(start?.['args']).padEnd(40)}${secs}${done['ok'] === false ? '  failed' : ''}`;
+  return `  ${tool}  ${argOf(start?.['args']).padEnd(38)}  ${secs}${done['ok'] === false ? '  failed' : ''}`;
 };
 
 const ENDS = ['run.completed', 'run.failed', 'run.cancelled', 'run.expired'];
@@ -85,7 +86,9 @@ const runView = (write: (text: string) => void) => {
     'input.required': (e) => line(`  waits for a ${String(e['kind'])}; Ctrl-C cancels the run`),
     ...Object.fromEntries(ENDS.map((type) => [type, summary])),
   };
-  return (event: RunEvent): void => void handlers[event.type]?.(event);
+  return (event: RunEvent): void => {
+    if (Object.hasOwn(handlers, event.type)) handlers[event.type]?.(event);
+  };
 };
 
 const refOf = (agent: string): AgentRef => {
