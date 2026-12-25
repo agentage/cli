@@ -3,9 +3,10 @@ import { daemonOff } from '../../lib/daemon/daemon-file.js';
 import { setExit } from '../../lib/exit-code.js';
 import { listAgents, type AgentRow } from '../../lib/daemon/agent-client.js';
 import { provenPort } from '../../lib/daemon/daemon-probe.js';
-import { addJson, CliError, codeOf, isJsonRun } from '../../lib/json-output.js';
+import { addJson, CliError, codeOf, isJsonRun, WithMeta } from '../../lib/json-output.js';
 import { helpOrUnknown } from '../extension/list.js';
 import { type ProgramDeps } from '../../program.js';
+import { engineLine, engineOf } from './agent-engine.js';
 import { type AgentRunsOptions } from './agent-runs.js';
 
 export interface AgentDeps {
@@ -51,12 +52,15 @@ const lines = (rows: string[][]): string[] => {
 
 export const runAgentList = (_opts: AgentListOptions, deps: AgentDeps) =>
   exiting(async () => {
-    const rows = await listAgents(await deps.port());
+    const port = await deps.port();
+    const rows = await listAgents(port);
+    const engine = await engineOf(port, rows[0]?.id);
     const text = rows.length
       ? lines(rows.map(cells))
       : ['No extension on this machine has agents.'];
+    if (engine) text.push(engineLine(engine));
     if (!isJsonRun()) for (const line of text) console.log(line);
-    return rows;
+    return engine ? new WithMeta(rows, { engine }) : rows;
   });
 
 export const agentDeps: AgentDeps = {
@@ -84,9 +88,9 @@ export const registerAgent = (program: Command, actions: Actions): void => {
     .description('List and run the agents of the extensions on this machine, and read their runs')
     .allowExcessArguments()
     .action(helpOrUnknown);
-  addJson(group.command('list').description('Each agent: id, title, tools, model')).action(
-    (opts: AgentListOptions) => actions.list(opts)
-  );
+  addJson(
+    group.command('list').description('Each agent: id, title, tools, model; then the engine')
+  ).action((opts: AgentListOptions) => actions.list(opts));
   group
     .command('run')
     .description('Ask one agent a question and print its answer')

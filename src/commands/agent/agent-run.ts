@@ -4,7 +4,7 @@ import {
   type AgentRef,
   type RunEvent,
 } from '../../lib/daemon/agent-client.js';
-import { CliError } from '../../lib/json-output.js';
+import { CliError, codeOf, writeError } from '../../lib/json-output.js';
 import { exiting, type AgentDeps } from './agent.js';
 import { ENDS, runView, whyOf } from './run-view.js';
 
@@ -28,6 +28,20 @@ const ended = (last: RunEvent | undefined): void => {
   throw new CliError('run_failed', `the run ${last.type.slice('run.'.length)}${why && `: ${why}`}`);
 };
 
+const REFUSALS = [
+  'AGENT_NOT_FOUND',
+  'VALIDATION_ERROR',
+  'AGENT_REFUSED',
+  'ENGINE_UNAVAILABLE',
+  'no_agent_runner',
+];
+
+// A script reads the code on stdout; the sentence still goes to stderr.
+const refused = (err: unknown, opts: AgentRunOptions, deps: AgentDeps): never => {
+  if (opts.events && REFUSALS.includes(codeOf(err))) writeError({ writeOut: deps.write }, err);
+  throw err;
+};
+
 const follow = async (opts: AgentRunOptions, deps: AgentDeps): Promise<void> => {
   const ref = refOf(opts.agent);
   const port = await deps.port();
@@ -40,10 +54,14 @@ const follow = async (opts: AgentRunOptions, deps: AgentDeps): Promise<void> => 
   });
   const show = opts.events
     ? (e: RunEvent) => deps.write(`${JSON.stringify(e)}\n`)
-    : runView(deps.write);
+    : runView(opts.agent, deps.write);
   let last: RunEvent | undefined;
   try {
-    for await (const event of await startRun(port, ref, opts.question, abort.signal)) {
+    const events = await startRun(port, ref, opts.question, abort.signal).catch((err: unknown) => {
+      if (abort.signal.aborted) throw err;
+      return refused(err, opts, deps);
+    });
+    for await (const event of events) {
       if (event.type === 'run.started') run = String(event['run'] ?? '');
       if (ENDS.includes(event.type)) last = event;
       show(event);

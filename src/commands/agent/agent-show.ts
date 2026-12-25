@@ -7,7 +7,7 @@ import {
 } from '../../lib/daemon/agent-client.js';
 import { CliError, isJsonRun } from '../../lib/json-output.js';
 import { exiting, type AgentDeps } from './agent.js';
-import { secs, startTime } from './run-format.js';
+import { duration, startTime } from './run-format.js';
 import { ENDS, runView, whyOf } from './run-view.js';
 
 export interface AgentShowOptions {
@@ -27,17 +27,18 @@ const header = (run: RunDetail): string[] => [
   `  where:    ${run.where}`,
   `  model:    ${run.model?.provider ?? '-'} ${run.model?.name ?? ''}`.trimEnd(),
   `  started:  ${startTime(run.startedAt)}`,
-  `  duration: ${typeof run.ms === 'number' ? secs(run.ms) : '-'}`,
+  `  duration: ${typeof run.ms === 'number' ? duration(run.ms) : '-'}`,
   `  use:      ${use(run)}`,
   '',
 ];
 
 // Each event is printed as it comes, so a run that still goes on can be followed.
 const transcript = async (
+  agent: string,
   events: AsyncIterable<RunEvent>,
   write: AgentDeps['write']
 ): Promise<RunEvent[]> => {
-  const show = isJsonRun() ? undefined : runView(write, false);
+  const show = isJsonRun() ? undefined : runView(agent, write, false);
   const seen: RunEvent[] = [];
   for await (const event of events) {
     seen.push(event);
@@ -54,7 +55,7 @@ const read = async (run: string, port: number, write: AgentDeps['write']) => {
   const row = await findRun(port, run);
   const detail = await getRun(port, row);
   if (!isJsonRun()) write(`${header(detail).join('\n')}\n`);
-  const events = await transcript(await runEvents(port, row), write);
+  const events = await transcript(detail.agent, await runEvents(port, row), write);
   return { ...detail, steps: detail.steps ?? [], events };
 };
 

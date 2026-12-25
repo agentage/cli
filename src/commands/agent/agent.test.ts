@@ -87,8 +87,8 @@ describe('agent list and run', () => {
   test('run: sends the question; the place, the tool, the answer, the summary', async () => {
     const { out } = await exec(await daemon(DONE), ASK);
     expect(out.split('\n')).toEqual([
-      '  runs on this machine. Model: fake (for tests). No model vendor is called.',
-      `  memory_search  ${'"backup"'.padEnd(40)}0.3 s`,
+      '  memory/ask runs on this machine. The prompt and the text that it reads go nowhere (test engine).',
+      `  memory_search  ${'"backup"'.padEnd(40)}310 ms`,
       'Daily copies.',
       'run_9  completed  3 turns  1 tool calls  4 credits',
       '',
