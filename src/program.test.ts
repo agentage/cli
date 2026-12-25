@@ -30,6 +30,7 @@ const makeDeps = (over: Partial<ProgramDeps> = {}) => {
       list: vi.fn(async () => undefined),
       run: vi.fn(async () => undefined),
       runs: vi.fn(async () => undefined),
+      show: vi.fn(async () => undefined),
     },
     market: {
       add: vi.fn(async () => undefined),

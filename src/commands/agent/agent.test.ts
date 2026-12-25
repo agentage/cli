@@ -103,6 +103,8 @@ describe('agent list and run', () => {
     const error = { error: 'model', message: 'no quota' };
     const failed = await exec(await daemon([['run.failed', error]]), ASK);
     expect(failed).toMatchObject({ code: 1, err: 'the run failed: model: no quota\n' });
+    const late = await exec(await daemon([['run.expired', { limit: 'time' }]]), ASK);
+    expect(late).toMatchObject({ code: 1, err: 'the run expired: the time limit\n' });
     const cut = await exec(await daemon([START]), ASK);
     expect(cut.err).toBe('the stream ended before the run did\n');
   });

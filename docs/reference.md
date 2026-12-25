@@ -1086,16 +1086,21 @@ agentage agent run memory/ask "backup?"    # ask it; Ctrl-C cancels the run
 agentage agent runs                        # the newest 20 runs of all agents
 agentage agent runs memory/ask --limit 50  # of one agent
 agentage agent runs --status failed,expired --all
+agentage agent show run_0123456789ab       # one run: facts and transcript
 ```
 
 All of them use the running daemon. `runs` shows for each run: id, agent, status, trigger, model
-provider, local start time, duration and title (cut to the terminal width).
+provider, local start time, duration and title (cut to the terminal width). `show` only reads: it
+looks for the id in at most 10 pages of the list, newest first, and it follows a run that still goes
+on until it ends.
 
 `--json`: `run` prints one event a line. The others print `{ success, data }`; `runs` adds
-`meta: { nextCursor, total? }`.
+`meta: { nextCursor, total? }`, and `show` gives in `data` the run with `output`, `steps` and
+`events`.
 
-Exit 0 done; 1 a run that `run` started failed, expired, was cancelled or `AGENT_REFUSED`; 2 usage,
-`VALIDATION_ERROR` or `AGENT_NOT_FOUND`; 3 no daemon, no agent runner or `ENGINE_UNAVAILABLE`.
+Exit 0 done (`show` of a failed run too); 1 a run that `run` started failed, expired, was cancelled
+or `AGENT_REFUSED`; 2 usage, `VALIDATION_ERROR`, `AGENT_NOT_FOUND`, `RUN_NOT_FOUND` or
+`run_not_found`; 3 no daemon, no agent runner or `ENGINE_UNAVAILABLE`.
 
 ## update
 
@@ -1155,7 +1160,8 @@ The cli's own codes:
 `market_unreachable`, `needed_by_dependents`, `network_unavailable`, `no_agent_runner`, `no_discovery`,
 `no_manifest`, `no_market`, `not_conforming`,
 `not_installed`, `permission_denied`, `port_in_use`, `profile_invalid`,
-`release_refused`, `run_failed`, `secret_refused`, `stop_failed`, `timeout`, `token_request_failed`,
+`release_refused`, `run_failed`, `run_not_found`,
+`secret_refused`, `stop_failed`, `timeout`, `token_request_failed`,
 `uncommitted_changes`, `usage`.
 <!-- /codes -->
 

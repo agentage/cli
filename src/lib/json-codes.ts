@@ -33,6 +33,7 @@ export const CODES = [
   'profile_invalid',
   'release_refused',
   'run_failed',
+  'run_not_found',
   'secret_refused',
   'stop_failed',
   'timeout',
