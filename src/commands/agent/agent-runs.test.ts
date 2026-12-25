@@ -23,6 +23,16 @@ describe('agent runs', () => {
     expect(footer).toBe('The latest 1 of 2 runs. More: --limit <n> or --all.');
   });
 
+  test('a cut title keeps a whole emoji', async () => {
+    const data = [row(1, { title: '\u{1F600}'.repeat(60) })];
+    const port = await daemon(() => [200, { success: true, data, meta: {} }]);
+    for (const width of [80, 81]) {
+      const { out } = await exec(port, ['runs'], width);
+      expect(out.split('\n')[0]).toMatch(/\u{1F600}\.\.\.$/u);
+      expect(out).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+    }
+  });
+
   test('titles start in one column when the durations differ', async () => {
     const data = [row(1, { ms: 1500 }), row(2, { ms: 12_000 }), row(3, { ms: undefined })];
     const port = await daemon(() => [200, { success: true, data, meta: {} }]);

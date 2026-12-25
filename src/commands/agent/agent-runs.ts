@@ -52,8 +52,9 @@ const cells = (row: RunRow): string[] => [
 ];
 
 const cut = (text: string, room: number): string => {
-  if (text.length <= room) return text;
-  return room > 3 ? `${text.slice(0, room - 3)}...` : '';
+  const chars = Array.from(text);
+  if (chars.length <= room) return text;
+  return room > 3 ? `${chars.slice(0, room - 3).join('')}...` : '';
 };
 
 // One width for the last cell, so that every title starts in the same column.
