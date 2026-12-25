@@ -3,9 +3,11 @@ name: Prepare Release
 # Opens the chore(release) PR and arms auto-merge. The PR gate verifies it like
 # any PR, auto-merge lands it, release.yml publishes on the merge. The PR is
 # authored with PAT_TOKEN so pull_request workflows fire (GITHUB_TOKEN PRs fire
-# nothing). Dispatched by hand; no other workflow or repo dispatches it.
-# No cron, no direct push, no secrets beyond the PAT. Red run = the alarm.
+# nothing). Runs daily, and the kit release dispatches it with `kit`.
+# No direct push, no secrets beyond the PAT. Red run = the alarm.
 on:
+  schedule:
+    - cron: '37 19 * * *'
   workflow_dispatch:
     inputs:
       bump:
@@ -13,6 +15,13 @@ on:
         type: choice
         options: [auto, patch, minor, major]
         default: auto
+      kit:
+        description: 'exact @agentage/extension version to pin in this release'
+        type: string
+      dry_run:
+        description: 'print the planned bump and pin, open no PR'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -25,12 +34,13 @@ concurrency:
 env:
   TAG_GLOB: 'v[0-9]*' # obsidian plugins: '[0-9]*.[0-9]*.[0-9]*' (bare tags)
   TAG_PREFIX: 'v' # obsidian plugins: '' (tag == manifest version)
+  KIT: ${{ inputs.kit }}
 
 jobs:
   prepare:
     name: Open release PR
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -63,12 +73,30 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # A skip here would drop the pin for good: the daily run has no kit input.
+      - name: Fail when a kit pin is blocked
+        if: inputs.kit && !inputs.dry_run && (steps.guard.outputs.skip == 'true' || steps.pending.outputs.skip == 'true')
+        run: |
+          [ "$KIT" = "$(node -p "require('./package.json').dependencies['@agentage/extension']")" ] && exit 0
+          echo "::error::kit ${KIT} is not pinned: a release is in flight. Dispatch again after it is published."
+          exit 1
+
+      - name: Wait until the kit version is on npm
+        if: inputs.kit
+        run: |
+          [[ "$KIT" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::kit must be x.y.z"; exit 1; }
+          for _ in $(seq 20); do
+            npm view "@agentage/extension@${KIT}" version --prefer-online 2>/dev/null | grep -qxF "$KIT" && exit 0
+            sleep 15
+          done
+          echo "::error::@agentage/extension@${KIT} is not on npm"; exit 1
+
       - name: Decide bump
         id: decide
-        if: steps.guard.outputs.skip != 'true' && steps.pending.outputs.skip != 'true'
+        if: inputs.dry_run || (steps.guard.outputs.skip != 'true' && steps.pending.outputs.skip != 'true')
         run: |
           set -euo pipefail
-          BUMP="${{ inputs.bump }}"
+          BUMP="${{ inputs.bump || 'auto' }}" # a scheduled run has no inputs
           # stale pre-reboot v0.24.x tags sort above the live line - anchor on the package.json version tag
           PKG_TAG="v$(node -p "require('./package.json').version")"
           if git rev-parse -q --verify "refs/tags/${PKG_TAG}" >/dev/null; then LAST_TAG="$PKG_TAG"
@@ -84,16 +112,20 @@ jobs:
             elif [ "$CODE" -gt 0 ] || [ "$DEPS" -gt 0 ]; then BUMP=patch
             else BUMP=skip; fi
           fi
-          echo "Since ${LAST_TAG:-start}: feat=$FEAT code=$CODE deps=$DEPS -> $BUMP" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "bump=$BUMP" >> "$GITHUB_OUTPUT"
+          PLAN=$(BUMP="$BUMP" node scripts/release-plan.mjs)
+          echo "$PLAN" >> "$GITHUB_OUTPUT"
+          echo "Since ${LAST_TAG:-start}: feat=$FEAT code=$CODE deps=$DEPS kit=${KIT:-none} ->" $PLAN | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Bump version
         id: bump
-        if: steps.decide.outputs.bump && steps.decide.outputs.bump != 'skip'
+        if: "!inputs.dry_run && steps.decide.outputs.bump && steps.decide.outputs.bump != 'skip'"
+        env:
+          BUMP: ${{ steps.decide.outputs.bump }}
         run: |
           set -euo pipefail
+          node scripts/release-plan.mjs --write >/dev/null
           npm version --no-git-tag-version "${{ steps.decide.outputs.bump }}" >/dev/null
-          npm install --package-lock-only
+          npm install --package-lock-only --prefer-online
           echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Open PR + arm auto-merge
@@ -103,6 +135,10 @@ jobs:
         run: |
           set -euo pipefail
           V="${{ steps.bump.outputs.version }}"
+          NOTE=""
+          if [ "${{ steps.decide.outputs.kit_changed }}" = "true" ]; then
+            NOTE=" Pins @agentage/extension ${KIT} (was ${{ steps.decide.outputs.kit_from }})."
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b "release/${V}"
@@ -111,6 +147,6 @@ jobs:
           git push origin "release/${V}"
           URL=$(gh pr create --base master --head "release/${V}" \
             --title "chore(release): ${V}" \
-            --body "Release ${V} (${{ steps.decide.outputs.bump }}). Auto-merges when the gate is green; release.yml publishes on the merge.")
+            --body "Release ${V} (${{ steps.decide.outputs.bump }}). Auto-merges when the gate is green; release.yml publishes on the merge.${NOTE}")
           gh pr merge "$URL" --auto --squash
           echo "Opened $URL - auto-merge armed." | tee -a "$GITHUB_STEP_SUMMARY"

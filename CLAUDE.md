@@ -17,7 +17,7 @@ not repeat them here.
 | e2e, GitHub tier    | `MARKET_FIXTURE_TOKEN=$(gh auth token) npm run test:e2e -- --grep @github` (real private repo; no CI) |
 | Pack smoke          | `scripts/pack-smoke.sh`, `scripts/update-smoke.sh` (reads npm) on a packed tarball (`ci.yml`)         |
 | Mutation check      | `node scripts/mutate.mjs [ids]`; it edits `src`, so never run it beside verify                        |
-| Release             | dispatch `prepare-release.yml`; `release.yml` publishes on the merge (see `docs/release.md`)          |
+| Release             | `prepare-release.yml` (daily, or the kit release); `release.yml` publishes (see `docs/release.md`)    |
 
 ## Where facts live
 
