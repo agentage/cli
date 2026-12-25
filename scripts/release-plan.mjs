@@ -32,7 +32,8 @@ if (changed && process.argv.includes('--write')) {
     const next =
       file === 'package.json'
         ? text.replace(`"${KIT_NAME}": "${pin}"`, `"${KIT_NAME}": "${kit}"`)
-        : text.replaceAll(pin, kit);
+        : // Not a ^x.y.0 range, and not the start of a longer version.
+          text.replace(new RegExp(`(?<![\\^\\d.])${pin.replaceAll('.', '\\.')}(?!\\d)`, 'g'), kit);
     if (next === text) fail(`${file} does not name the kit pin ${pin}`);
     writeFileSync(file, next);
   }

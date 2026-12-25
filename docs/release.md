@@ -1,6 +1,6 @@
 # Release the cli
 
-How `@agentage/cli` itself is released. A normal merge releases nothing by itself.
+How `@agentage/cli` itself is released. A merge does not publish; the next release run does.
 
 `prepare-release.yml` runs daily at 19:37 UTC, and the kit release dispatches it with the input
 `kit=<version>`. A dispatch by hand works too. It opens a `chore(release): X.Y.Z` PR and arms

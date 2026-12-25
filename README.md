@@ -92,7 +92,7 @@ you remove `"private": true`. The rule in full: [docs/reference.md](docs/referen
 ## For agents
 
 - Read [AGENTS.md](AGENTS.md) (the same file as `CLAUDE.md`): commands, layout and where each fact lives.
-- Work on this repo: `npm ci`, then `npm run verify`. A release is described in [docs/release.md](docs/release.md): a normal merge releases nothing.
+- Work on this repo: `npm ci`, then `npm run verify`. A release is described in [docs/release.md](docs/release.md): a daily run releases what `master` holds.
 - Never run `setup`, `update`, `extension up` or `extension install` on a shared machine, and always add `--no-install` to `extension create`.
 - Never publish to npm by hand: only `release.yml` publishes.
 
