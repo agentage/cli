@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const SCRIPT = join(import.meta.dirname, '..', 'scripts', 'release-plan.mjs');
-const PKG = '{\n  "dependencies": {\n    "@agentage/extension": "1.2.3"\n  }\n}\n';
+const PKG =
+  '{\n  "dependencies": {\n    "@agentage/apphost": "4.5.6",\n    "@agentage/extension": "1.2.3"\n  }\n}\n';
+const SHELL = "// shell 0.7.1\ntoHaveAttribute('content', '0.7.1')\n";
 const PINNED = "expect('1.2.3'); expect('kit 1.2.3 is outside');\n";
 
 describe('release plan', () => {
@@ -14,7 +16,7 @@ describe('release plan', () => {
   const run = (env: Record<string, string>, ...args: string[]) =>
     spawnSync(process.execPath, [SCRIPT, ...args], {
       cwd: dir,
-      env: { ...process.env, BUMP: 'skip', KIT: '', ...env },
+      env: { ...process.env, BUMP: 'skip', KIT: '', APPHOST: '', ...env },
       encoding: 'utf8',
     });
 
@@ -23,6 +25,8 @@ describe('release plan', () => {
     mkdirSync(join(dir, 'src', 'core'), { recursive: true });
     writeFileSync(join(dir, 'package.json'), PKG);
     writeFileSync(join(dir, 'src/core/kit-bundle.test.ts'), PINNED);
+    mkdirSync(join(dir, 'e2e'));
+    writeFileSync(join(dir, 'e2e/daemon-shell.test.ts'), SHELL);
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -59,4 +63,47 @@ describe('release plan', () => {
       expect(read('package.json')).toBe(PKG);
     }
   );
+
+  it('--write pins the apphost and the shell it carries', () => {
+    const env = { APPHOST: '4.5.7', SHELL_VERSION: '0.7.2' };
+    const result = run(env, '--write');
+    expect(result.stdout).toContain('bump=patch');
+    expect(result.stdout).toContain('apphost_changed=true\napphost_from=4.5.6');
+    expect(read('package.json')).toBe(PKG.replace('4.5.6', '4.5.7'));
+    expect(read('e2e/daemon-shell.test.ts')).toBe(SHELL.replaceAll('0.7.1', '0.7.2'));
+    expect(read('src/core/kit-bundle.test.ts')).toBe(PINNED);
+  });
+
+  it('--write pins both, with the same shell', () => {
+    const env = { KIT: '1.2.4', APPHOST: '4.5.7', SHELL_VERSION: '0.7.1' };
+    expect(run(env, '--write').status).toBe(0);
+    expect(read('package.json')).toBe(PKG.replace('4.5.6', '4.5.7').replace('1.2.3', '1.2.4'));
+    expect(read('e2e/daemon-shell.test.ts')).toBe(SHELL);
+  });
+
+  it.each([
+    ['an older apphost', { APPHOST: '4.5.5' }],
+    ['another apphost minor', { APPHOST: '4.6.0' }],
+    ['no shell version', { APPHOST: '4.5.7' }],
+  ])('--write refuses %s', (_name, env) => {
+    expect(run(env, '--write').status).toBe(1);
+    expect(read('package.json')).toBe(PKG);
+  });
+
+  it('--write changes no file when one does not name the pin', () => {
+    writeFileSync(join(dir, 'src/core/kit-bundle.test.ts'), 'none\n');
+    const result = run({ KIT: '1.2.4' }, '--write');
+    expect(result.stderr).toContain('does not name the pin 1.2.3');
+    expect(read('package.json')).toBe(PKG);
+  });
+
+  it.each([
+    ['2026-01-01T12:00:00Z', 0],
+    ['2026-01-01T11:59:59Z', 1],
+    ['', 1],
+  ])('--stale since "%s" exits %i', (since, status) => {
+    const result = run({ NOW: '2026-01-02T12:00:00Z' }, '--stale', 'the open release PR', since);
+    expect(result.status).toBe(status);
+    if (status) expect(result.stderr).toContain('::error::');
+  });
 });
