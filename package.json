@@ -1,6 +1,6 @@
 {
   "name": "@agentage/cli",
-  "version": "0.85.3",
+  "version": "0.85.4",
   "description": "The agentage CLI - connect this machine to agentage from the terminal",
   "type": "module",
   "main": "./dist/index.js",
@@ -55,7 +55,7 @@
   },
   "dependencies": {
     "@agentage/apphost": "0.14.18",
-    "@agentage/extension": "0.30.20",
+    "@agentage/extension": "0.30.21",
     "@electric-sql/pglite": "^0.6.0",
     "@tailwindcss/postcss": "^4.3.5",
     "chalk": "^6.0.0",
