@@ -8,6 +8,7 @@ import { restartIfRunning } from '../../lib/daemon/daemon-client.js';
 import { addJson, messageOf } from '../../lib/json-output.js';
 import { checkForUpdate, INSTALL_HINT, type UpdateInfo } from '../../lib/update/update-check.js';
 import { VERSION } from '../../utils/version.js';
+import { runExtensionStep, stepFailed, type ExtensionStepDeps } from './update-extensions.js';
 
 const INSTALL_TIMEOUT_MS = 5 * 60_000;
 const NPM_TAIL_LINES = 10;
@@ -37,9 +38,10 @@ export interface UpdateDeps {
   releaseLock: () => void;
   restartDaemon: () => Promise<unknown>;
   log: (msg: string) => void;
+  extensions: ExtensionStepDeps;
 }
 
-const defaultDeps: UpdateDeps = {
+export const cliStepDeps: Omit<UpdateDeps, 'extensions'> = {
   check: checkForUpdate,
   install: () => installLatest(),
   acquireLock: () => acquireFileLock(updateLockTarget(), Date.now(), UPDATE_LOCK),
@@ -51,13 +53,20 @@ const defaultDeps: UpdateDeps = {
 export interface UpdateOptions {
   check?: boolean;
   json?: boolean;
+  // false with --no-extensions.
+  extensions?: boolean;
 }
 
-export interface UpdateResult {
+export interface CliResult {
   installed: string;
   status: UpdateInfo['status']['kind'];
   latest: string | null;
   updated: boolean;
+}
+
+export interface UpdateResult extends CliResult {
+  // The data of `extension update`; null when that step did not run.
+  extensions: unknown;
 }
 
 const describe = (info: UpdateInfo): string => {
@@ -86,11 +95,14 @@ const install = async (deps: UpdateDeps): Promise<void> => {
     .catch((err: unknown) => deps.log(`daemon not restarted: ${messageOf(err)}`));
 };
 
+// `locked`: another update holds the lock, so this run does nothing more.
+interface CliStep {
+  result: CliResult;
+  locked?: boolean;
+}
+
 // --check never installs; otherwise install only when behind, under a single-writer lock.
-export const runUpdate = async (
-  opts: UpdateOptions,
-  deps: UpdateDeps = defaultDeps
-): Promise<UpdateResult> => {
+const runCliStep = async (opts: UpdateOptions, deps: UpdateDeps): Promise<CliStep> => {
   const info = await deps.check(VERSION);
   deps.log(describe(info));
   const { status } = info;
@@ -101,17 +113,28 @@ export const runUpdate = async (
     updated: false,
   };
   const behind = status.kind === 'update-available' || status.kind === 'unsupported';
-  if (opts.check || !behind) return result;
+  if (opts.check || !behind) return { result };
   if (!deps.acquireLock()) {
     deps.log(chalk.yellow('Another update is already in progress; skipping.'));
-    return result;
+    return { result, locked: true };
   }
   try {
     await install(deps);
-    return { ...result, updated: true };
+    return { result: { ...result, updated: true } };
   } finally {
     deps.releaseLock();
   }
+};
+
+export const runUpdate = async (opts: UpdateOptions, deps: UpdateDeps): Promise<UpdateResult> => {
+  const { result, locked } = await runCliStep(opts, deps);
+  if (opts.extensions === false || locked) return { ...result, extensions: null };
+  const extensions = await runExtensionStep(opts, result.updated, deps.extensions).catch(
+    (err: unknown) => {
+      throw stepFailed(err, result);
+    }
+  );
+  return { ...result, extensions };
 };
 
 export const registerUpdate = (
@@ -121,7 +144,8 @@ export const registerUpdate = (
   addJson(
     program
       .command('update')
-      .description('Update @agentage/cli to the latest published version')
-      .option('--check', 'report whether an update is available, without installing')
+      .description('Update @agentage/cli and each market extension to the latest version')
+      .option('--check', 'only report what would change')
+      .option('--no-extensions', 'update only the cli')
   ).action(action);
 };

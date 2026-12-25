@@ -182,6 +182,7 @@ The daemon installs and runs extensions. A profile installs a set of them throug
 agentage setup --profile ./profile.json   # install a whole profile, then load each once
 agentage extension install <id>           # the market's newest version, then it runs
 agentage extension update                 # move each market extension to its newest version
+agentage update                           # the same, after it updates the cli
 agentage extension remove <id>            # stop it; its data stays unless --purge
 agentage extension list                   # the daemon's rows: id, version, source, state
 agentage extension doctor                 # load everything once, refresh the run state

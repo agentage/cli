@@ -18,7 +18,11 @@ import { runExtensionCreate } from './commands/extension/create.js';
 import { runExtensionDoctor } from './commands/extension/doctor.js';
 import { readHidden, runConfigure, stdinInput } from './commands/extension/configure.js';
 import { runEnabled, runInstall, runRemove, terminalIo } from './commands/extension/lifecycle.js';
-import { runList, runUpdate as runExtensionUpdate } from './commands/extension/lifecycle-list.js';
+import {
+  runList,
+  runUpdate as runExtensionUpdate,
+  type ExtensionUpdateOptions,
+} from './commands/extension/lifecycle-list.js';
 import { loadKitTool } from './commands/extension/kit-tool.js';
 import { runMarketAdd, runMarketList, runMarketRemove } from './commands/extension/market.js';
 import { runRelease } from './commands/extension/release.js';
@@ -28,7 +32,8 @@ import { reporting, reportInstallations } from './commands/extension/report.js';
 import { localUpDeps, runLocalUp } from './commands/extension/up-run.js';
 import { runExtensionDown, runExtensionToken, runExtensionUp } from './commands/extension/up.js';
 import { runStatus, statusDeps } from './commands/status/status.js';
-import { runUpdate } from './commands/update/update.js';
+import { runUpdate, cliStepDeps } from './commands/update/update.js';
+import { runUpdateChild, type ExtensionStepDeps } from './commands/update/update-extensions.js';
 import { prepareManifest, prepareNpm } from './core/installer/npm.js';
 import { ensureSignedIn, signOut } from './lib/auth/sign-in.js';
 import { ensureDaemon } from './lib/daemon/daemon-client.js';
@@ -37,6 +42,7 @@ import { hostClient } from './lib/daemon/host-client.js';
 import { listMarket, openMarket } from './lib/net/market.js';
 import { npmStep } from './lib/market/repo-build.js';
 import { runGit } from './lib/market/repo-git.js';
+import { hasMarketExtensions } from './core/loader/installed.js';
 import { readMarkets } from './lib/market/repo-markets-file.js';
 import { noSiteMarket, npmFallbackLine } from './lib/net/market-error.js';
 import { siteFqdn } from './lib/net/origins.js';
@@ -84,6 +90,17 @@ const listDeps = {
   repo,
 };
 
+const extensionUpdate = reporting((opts: ExtensionUpdateOptions) =>
+  runExtensionUpdate(opts, listDeps)
+);
+const extensionStep: ExtensionStepDeps = {
+  present: hasMarketExtensions,
+  inProcess: extensionUpdate,
+  // The child has no token (child-env), so this process reports too.
+  child: reporting((opts) => runUpdateChild(opts)),
+  log: (msg) => console.log(msg),
+};
+
 // After a bare-id install: the line when npm resolved it (no market, or one without the id).
 const fromNpm = async (id: string, what: string): Promise<string | null> => {
   const market = openMarket();
@@ -116,14 +133,14 @@ export const defaultDeps: ProgramDeps = {
     (opts) => !opts.dryRun && !opts.check && !opts.profile && !opts.disconnect
   ),
   status: (opts) => runStatus(opts),
-  update: (opts) => runUpdate(opts),
+  update: (opts) => runUpdate(opts, { ...cliStepDeps, extensions: extensionStep }),
   authToken: (opts) => runAuthToken(opts),
   extensionInstall: reporting((opts) =>
     runInstall(opts, { ...lifecycle, fromNpm, hasMarket, sealOff, repo: { repo, siteKnows } })
   ),
   extensionRemove: reporting((opts) => runRemove(opts, { ...lifecycle, io: terminalIo() })),
   extensionList: (opts) => runList(opts, listDeps),
-  extensionUpdate: reporting((opts) => runExtensionUpdate(opts, listDeps)),
+  extensionUpdate,
   extensionEnabled: reporting(({ id, enabled }) => runEnabled(id, enabled, lifecycle)),
   extensionConfigure: (opts) => runConfigure(opts, { ...lifecycle, input: stdinInput(readHidden) }),
   extensionDoctor: (opts) => runExtensionDoctor(opts),

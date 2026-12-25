@@ -46,6 +46,13 @@ export const installedVersions = (): { id: string; version: string }[] =>
       : []
   );
 
+// A market row has no folder as its source. A file that does not parse counts: the daemon says why.
+export const hasMarketExtensions = (): boolean => {
+  if (!existsSync(installationPath())) return false;
+  if (readJson(installationPath(), isRecord) === null) return true;
+  return rows().some((row) => isRecord(row) && typeof row['source'] !== 'string');
+};
+
 // The version installation.json names for id (a repo market's carries its market), or null.
 export const installVersion = (id: string): string | null => versionsInUse(id)[0] ?? null;
 

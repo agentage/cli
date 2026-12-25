@@ -129,7 +129,7 @@ describe('run', () => {
     expect(await h.exec('setup', '--latest')).toBe(0);
     expect(h.deps.setup).toHaveBeenLastCalledWith({ browser: true, daemon: true, latest: true });
     expect(await h.exec('update', '--check')).toBe(0);
-    expect(h.deps.update).toHaveBeenCalledWith({ check: true });
+    expect(h.deps.update).toHaveBeenCalledWith({ check: true, extensions: true });
   });
 
   test('exits 1 when a command throws, with the message on stderr only', async () => {

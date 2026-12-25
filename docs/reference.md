@@ -105,7 +105,7 @@ stderr. `setup --profile` registers nothing.
 ### What this machine reports
 
 The platform is only told what this machine runs; the machine installs and runs by itself. After
-a plain `setup` (not `--dry-run`, `--check`, `--profile` or `--disconnect`), `extension install`, `remove`, `update`, `enable`, `disable`, `up` (once the working copy runs, and
+a plain `setup` (not `--dry-run`, `--check`, `--profile` or `--disconnect`), `extension install`, `remove`, `update` (also as a step of `agentage update`), `enable`, `disable`, `up` (once the working copy runs, and
 again when it ends), `down`, `daemon start` and `daemon restart`, and from `status` when the list changed or the last
 report is 12 h old, a connected, signed-in machine whose daemon runs sends the whole list with
 `PUT /api/platform/machines/{id}/installations`: per extension its `id`, `version`, `mode` and `state`
@@ -1067,7 +1067,7 @@ once more and uses a proven daemon found there; else it fails with `daemon_unava
 `agentage daemon status` and the log path. A command that starts the daemon prints
 `daemon started on 127.0.0.1:<port>` on stderr; when the command then fails (a refused install,
 no market), the daemon keeps running, as the service it is, and the failure is the last line and
-the exit code. `agentage update` restarts a running daemon after the install. `AGENTAGE_NO_DAEMON=1` makes
+the exit code. `agentage update` restarts a running daemon after it installs a new cli. `AGENTAGE_NO_DAEMON=1` makes
 every command that needs the daemon fail with `daemon_disabled`; nothing starts.
 The daemon writes its output, and each extension's, to `<config>/logs/daemon.log`; at each start
 a log over 5 MB moves to `daemon.log.1` (one old file is kept). A daemon that cannot bind its port
@@ -1114,12 +1114,22 @@ or `AGENT_REFUSED`; 2 usage, `VALIDATION_ERROR`, `AGENT_NOT_FOUND`, `RUN_NOT_FOU
 ## update
 
 ```bash
-agentage update           # install the latest published version via npm
-agentage update --check   # report whether an update is available, don't install
+agentage update                   # update the cli, then each market extension
+agentage update --check           # only report what would change
+agentage update --no-extensions   # update only the cli
 ```
 
 `update` needs npm 10 or newer and prints npm's last output lines if the install fails. After
 an install it restarts a running daemon, so the daemon runs the new version.
+
+Then it does the work of `extension update`. After an install, the new cli does this work in a
+child process. With no market extension in `installation.json`, it prints
+`no extensions to update` and starts no daemon. Else it starts the daemon when none runs, with
+`--check` too. A failed install, or another update that holds the lock, stops the command before
+this step. A failure in this step does not undo the cli update: the command exits 1 and the
+error starts with `extensions not updated:`. With `--json`, `data.extensions` is the `data` of
+`extension update`, or `null` when the step did not run. After a failed step,
+`error.details.cli` is `{ installed, status, latest, updated }`.
 
 ## auth token
 
@@ -1236,7 +1246,7 @@ exits 1 with the error object, code `usage`, and the usage line on stderr.
 | `extension market remove`                             | `{ name, repo }`                                                                                                                                                                      |
 | `extension update`                                    | `[{ id, from, to, updated }]`                                                                                                                                                         |
 | `extension remove`                                    | `{ id, purged }`                                                                                                                                                                      |
-| `update`                                              | `{ installed, status, latest, updated }`                                                                                                                                              |
+| `update`                                              | `{ installed, status, latest, updated, extensions }`                                                                                                                                  |
 | `extension create`                                    | `{ id, dir, from, kept, installed, url }`                                                                                                                                             |
 | `extension build`                                     | `{ dir, built, contracts, conforms }`; the kit's result for images                                                                                                                    |
 | `extension release`                                   | `{ id, version, tag, built, published }`; `--changed`: `{ released, unchanged }`, with `--dry-run` `{ dryRun, changed, unchanged }`                                                   |

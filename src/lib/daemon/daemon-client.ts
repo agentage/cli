@@ -63,7 +63,7 @@ export const waitForHealth = (port: number, pid: number, timeoutMs = START_MS): 
     line: `waiting for the daemon to start on 127.0.0.1:${port}...`,
   });
 
-const CLI_ENTRY = fileURLToPath(new URL('../../cli.js', import.meta.url));
+export const CLI_ENTRY = fileURLToPath(new URL('../../cli.js', import.meta.url));
 
 export const daemonLogPath = (): string => join(getConfigDir(), 'logs', 'daemon.log');
 

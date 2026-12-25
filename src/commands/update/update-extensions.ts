@@ -1,0 +1,105 @@
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { childEnv } from '../../lib/child-env.js';
+import { CLI_ENTRY } from '../../lib/daemon/daemon-client.js';
+import { isRecord } from '../../lib/fs/json-file.js';
+import { CliError, CODES, codeOf, messageOf, type Code } from '../../lib/json-output.js';
+
+export interface ChildRun {
+  data: unknown;
+}
+
+export interface ExtensionStepDeps {
+  // Read from installation.json, so a machine with no market extension starts no daemon.
+  present: () => boolean;
+  inProcess: (opts: { check?: boolean }) => Promise<unknown>;
+  // `extension update` of the installed files; null when it cannot start.
+  child: (opts: { json?: boolean }) => Promise<ChildRun | null>;
+  log: (msg: string) => void;
+}
+
+const isCode = (code: string): code is Code => (CODES as readonly string[]).includes(code);
+
+// The cli step's result goes with the error, so a failed step never hides a cli update.
+export const stepFailed = (err: unknown, cli: object): CliError => {
+  const code = codeOf(err);
+  const inner = err instanceof CliError ? err.details : {};
+  return new CliError(
+    isCode(code) ? code : 'extension_failed',
+    `extensions not updated: ${messageOf(err)}`,
+    { ...inner, cli }
+  );
+};
+
+const envelopeOf = (out: string): Record<string, unknown> => {
+  try {
+    const value: unknown = JSON.parse(out.trim().split('\n').at(-1) ?? '');
+    return isRecord(value) ? value : {};
+  } catch {
+    return {};
+  }
+};
+
+const childError = (out: string, exit: string): CliError => {
+  const error = envelopeOf(out)['error'];
+  const { code, message, details } = isRecord(error) ? error : ({} as Record<string, unknown>);
+  return new CliError(
+    typeof code === 'string' && isCode(code) ? code : 'extension_failed',
+    typeof message === 'string' ? message : `agentage extension update ended with ${exit}`,
+    isRecord(details) ? details : {}
+  );
+};
+
+const resultOf = (json: boolean, out: string, exit: string): ChildRun => {
+  const envelope = envelopeOf(out);
+  if (exit === '0' && (!json || envelope['success'] === true)) return { data: envelope['data'] };
+  throw childError(out, exit);
+};
+
+// With --json its stdout is read, never shown: this run prints the one envelope.
+export const runUpdateChild = (
+  opts: { json?: boolean },
+  entry: string = CLI_ENTRY
+): Promise<ChildRun | null> =>
+  new Promise((resolve, reject) => {
+    if (!existsSync(entry)) return resolve(null);
+    const json = opts.json === true;
+    const args = [entry, 'extension', 'update', ...(json ? ['--json'] : [])];
+    const child = spawn(process.execPath, args, {
+      env: childEnv(),
+      stdio: json ? ['inherit', 'pipe', 'inherit'] : 'inherit',
+    });
+    let out = '';
+    child.stdout?.setEncoding('utf-8').on('data', (chunk: string) => (out += chunk));
+    child.once('error', () => resolve(null));
+    child.once('close', (code, signal) => {
+      try {
+        resolve(resultOf(json, out, String(code ?? signal)));
+      } catch (err) {
+        reject(err as Error);
+      }
+    });
+  });
+
+export interface StepOptions {
+  check?: boolean;
+  json?: boolean;
+}
+
+// `installed`: this run put a new cli on disk, so the extension step runs that code.
+export const runExtensionStep = async (
+  opts: StepOptions,
+  installed: boolean,
+  deps: ExtensionStepDeps
+): Promise<unknown> => {
+  if (!deps.present()) {
+    deps.log('no extensions to update');
+    return null;
+  }
+  if (installed) {
+    const ran = await deps.child({ json: opts.json });
+    if (ran) return ran.data;
+    deps.log('The new cli did not start; this run updates the extensions.');
+  }
+  return deps.inProcess({ check: opts.check });
+};
