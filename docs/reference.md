@@ -1081,8 +1081,8 @@ port }`), `{ stopped }` and `{ port }`; `status` adds `move`, the report of the
 ## agent
 
 `agent list` and `agent run <id>/<name> "<question>"` (`--json`: one event a line) use the running
-daemon; Ctrl-C cancels. Exit 0 completed; 1 failed, expired, cancelled or `agent_refused`; 2 usage,
-`invalid_input` or `agent_not_found`; 3 no daemon or no agent runner.
+daemon; Ctrl-C cancels. Exit 0 completed; 1 failed, expired, cancelled or `AGENT_REFUSED`; 2 usage,
+`VALIDATION_ERROR` or `AGENT_NOT_FOUND`; 3 no daemon, no agent runner or `ENGINE_UNAVAILABLE`.
 
 ## update
 

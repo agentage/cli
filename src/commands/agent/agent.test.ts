@@ -104,11 +104,13 @@ describe('agent list and run', () => {
   });
 
   test('exit 2: a bad name or unknown agent; exit 3: no runner or no daemon', async () => {
-    const unknown = { success: false, error: { code: 'agent_not_found', message: 'no such' } };
+    const unknown = { success: false, error: { code: 'AGENT_NOT_FOUND', message: 'no such' } };
     const port = await daemon(unknown, 404);
     expect((await exec(port, ['run', 'memory', 'q'])).code).toBe(2);
     expect(await exec(port, ASK)).toMatchObject({ code: 2, err: 'no such\n' });
     expect((await exec(await daemon({}, 404), ASK)).code).toBe(3);
+    const off = { success: false, error: { code: 'ENGINE_UNAVAILABLE', message: 'Set a key.' } };
+    expect(await exec(await daemon(off, 503), ASK)).toMatchObject({ code: 3, err: 'Set a key.\n' });
     server?.close();
     expect((await exec(port, ASK)).code).toBe(3);
   });

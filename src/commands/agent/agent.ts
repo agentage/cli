@@ -17,13 +17,13 @@ export interface AgentListOptions {
   json?: boolean;
 }
 
-const USAGE = ['invalid_argument', 'invalid_input', 'agent_not_found'];
+const USAGE = ['invalid_argument', 'VALIDATION_ERROR', 'AGENT_NOT_FOUND'];
 const NO_DAEMON = ['daemon_unavailable', 'daemon_disabled', 'no_agent_runner'];
 
 export const exiting = <T>(run: () => Promise<T>): Promise<T> =>
   run().catch((err: unknown) => {
     if (USAGE.includes(codeOf(err))) setExit(2);
-    if (NO_DAEMON.includes(codeOf(err))) setExit(3);
+    if ([...NO_DAEMON, 'ENGINE_UNAVAILABLE'].includes(codeOf(err))) setExit(3);
     throw err;
   });
 

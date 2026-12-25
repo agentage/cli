@@ -43,9 +43,10 @@ const argOf = (args: unknown): string => {
 const toolLine = (start: RunEvent | undefined, done: RunEvent): string => {
   const secs = `${(Number(done['ms'] ?? 0) / 1000).toFixed(1)} s`;
   const tool = String(start?.['tool'] ?? done['call']).padEnd(13);
-  const failed = done['ok'] === false ? '  failed' : '';
-  return `  ${tool}  ${argOf(start?.['args']).padEnd(40)}${secs}${failed}`;
+  return `  ${tool}  ${argOf(start?.['args']).padEnd(40)}${secs}${done['ok'] === false ? '  failed' : ''}`;
 };
+
+const ENDS = ['run.completed', 'run.failed', 'run.cancelled', 'run.expired'];
 
 const runView = (write: (text: string) => void) => {
   const calls = new Map<unknown, RunEvent>();
@@ -82,15 +83,10 @@ const runView = (write: (text: string) => void) => {
     'message.delta': delta,
     message,
     'input.required': (e) => line(`  waits for a ${String(e['kind'])}; Ctrl-C cancels the run`),
-    'run.completed': summary,
-    'run.failed': summary,
-    'run.cancelled': summary,
-    'run.expired': summary,
+    ...Object.fromEntries(ENDS.map((type) => [type, summary])),
   };
   return (event: RunEvent): void => void handlers[event.type]?.(event);
 };
-
-const ENDS = ['run.completed', 'run.failed', 'run.cancelled', 'run.expired'];
 
 const refOf = (agent: string): AgentRef => {
   const [, id, name] = /^([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(agent) ?? [];

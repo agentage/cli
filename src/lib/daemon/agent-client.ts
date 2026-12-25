@@ -46,7 +46,7 @@ export const listAgents = async (port: number): Promise<AgentRow[]> => {
 // The runner names an unknown agent; any other 404 is a daemon with no runner.
 const refusal = async (res: Response): Promise<Error> => {
   const err = daemonFailure(res.status, await res.json().catch(() => null));
-  if (res.status !== 404 || err.code === 'agent_not_found') return err;
+  if (res.status !== 404 || err.code === 'AGENT_NOT_FOUND') return err;
   return new CliError('no_agent_runner', 'the daemon has no agent runner; run agentage update');
 };
 
