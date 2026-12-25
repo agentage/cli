@@ -194,6 +194,21 @@ jobs:
           echo "🎉 Successfully published ${{ needs.detect-changes.outputs.name }}@${{ needs.detect-changes.outputs.version }}" >> $GITHUB_STEP_SUMMARY
           echo "📦 Package URL: https://www.npmjs.com/package/${{ needs.detect-changes.outputs.name }}/v/${{ needs.detect-changes.outputs.version }}" >> $GITHUB_STEP_SUMMARY
 
+  # Starts the next step of the release chain in the kit; a failure reddens only this job.
+  chain:
+    name: 🔗 Dispatch kit chain
+    needs: [detect-changes, publish]
+    if: needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    permissions: {}
+
+    steps:
+      - name: Dispatch chain.yml in agentage/kit
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+          VERSION: ${{ needs.detect-changes.outputs.version }}
+        run: gh workflow run chain.yml --repo agentage/kit --ref master -f cli="$VERSION"
+
   summary:
     name: 📋 Publish Summary
     needs: [release-gate, detect-changes, verify, e2e-cli, publish]
