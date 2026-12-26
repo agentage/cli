@@ -155,7 +155,7 @@ jobs:
           fi
           PLAN=$(BUMP="$BUMP" node scripts/release-plan.mjs)
           echo "$PLAN" >> "$GITHUB_OUTPUT"
-          echo "Since ${LAST_TAG:-start}: feat=$FEAT code=$CODE deps=$DEPS kit=${KIT:-none} apphost=${APPHOST:-none} ->" $PLAN | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Since ${LAST_TAG:-start}: feat=$FEAT code=$CODE deps=$DEPS kit=${KIT:-none} apphost=${APPHOST:-none}${SHELL_VERSION:+ (shell $SHELL_VERSION)} ->" $PLAN | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Bump version
         id: bump

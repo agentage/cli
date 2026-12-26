@@ -1,5 +1,4 @@
-// Plans a release from BUMP (the auto decision) and the optional exact versions KIT and APPHOST;
-// --write sets the pins. --stale <what> <time> fails when a release is stuck.
+// Plans the pins (BUMP, KIT, APPHOST); --write sets them; --stale <what> <time> fails a stuck release.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const PINS = { kit: '@agentage/extension', apphost: '@agentage/apphost' };

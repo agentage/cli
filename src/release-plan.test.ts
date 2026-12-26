@@ -16,7 +16,15 @@ describe('release plan', () => {
   const run = (env: Record<string, string>, ...args: string[]) =>
     spawnSync(process.execPath, [SCRIPT, ...args], {
       cwd: dir,
-      env: { ...process.env, BUMP: 'skip', KIT: '', APPHOST: '', ...env },
+      env: {
+        ...process.env,
+        BUMP: 'skip',
+        KIT: '',
+        APPHOST: '',
+        SHELL_VERSION: '',
+        NOW: '',
+        ...env,
+      },
       encoding: 'utf8',
     });
 
