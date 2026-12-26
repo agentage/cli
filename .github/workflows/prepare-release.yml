@@ -3,7 +3,7 @@ name: Prepare Release
 # Opens the chore(release) PR and arms auto-merge. The PR gate verifies it like
 # any PR, auto-merge lands it, release.yml publishes on the merge. The PR is
 # authored with PAT_TOKEN so pull_request workflows fire (GITHUB_TOKEN PRs fire
-# nothing). Runs daily, and the kit release dispatches it with `kit`.
+# nothing). Runs daily, and the kit release dispatches it with `kit` and `apphost`.
 # No direct push, no secrets beyond the PAT. Red run = the alarm.
 on:
   schedule:
@@ -17,6 +17,9 @@ on:
         default: auto
       kit:
         description: 'exact @agentage/extension version to pin in this release'
+        type: string
+      apphost:
+        description: 'exact @agentage/apphost version to pin in this release'
         type: string
       dry_run:
         description: 'print the planned bump and pin, open no PR'
@@ -35,12 +38,13 @@ env:
   TAG_GLOB: 'v[0-9]*' # obsidian plugins: '[0-9]*.[0-9]*.[0-9]*' (bare tags)
   TAG_PREFIX: 'v' # obsidian plugins: '' (tag == manifest version)
   KIT: ${{ inputs.kit }}
+  APPHOST: ${{ inputs.apphost }}
 
 jobs:
   prepare:
     name: Open release PR
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
         with:
@@ -52,13 +56,55 @@ jobs:
           node-version: '22'
           cache: npm
 
+      # Bad input fails here, before any wait.
+      - name: Check the pins
+        if: inputs.kit || inputs.apphost
+        run: node scripts/release-plan.mjs
+
+      - name: Wait until the pinned versions are on npm
+        if: inputs.kit || inputs.apphost
+        run: |
+          on_npm() {
+            for _ in $(seq 20); do
+              npm view "$1@$2" version --prefer-online 2>/dev/null | grep -qxF "$2" && return 0
+              sleep 15
+            done
+            echo "::error::$1@$2 is not on npm"; return 1
+          }
+          [ -z "$KIT" ] || on_npm @agentage/extension "$KIT"
+          if [ -n "$APPHOST" ]; then
+            on_npm @agentage/apphost "$APPHOST"
+            SHELL_VERSION=$(npm view "@agentage/apphost@${APPHOST}" dependencies --json | jq -r '."@agentage/shell-dashboard"')
+            echo "SHELL_VERSION=${SHELL_VERSION}" >> "$GITHUB_ENV"
+          fi
+
+      # The kit dispatches once: give a release in flight 15 minutes to merge and tag.
+      - name: Wait for a release in flight
+        if: (inputs.kit || inputs.apphost) && !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: |
+          for _ in $(seq 30); do
+            git fetch -q --tags origin master
+            git merge -q --ff-only FETCH_HEAD
+            PLAN=$(node scripts/release-plan.mjs)
+            grep -q '_changed=true' <<<"$PLAN" || exit 0
+            OPEN=$(gh pr list --state open --json headRefName --jq '[.[] | select(.headRefName | startswith("release/"))] | length')
+            V=$(node -p "require('./package.json').version")
+            [ "$OPEN" = "0" ] && git rev-parse -q --verify "refs/tags/${TAG_PREFIX}${V}" >/dev/null && exit 0
+            sleep 30
+          done
+
+      # Both skips turn red after 24 hours (release-plan.mjs --stale): the release is stuck.
       - name: Skip if a release PR is already open
         id: guard
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          OPEN=$(gh pr list --state open --json headRefName --jq '[.[] | select(.headRefName | startswith("release/"))] | length')
-          if [ "$OPEN" != "0" ]; then
+          SINCE=$(gh pr list --state open --json headRefName,createdAt --jq '[.[] | select(.headRefName | startswith("release/")) | .createdAt] | sort | first // empty')
+          if [ -n "$SINCE" ]; then
+            [ "$DRY_RUN" = "true" ] || node scripts/release-plan.mjs --stale "the open release PR" "$SINCE"
             echo "A release PR is already open - its gate is red or auto-merge is off. Fix that first." | tee -a "$GITHUB_STEP_SUMMARY"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
@@ -66,30 +112,25 @@ jobs:
       - name: Skip while the current version is still unpublished (no tag yet)
         id: pending
         if: steps.guard.outputs.skip != 'true'
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           V=$(node -p "require('./package.json').version")
           if ! git rev-parse -q --verify "refs/tags/${TAG_PREFIX}${V}" >/dev/null; then
+            SINCE=$(git log -1 --format=%cI -S"\"version\": \"${V}\"" -- package.json)
+            [ "$DRY_RUN" = "true" ] || node scripts/release-plan.mjs --stale "untagged version ${V}" "$SINCE"
             echo "Version ${V} has no tag - its release.yml publish has not landed. Not bumping again; run release.yml." | tee -a "$GITHUB_STEP_SUMMARY"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # A skip here would drop the pin for good: the daily run has no kit input.
-      - name: Fail when a kit pin is blocked
-        if: inputs.kit && !inputs.dry_run && (steps.guard.outputs.skip == 'true' || steps.pending.outputs.skip == 'true')
+      # A skip here would drop the pin for good: the daily run has no inputs.
+      - name: Fail when a pin is blocked
+        if: (inputs.kit || inputs.apphost) && !inputs.dry_run && (steps.guard.outputs.skip == 'true' || steps.pending.outputs.skip == 'true')
         run: |
-          [ "$KIT" = "$(node -p "require('./package.json').dependencies['@agentage/extension']")" ] && exit 0
-          echo "::error::kit ${KIT} is not pinned: a release is in flight. Dispatch again after it is published."
+          PLAN=$(node scripts/release-plan.mjs)
+          grep -q '_changed=true' <<<"$PLAN" || exit 0
+          echo "::error::kit ${KIT:-unchanged}, apphost ${APPHOST:-unchanged} not pinned: a release is in flight. Dispatch again after it is published."
           exit 1
-
-      - name: Wait until the kit version is on npm
-        if: inputs.kit
-        run: |
-          [[ "$KIT" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::kit must be x.y.z"; exit 1; }
-          for _ in $(seq 20); do
-            npm view "@agentage/extension@${KIT}" version --prefer-online 2>/dev/null | grep -qxF "$KIT" && exit 0
-            sleep 15
-          done
-          echo "::error::@agentage/extension@${KIT} is not on npm"; exit 1
 
       - name: Decide bump
         id: decide
@@ -114,7 +155,7 @@ jobs:
           fi
           PLAN=$(BUMP="$BUMP" node scripts/release-plan.mjs)
           echo "$PLAN" >> "$GITHUB_OUTPUT"
-          echo "Since ${LAST_TAG:-start}: feat=$FEAT code=$CODE deps=$DEPS kit=${KIT:-none} ->" $PLAN | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Since ${LAST_TAG:-start}: feat=$FEAT code=$CODE deps=$DEPS kit=${KIT:-none} apphost=${APPHOST:-none}${SHELL_VERSION:+ (shell $SHELL_VERSION)} ->" $PLAN | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Bump version
         id: bump
@@ -138,6 +179,9 @@ jobs:
           NOTE=""
           if [ "${{ steps.decide.outputs.kit_changed }}" = "true" ]; then
             NOTE=" Pins @agentage/extension ${KIT} (was ${{ steps.decide.outputs.kit_from }})."
+          fi
+          if [ "${{ steps.decide.outputs.apphost_changed }}" = "true" ]; then
+            NOTE="${NOTE} Pins @agentage/apphost ${APPHOST} (was ${{ steps.decide.outputs.apphost_from }})."
           fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
