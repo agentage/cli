@@ -1,7 +1,7 @@
 import { isRecord, readJson } from '../../lib/fs/json-file.js';
 import { commandsPath } from '../paths.js';
 import { type DiscoveredExtension } from './discover.js';
-import { CORE_COMMANDS } from './manifest.js';
+import { CORE_VERBS } from './manifest.js';
 
 // A command of a kit-shaped extension that runs only as `agentage {id} {name}`.
 export interface Namespaced {
@@ -27,7 +27,7 @@ export const readHeld = (): Map<string, string> =>
 
 // Core commands and every extension id are namespaces; 1.0 commands are named after their id.
 const takenNames = (extensions: DiscoveredExtension[]): Map<string, string> => {
-  const taken = new Map(CORE_COMMANDS.map((name) => [name, 'is a core command']));
+  const taken = new Map(CORE_VERBS.map((name) => [name, 'is a core command']));
   for (const ext of extensions.filter((e) => e.id !== null)) {
     const why = `is taken by extension ${ext.id}`;
     taken.set(ext.id ?? '', why);

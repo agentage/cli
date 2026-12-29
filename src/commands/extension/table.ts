@@ -8,3 +8,10 @@ export const table = (rows: string[][]): string[] => {
       .trimEnd()
   );
 };
+
+// Whole characters only, so an emoji is never split.
+export const cut = (text: string, room: number): string => {
+  const chars = Array.from(text);
+  if (chars.length <= room) return text;
+  return room > 3 ? `${chars.slice(0, room - 3).join('')}...` : '';
+};

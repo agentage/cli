@@ -1,3 +1,4 @@
+import { cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { type RunCommandOptions } from '@agentage/extension/tool';
 import { afterEach, describe, expect, vi } from 'vitest';
@@ -140,6 +141,24 @@ describe('a command name someone else has: only agentage <id> <command> runs it'
     ]);
   });
 
+  test('an extension with the id logs leaves agentage logs alone and keeps its own verb', async ({
+    dir,
+  }) => {
+    cpSync(fixture('probe'), dir.at('dev/logs'), { recursive: true });
+    const manifest = dir.json('dev/logs/package.json');
+    const agentageBlock = { ...(manifest['agentage'] as object), id: 'logs' };
+    dir.write('dev/logs/package.json', {
+      ...manifest,
+      name: '@agentage/extension-logs',
+      agentage: agentageBlock,
+    });
+    dir.machine({ '@agentage/extension-logs': dir.at('dev/logs') });
+    const kit = fakeKit();
+    const ran = await agentage({ kitTool: kit.tool }, 'ping');
+    expect(ran).toMatchObject({ code: 0, err: '', lines: ['ping'] });
+    expect((await agentage({ kitTool: kit.tool }, 'logs', '--help')).out).toContain('--trace');
+  });
+
   test('the holder commands.json names keeps agentage ping, whatever the order on disk', async ({
     dir,
   }) => {
@@ -155,7 +174,7 @@ describe('a command name someone else has: only agentage <id> <command> runs it'
     const nope = await agentage({ kitTool: fakeKit().tool }, 'nope');
     expect(nope.code).toBe(2);
     expect(nope.err).toBe(
-      "error: unknown command 'nope'\ncore: setup, status, update, daemon, config, agent, extension\n" +
+      "error: unknown command 'nope'\ncore: setup, status, update, daemon, config, agent, logs, extension\n" +
         'probe: ping\npong: pong ping, pong status\n'
     );
   });

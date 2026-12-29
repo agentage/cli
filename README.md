@@ -26,6 +26,7 @@ Each command has `--help`. The full reference is [docs/reference.md](docs/refere
 | `agentage config`              | List, get, set or unset the settings and secrets of extensions           |
 | `agentage agent list \| run`   | Show the agents of the extensions on the daemon, or ask one a question   |
 | `agentage agent runs \| show`  | List the runs of the agents, or read one run                             |
+| `agentage logs`                | Search the logs of the extensions on the hosts; only for admins          |
 | `extension install <name>`     | Install an extension (`<id>`, `<id>@<version>` or a folder) and run it   |
 | `extension list`               | Show each installed extension: id, version, source, state                |
 | `extension update [id]`        | Move each market extension, or one, to its newest version                |

@@ -1,7 +1,7 @@
 # CLAUDE.md - @agentage/cli
 
 The `agentage` command (npm `@agentage/cli`). Core commands: `setup` (OAuth sign-in), `status`,
-`update`, `daemon`, `config`, `agent` and `extension`. Human docs are in [README.md](README.md); flags and exit
+`update`, `daemon`, `config`, `agent`, `logs` and `extension`. Human docs are in [README.md](README.md); flags and exit
 codes in [docs/reference.md](docs/reference.md); the extension author guide in
 [docs/extensions.md](docs/extensions.md); profiles in [docs/profiles.md](docs/profiles.md). Do
 not repeat them here.
@@ -34,8 +34,9 @@ Each row names the doc first, then the code that proves it. Read the doc before 
   install): `docs/reference.md` "Repo markets"; `src/lib/market/`,
   `src/commands/extension/market.ts`, `install-repo.ts`, `lifecycle-repo.ts`, `available.ts`,
   `src/commands/daemon/repo-installer.ts`.
-- The MCP tools of an extension on its host (list, call, paging) and the short token for them (no doc):
-  `src/core/host-client/`, `src/lib/auth/extension-access.ts`, `extension-token.ts`.
+- The MCP tools of an extension on its host (list, call, paging), the short token for them, and the
+  command `logs`: `docs/reference.md` "logs"; `src/core/host-client/`, `src/commands/logs/`,
+  `src/lib/auth/extension-access.ts`, `extension-token.ts`.
 - The other `extension` subcommands (doctor, check, build, release, up, down, token):
   `docs/reference.md`; `src/commands/extension/` (`check` is in `build.ts`, `down` and `token`
   in `up.ts`), `src/lib/net/market.ts`.

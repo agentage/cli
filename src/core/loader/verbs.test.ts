@@ -86,3 +86,11 @@ describe('commands.json: who held each verb after the last install', () => {
     expect(readHeld().size).toBe(0);
   });
 });
+
+describe('a core command whose name an extension may have as its id', () => {
+  it('keeps its verb: logs of a kit extension runs only with its id', () => {
+    const verbs = claimVerbs([ext('my-notes', ['logs'])], none);
+    expect(verbs.top.size).toBe(0);
+    expect(verbs.namespaced[0]).toMatchObject({ name: 'logs', why: 'is a core command' });
+  });
+});

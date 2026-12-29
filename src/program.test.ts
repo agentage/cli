@@ -32,6 +32,7 @@ const makeDeps = (over: Partial<ProgramDeps> = {}) => {
       runs: vi.fn(async () => undefined),
       show: vi.fn(async () => undefined),
     },
+    logs: vi.fn(async () => undefined),
     market: {
       add: vi.fn(async () => undefined),
       list: vi.fn(async () => undefined),
@@ -204,6 +205,7 @@ describe('createProgram', () => {
         'daemon',
         'config',
         'agent',
+        'logs',
         'extension',
       ]);
     }

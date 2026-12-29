@@ -905,7 +905,7 @@ core commands, then each extension's:
 
 ```
 error: unknown command 'nope'
-core: setup, status, update, daemon, config, agent, extension
+core: setup, status, update, daemon, config, agent, logs, extension
 hello: hello
 world: world
 ```
@@ -1112,6 +1112,30 @@ Exit 0 done (`show` of a failed run too); 1 a run that `run` started failed, exp
 or `AGENT_REFUSED`; 2 usage, `VALIDATION_ERROR`, `AGENT_NOT_FOUND`, `RUN_NOT_FOUND` or
 `run_not_found`; 3 no daemon, no agent runner or `ENGINE_UNAVAILABLE`.
 
+## logs
+
+```bash
+agentage logs --extension catalog --part worker --since 2h   # the last pass of a worker
+agentage logs --trace <agcid>                                # one request on every host
+agentage logs --extension memory --level error --since 1d    # the errors of one extension
+agentage logs --extension catalog --fields job:enrich --jsonl
+```
+
+Searches the logs of the extensions that run on the hosts of the site. It is for admins only: any
+other account gets `agentage logs is for admins only.` and exit 1. It uses the sign-in of `setup`
+and asks for a short token on each run, which is never stored.
+
+Filters: `--extension`, `--part`, `--level`, `--kind`, `--host`, `--apphost`, `--q` (text in the
+message), `--fields` (at most 4 `key:value` pairs, all must match; needs `--extension`), `--since`
+and `--until` (`30m`, `1h`, `7d` or an ISO time with its zone). `--trace <agcid>` shows one request,
+oldest row first, from the last 30 days. Without flags it shows the newest 100 rows of the last
+hour; `--order asc` turns the order and `--limit <n>` reads more pages.
+
+The table shows the time (UTC), level, extension and part, message and the short fields of a row,
+cut to the terminal width. `--json` prints one object `{ rows, nextCursor? }` and `--jsonl` one row
+a line. Both keep every field. A failure goes only to stderr; a usage error with
+`--json` is the error object, as for every command.
+
 ## update
 
 ```bash
@@ -1261,7 +1285,7 @@ exits 1 with the error object, code `usage`, and the usage line on stderr.
 it fails with `confirmation_required`. `extension remove --purge` with `--json` needs `--yes`, else
 `confirmation_required`.
 
-`status`, `extension doctor` and `check`, and `setup` with `--dry-run` or `--check`, keep
+`logs` prints its own JSON (see [logs](#logs)). `status`, `extension doctor` and `check`, and `setup` with `--dry-run` or `--check`, keep
 their own JSON (described under each command) because tools read it today. An error they hit
 before printing anything is the error object; after the report it stays a red line on stderr and
 exit 1. A command an extension adds takes its own `--json`, which the extension owns.

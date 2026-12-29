@@ -27,6 +27,7 @@ import { runExtensionSetup } from './commands/extension/setup.js';
 import { reporting, reportInstallations } from './commands/extension/report.js';
 import { localUpDeps, runLocalUp } from './commands/extension/up-run.js';
 import { runExtensionDown, runExtensionToken, runExtensionUp } from './commands/extension/up.js';
+import { runLogs } from './commands/logs/logs.js';
 import { runStatus, statusDeps } from './commands/status/status.js';
 import { runUpdate, cliStepDeps } from './commands/update/update.js';
 import { runUpdateChild, type ExtensionStepDeps } from './commands/update/update-extensions.js';
@@ -154,6 +155,7 @@ export const defaultDeps: ProgramDeps = {
     runs: (opts) => runAgentRuns(opts, agentDeps),
     show: (opts) => runAgentShow(opts, agentDeps),
   },
+  logs: (opts) => runLogs(opts),
   market: {
     add: (opts) => runMarketAdd(opts, repo),
     list: (opts) => runMarketList(opts, repo),
