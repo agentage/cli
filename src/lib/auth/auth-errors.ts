@@ -25,3 +25,11 @@ const TERMINAL_GRANT_ERRORS = new Set(['invalid_grant', 'invalid_client']);
 // everything else (429, 5xx, network, redirect, unknown) is transient.
 export const isTerminalRefresh = (status: number, oauthError?: string): boolean =>
   status === 401 || (oauthError !== undefined && TERMINAL_GRANT_ERRORS.has(oauthError));
+
+// Signed in, but the account or this sign-in may not have the scope.
+export class NotAllowedError extends Error {
+  constructor(readonly scope: string) {
+    super(`this account has no access to ${scope}`);
+    this.name = 'NotAllowedError';
+  }
+}

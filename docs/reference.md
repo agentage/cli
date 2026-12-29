@@ -1180,7 +1180,7 @@ The cli's own codes:
 `daemon_unresponsive`, `disk_full`, `error` (any other), `extension_failed`, `integrity_drift`,
 `invalid_argument`, `invalid_manifest`, `market_auth`, `market_failed`, `market_timeout`,
 `market_unreachable`, `needed_by_dependents`, `network_unavailable`, `no_agent_runner`, `no_discovery`,
-`no_manifest`, `no_market`, `not_conforming`,
+`no_manifest`, `no_market`, `not_allowed`, `not_conforming`,
 `not_installed`, `permission_denied`, `port_in_use`, `profile_invalid`,
 `release_refused`, `run_failed`, `run_not_found`,
 `secret_refused`, `stop_failed`, `timeout`, `token_request_failed`,
@@ -1196,6 +1196,7 @@ The cli's own codes:
 | `market_timeout`      | the market did not answer in 10 s (the site's discovery document: 5 s)                                                                                                                                                 |
 | `network_unavailable` | another outbound call could not connect; the message names the host and why                                                                                                                                            |
 | `timeout`             | another outbound call did not answer in its time. After an install, the daemon may still run it and shows no row until it ends: the message says so and names `agentage daemon status`, which lists it under `pending` |
+| `not_allowed`         | the account, or this sign-in, may not use an extension on its host                                                                                                                                                     |
 | `permission_denied`   | a file or folder (the config folder, a log) may not be read or written                                                                                                                                                 |
 | `disk_full`           | a write failed: no space left on the disk, or over the quota                                                                                                                                                           |
 | `already_installed`   | `install` of an id that the daemon runs from another folder                                                                                                                                                            |
