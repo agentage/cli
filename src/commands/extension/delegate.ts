@@ -6,7 +6,7 @@ import { installedExtensions } from '../../core/loader/installed.js';
 import { loadSet, scan } from '../../core/loader/scan.js';
 import { claimVerbs, commandNames, readHeld, type Verbs } from '../../core/loader/verbs.js';
 import { NO_MACHINE, readMachine } from '../../core/profile/machine.js';
-import { registerKit, stub } from './kit-commands.js';
+import { hasCommand, registerKit, stub } from './kit-commands.js';
 import { kitCheck, loadKitTool, type LoadKitTool } from './kit-tool.js';
 
 type Run = (opts: unknown) => Promise<void>;
@@ -46,7 +46,7 @@ const unknownCommand =
   };
 
 const registerApi = (program: Command, ext: DiscoveredExtension, run: (name: string) => Run) => {
-  for (const name of ext.commands)
+  for (const name of ext.commands.filter((n) => !hasCommand(program, n)))
     stub(program, name, `from the ${ext.id} extension`, run(name)).helpGroup(`${ext.id}:`);
 };
 

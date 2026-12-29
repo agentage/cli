@@ -6,7 +6,7 @@ import {
   type RunRow,
 } from '../../lib/daemon/agent-client.js';
 import { CliError, isJsonRun, WithMeta } from '../../lib/json-output.js';
-import { table } from '../extension/table.js';
+import { cut, table } from '../extension/table.js';
 import { refOf } from './agent-run.js';
 import { exiting, type AgentDeps } from './agent.js';
 import { duration, startTime } from './run-format.js';
@@ -50,12 +50,6 @@ const cells = (row: RunRow): string[] => [
   startTime(row.startedAt),
   typeof row.ms === 'number' ? duration(row.ms) : '-',
 ];
-
-const cut = (text: string, room: number): string => {
-  const chars = Array.from(text);
-  if (chars.length <= room) return text;
-  return room > 3 ? `${chars.slice(0, room - 3).join('')}...` : '';
-};
 
 // One width for the last cell, so that every title starts in the same column.
 const aligned = (rows: string[][]): string[][] => {

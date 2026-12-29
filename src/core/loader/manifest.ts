@@ -23,6 +23,8 @@ export const CORE_COMMANDS = [
   'remove',
   'help',
 ];
+// Core commands whose name an extension may still have as its id.
+export const CORE_VERBS = [...CORE_COMMANDS, 'auth', 'daemon', 'agent', 'logs'];
 const DEVICE_NAMES = ['con', 'prn', 'aux', 'nul'].concat(
   ...Array.from({ length: 10 }, (_, n) => [`com${n}`, `lpt${n}`])
 );

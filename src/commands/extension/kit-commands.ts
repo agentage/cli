@@ -46,6 +46,9 @@ export const stub = (parent: Command, name: string, summary: string, run: Run): 
     .allowExcessArguments()
     .action(run);
 
+export const hasCommand = (program: Command, name: string): boolean =>
+  program.commands.some((command) => command.name() === name);
+
 // `agentage {id}` alone prints its commands from the manifest; an unknown one is usage.
 const groupOf = (program: Command, id: string): Command =>
   program
@@ -64,11 +67,12 @@ export const registerKit = (
   { argv, wrap, tool }: KitRegistration
 ): void => {
   const id = ext.id ?? '';
-  const group = groupOf(program, id);
+  // An extension may have the id of a core command (logs): the core command keeps the name.
+  const group = hasCommand(program, id) ? undefined : groupOf(program, id);
   const run = (name: string, words: number) =>
     wrap(() => runKit(tool, ext.dir, name, argv.slice(2 + words)));
   for (const { name, summary } of ext.kitCommands) {
-    stub(group, name, summary, run(name, 2));
+    if (group) stub(group, name, summary, run(name, 2));
     if (verbs.top.get(name) === ext.pkg)
       stub(program, name, summary, run(name, 1)).helpGroup(`${id}:`);
   }

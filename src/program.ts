@@ -35,6 +35,7 @@ import {
   type ExtensionTokenOptions,
   type ExtensionUpFlags,
 } from './commands/extension/up.js';
+import { registerLogs, type LogsOptions } from './commands/logs/logs.js';
 import { registerStatus, type StatusOptions } from './commands/status/status.js';
 import { registerUpdate, type UpdateOptions } from './commands/update/update.js';
 import { takeExit } from './lib/exit-code.js';
@@ -78,6 +79,7 @@ export interface ProgramDeps {
     runs: Run<AgentRunsOptions>;
     show: Run<AgentShowOptions>;
   };
+  logs: Run<LogsOptions>;
   market: MarketRuns;
   daemon: Record<'start' | 'status' | 'stop' | 'restart' | 'run', Run<DaemonOptions>>;
   config: {
@@ -175,6 +177,7 @@ export const createProgram = (
     runs: withAction(deps, deps.agent.runs),
     show: withAction(deps, deps.agent.show),
   });
+  registerLogs(program, withAction(deps, deps.logs));
   addExtensions(program, deps, argv);
   return program;
 };
