@@ -12,7 +12,7 @@ const ROWS = [
   {
     ...{ id: 'a', ts: '2026-12-29T20:23:01.123Z', level: 'info', kind: 'job', msg: 'job done' },
     ...{ extension: 'catalog', part: 'worker', status: 0, ms: 1500 },
-    fields: { job: 'enrich', agentage: { apphost: 'catalog' }, empty: '' },
+    fields: { ms: 1500, job: 'enrich', agentage: { apphost: 'catalog' }, empty: '' },
   },
   {
     ...{ id: 'b', ts: '2026-12-29T20:22:00.000Z', level: 'error', kind: 'error', status: 0, ms: 0 },

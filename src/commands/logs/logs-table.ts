@@ -34,7 +34,8 @@ const errorType = (fields: Record<string, unknown>): unknown => {
 const fieldsOf = (row: HostRow): string => {
   const fields = isRecord(row['fields']) ? row['fields'] : {};
   const result = { status: row['status'] || '', ms: row['ms'] || '', error: errorType(fields) };
-  return [...Object.entries(result), ...Object.entries(fields)]
+  const short = Object.fromEntries(Object.entries(fields).filter(isShort));
+  return Object.entries({ ...result, ...short })
     .filter(isShort)
     .map(([key, value]) => `${clean(key)}=${cut(clean(value), VALUE_MAX)}`)
     .join(' ');
