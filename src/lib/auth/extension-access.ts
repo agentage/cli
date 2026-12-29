@@ -1,3 +1,4 @@
+import { CliError } from '../json-output.js';
 import { discoverTarget } from '../net/discovery.js';
 import { siteFqdn } from '../net/origins.js';
 import { AuthRequiredError } from './auth-errors.js';
@@ -23,7 +24,8 @@ export const extensionAccess = async (
   const { links, platform } = await discoverTarget(fqdn);
   if (detectEnvMismatch(auth, fqdn, links.auth))
     throw new AuthRequiredError(`signed in to ${auth.siteFqdn}, not to ${fqdn}`);
-  if (!platform) throw new Error(`the discovery document of ${fqdn} gave no platform`);
+  if (!platform)
+    throw new CliError('no_discovery', `the discovery document of ${fqdn} gave no platform`);
   const token = cachedToken(() => requestExtensionToken(auth, links, extension, access));
   return { host: platform.url, scope: `${extension}:${access}`, token };
 };

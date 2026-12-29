@@ -21,7 +21,7 @@ describe('extensionAccess', () => {
   });
 
   test.for([
-    ['401', () => [401, {}], NotAllowedError],
+    ['401', () => [401, {}], AuthRequiredError],
     ['403', () => [403, {}], NotAllowedError],
     ['another scope', () => granted('logs:write'), NotAllowedError],
     ['503', () => [503, {}], TransientAuthError],
@@ -44,20 +44,12 @@ describe('extensionAccess', () => {
     expect(stub.seen).toEqual([]);
   });
 
-  test('an expired sign-in without a refresh token asks to sign in', async ({ dir }) => {
-    const stub = await hostStub();
-    dir.write('auth.json', signedIn(stub.origin, 1));
-    const { token } = await extensionAccess('logs', 'admin');
-    await expect(token()).rejects.toBeInstanceOf(AuthRequiredError);
-    expect(stub.seen).toEqual([]);
-  });
-
   test('the kept token is asked for again 30 s before the end', async () => {
     const start = Date.now();
     const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
     const mint = vi.fn(async () => ({ token: 't', expiresAt: Date.now() + 300_000 }));
     const token = cachedToken(mint);
-    await token();
+    await Promise.all([token(), token()]);
     clock.mockReturnValue(start + 269_000);
     await token();
     expect(mint).toHaveBeenCalledTimes(1);

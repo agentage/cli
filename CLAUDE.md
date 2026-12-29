@@ -34,7 +34,7 @@ Each row names the doc first, then the code that proves it. Read the doc before 
   install): `docs/reference.md` "Repo markets"; `src/lib/market/`,
   `src/commands/extension/market.ts`, `install-repo.ts`, `lifecycle-repo.ts`, `available.ts`,
   `src/commands/daemon/repo-installer.ts`.
-- The MCP tools of an extension on its host (list, call, paging) and the short token for them:
+- The MCP tools of an extension on its host (list, call, paging) and the short token for them (no doc):
   `src/core/host-client/`, `src/lib/auth/extension-access.ts`, `extension-token.ts`.
 - The other `extension` subcommands (doctor, check, build, release, up, down, token):
   `docs/reference.md`; `src/commands/extension/` (`check` is in `build.ts`, `down` and `token`

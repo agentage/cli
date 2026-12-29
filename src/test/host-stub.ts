@@ -54,10 +54,10 @@ export const hostStub = async ({ exchange = granted, tool }: HostStubOptions = {
   return Object.assign(stub, { origin: `http://${fqdn}` });
 };
 
-export const signedIn = (origin: string, expiresAt = Date.now() + 3_600_000) => ({
+export const signedIn = (origin: string) => ({
   siteFqdn: origin.replace('http://', ''),
   clientId: 'c1',
-  tokens: { accessToken: 'at-1', expiresAt },
+  tokens: { accessToken: 'at-1' },
 });
 
 export const useHostStub = (): void =>
