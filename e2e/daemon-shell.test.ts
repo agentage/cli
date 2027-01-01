@@ -1,6 +1,6 @@
 /**
  * @offline - the daemon serves the shell package of @agentage/apphost (shell-dashboard 0.7.12): rendered
- * in Chromium, the page names that version and the nav foot holds the account area.
+ * in Chromium, the page names that version and, signed out, says to run agentage setup.
  */
 import { expect, test } from '@playwright/test';
 import { freePort } from './core/daemon.js';
@@ -23,11 +23,12 @@ test.afterAll(async () => {
   machine.cleanup();
 });
 
-test('the daemon serves shell 0.7.12: the account area sits in the nav foot @offline', async ({
+test('the daemon serves shell 0.7.12: signed out, the page says to run agentage setup @offline', async ({
   page,
 }) => {
   await page.goto(`${url}/`);
   await expect(page.locator('meta[name="agentage-shell"]')).toHaveAttribute('content', '0.7.12');
-  const foot = page.locator('.foot[data-shell-area="account"]');
-  await expect(foot).toBeVisible();
+  const signIn = page.locator('[data-page="sign-in"]');
+  await expect(signIn.getByRole('heading', { name: 'Sign in from a terminal' })).toBeVisible();
+  await expect(signIn.getByText('agentage setup', { exact: true })).toBeVisible();
 });
