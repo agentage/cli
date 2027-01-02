@@ -7,7 +7,7 @@ export const OPT_IN = 'agentagePublishFromPrivateRepo';
 
 export const amber = (line: string): void => console.log(`AMBER ${line}`);
 
-const optedIn = (pkg: ExtensionPackage): boolean => {
+export const optedIn = (pkg: ExtensionPackage): boolean => {
   const config = pkg['publishConfig'] as { access?: unknown } | undefined;
   return config?.access === 'public' && pkg[OPT_IN] === true;
 };

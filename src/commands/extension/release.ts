@@ -4,6 +4,7 @@ import { addJson, CliError } from '../../lib/json-output.js';
 import { loadKitTool, type LoadKitTool } from './kit-tool.js';
 import { runChangedRelease } from './release-changed.js';
 import { execIn, imagesOf, releaseGuard, type Exec } from './release-guard.js';
+import { npmSource, optedIn } from './release-npm.js';
 import {
   attach,
   buildImages,
@@ -64,6 +65,8 @@ export const runExtensionRelease = async (
   const run = scoped(deps.exec(dir, timeout), secrets);
   const isPrivate = pkg['private'] === true;
   await preflight(run, pkg, tag, sha, isPrivate);
+  // Only an opted-in package can come from a private repo, so only it reads the visibility.
+  const source = !isPrivate && optedIn(pkg) ? await npmSource(run, repo, pkg) : undefined;
   const { id } = pkg.agentage;
   const { parts, oneImage } = imagesOf(pkg);
   const g = { dir, tag, sha, repo, id, version: pkg.version, parts, oneImage };
@@ -78,7 +81,8 @@ export const runExtensionRelease = async (
       run,
       scoped(deps.exec(dir, PUBLISH_SECONDS), secrets),
       pkg,
-      secrets['npm']?.['NPM_TOKEN']
+      secrets['npm']?.['NPM_TOKEN'],
+      source?.privateRepo
     );
   return { id, version: pkg.version, tag, built: build, published: !isPrivate };
 };
