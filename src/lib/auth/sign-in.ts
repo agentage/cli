@@ -133,6 +133,9 @@ export const signOut = async (deps: SignInDeps = defaultDeps): Promise<void> => 
   deps.log('Disconnected - local credentials removed.');
 };
 
+// The daemon's sign-out: the same steps, with nothing printed.
+export const quietSignOut = (): Promise<void> => signOut({ ...defaultDeps, log: () => undefined });
+
 const mismatchNote = (m: AuthEnvMismatch): string =>
   `Signed in to ${m.credentialFqdn} (${m.credentialEnv}), but this run targets ` +
   `${m.targetFqdn} (${m.targetEnv}) - signing you into ${m.targetEnv}.\n`;

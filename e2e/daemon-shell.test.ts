@@ -1,5 +1,5 @@
 /**
- * @offline - the daemon serves the shell package of @agentage/apphost (shell-dashboard 0.7.14): rendered
+ * @offline - the daemon serves the shell package of @agentage/apphost (shell-dashboard 0.7.15): rendered
  * in Chromium, the page names that version and, signed out, says to run agentage setup.
  */
 import { expect, test } from '@playwright/test';
@@ -23,11 +23,11 @@ test.afterAll(async () => {
   machine.cleanup();
 });
 
-test('the daemon serves shell 0.7.14: signed out, the page says to run agentage setup @offline', async ({
+test('the daemon serves shell 0.7.15: signed out, the page says to run agentage setup @offline', async ({
   page,
 }) => {
   await page.goto(`${url}/`);
-  await expect(page.locator('meta[name="agentage-shell"]')).toHaveAttribute('content', '0.7.14');
+  await expect(page.locator('meta[name="agentage-shell"]')).toHaveAttribute('content', '0.7.15');
   const signIn = page.locator('[data-page="sign-in"]');
   await expect(signIn.getByRole('heading', { name: 'Sign in from a terminal' })).toBeVisible();
   await expect(signIn.getByText('agentage setup', { exact: true })).toBeVisible();

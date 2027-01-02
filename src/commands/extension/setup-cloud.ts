@@ -62,7 +62,9 @@ export const accountSetup = async (deps: ProfileDeps): Promise<void> => {
 };
 
 // setup --disconnect: the account marks this machine disconnected, then it forgets the account.
-export const disconnect = async (deps: AccountSetupDeps): Promise<void> => {
+export const disconnect = async (
+  deps: Pick<AccountSetupDeps, 'account' | 'signOut'>
+): Promise<void> => {
   const machine = readMachine();
   const account = await deps.account();
   const platform = account === null ? null : await account.platform().catch(() => null);

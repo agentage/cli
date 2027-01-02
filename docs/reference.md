@@ -94,6 +94,7 @@ others) change only the daemon's `installation.json` (see
 account in `machine.json` as `accountId`; signed in to another account later, `setup` exits 1
 naming both accounts.
 `agentage setup --disconnect` forgets `accountId`, and the next `agentage setup` connects the machine to the account it signs in to.
+The **Sign out** button of the local dashboard does the same as `setup --disconnect`.
 
 This machine is also one of your account's machines: every signed-in `setup` registers it (its
 `machine.json` id and name, platform, `kind` `cli`, CLI version and `connected`) at the platform the site's
@@ -1011,6 +1012,11 @@ agentage daemon restart   # stop, then start; returns once no extension is start
 names when it answers, else it starts one, and it never prints the host token. A daemon started
 with `AGENTAGE_STARTED_BY=desktop` writes `startedBy: "desktop"` into `daemon.json`; unset or
 any other value writes `"cli"`.
+
+**Sign out** in the account menu of the local dashboard (`POST /shell/sign-out`, from the
+daemon's own page only) does what `agentage setup --disconnect` does, with nothing printed. The
+daemon keeps running, the dashboard shows its sign-in page, and a later sign-in works as before. A
+sign-out that fails answers 500; you stay signed in unless `auth.json` was already removed.
 
 `daemon restart` waits up to 60 s for every extension to leave `starting`. When the wait runs
 out it prints `warning: still starting after 60 s: <ids>` and exits 0; `--json` gives
