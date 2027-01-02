@@ -679,7 +679,8 @@ one image with no record, and a re-run that finds `agentage-extension.json` with
 `-api`, `-mcp` or `-worker` is refused for such a package, and so is a one-image name the registry
 answers `denied` when `gh api /orgs/agentage/packages/container/<id>` shows another repo owns it (404 = a new name, go on; needs `packages: read`), before any image is pushed. If the one-image push fails
 after the part images are pushed, the version is used up: the guard refuses a re-run, release a new
-version. Last, `npm publish --access public --provenance --ignore-scripts`, skipped when the version is on npm.
+version. Last, `npm publish --access public --provenance --ignore-scripts`, skipped when the version is on npm
+(an opted-in package of a private repo publishes with `--provenance=false`, see below).
 Only an `E404` from `npm view` counts as not on npm; any other `npm view` error stops the release.
 When the direct publish is not authorized, or `NPM_TOKEN` is set and the name is new, it runs `npm
 stage publish` instead. `GH_TOKEN` (or `GITHUB_TOKEN`) goes only to `gh` and `NPM_TOKEN` only to
@@ -736,13 +737,17 @@ A private repo never puts its source on public npm by accident. Before the tag, 
 not `"private": true` reads `gh api repos/<owner>/<repo> --jq .private`: only `false` publishes.
 When the repo is private, npm is skipped unless `package.json` opts in with both
 `publishConfig.access` set to `"public"` and the top-level `"agentagePublishFromPrivateRepo": true`
-(top level: the kit refuses unknown keys under `agentage`); an answer that is not `true` or
+(top level: the kit refuses unknown keys under `agentage`). npm refuses provenance from a private
+repo, so the opted-in package is published, or staged, with `--provenance=false`, and the
+`PASS npm:` line says `without provenance (private repository)`; a public repo keeps
+`--provenance`. An answer that is not `true` or
 `false`, or a call that fails, fails that extension before its tag (`FAIL npm: cannot read whether
 <repo> is private`, exit 1); the next run retries with the same `N`. A skip prints one `AMBER npm: ...`
 line, the images and records still go out, the row reads `released, AMBER: npm skipped`,
 `published` is `false` and it alone does not make the exit code non-zero. A re-run of that commit
 resumes the version and reads the visibility again. The release without `--changed` (a `v*` tag)
-has no such check.
+reads the visibility only for an opted-in package, and publishes it from a private repo the same
+way; it never skips npm, and any other package keeps `--provenance`.
 
 The run ends with one table (`id`,
 `version`, `result`: `released`, `released, AMBER: npm skipped`, `failed`, `refused` or `unchanged`) and exits 1 when any failed

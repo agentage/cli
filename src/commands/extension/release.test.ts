@@ -28,6 +28,8 @@ interface World {
   publishTimesOut?: boolean;
   private?: boolean;
   pagesOnly?: boolean;
+  /** The package opts in, and GitHub names its repo private. */
+  privateRepo?: boolean;
 }
 
 const ran = (ok: boolean, text = ''): Ran =>
@@ -41,6 +43,7 @@ const world =
     calls.push(call);
     for (const name of Object.keys(env)) seen.push(`${cmd} ${name}`);
     if (call.startsWith('git merge-base')) return ran(!w.offMaster);
+    if (call.startsWith('gh api repos/')) return ran(true, `${Boolean(w.privateRepo)}\n`);
     if (call.startsWith('gh release download'))
       return w.record
         ? ran(true, JSON.stringify({ commit: SHA }))
@@ -77,13 +80,15 @@ const release = async (w: World = {}, env: Record<string, string> = ENV) => {
   const parts = w.pagesOnly
     ? { pages: true }
     : { pages: true, api: true, mcp: false, store: 'postgres' };
-  const pkg = validateManifest({
+  const optIn = { publishConfig: { access: 'public' }, agentagePublishFromPrivateRepo: true };
+  const manifest = validateManifest({
     name: NAME,
     version: '0.1.0',
     engines: { agentage: '^0.5' },
     agentage: { id: w.id ?? 'probe', parts },
     ...(w.private ? { private: true } : {}),
   });
+  const pkg = { ...manifest, ...(w.privateRepo ? optIn : {}) };
   const tool: Partial<KitTool> = {
     readManifest: async () => pkg,
     // Each compile cleans dist/ (a build script may), then the kit writes this build's record.
@@ -270,6 +275,14 @@ describe('extension release', () => {
     const run = await release({ uploadFails: true });
     expect(run.error).toBe('FAIL record: HTTP 403');
     expect(run.calls.some((c) => c.startsWith('npm publish'))).toBe(false);
+  });
+
+  test('a v* tag of an opted-in package in a private repo publishes without provenance', async () => {
+    const run = await release({ privateRepo: true });
+    expect(run.calls).toContain('npm publish --access public --provenance=false --ignore-scripts');
+    expect(run.lines.at(-1)).toBe(
+      `PASS npm: ${NAME}@0.1.0 published without provenance (private repository)`
+    );
   });
 
   test('a direct publish that is not authorized is staged for approval', async () => {

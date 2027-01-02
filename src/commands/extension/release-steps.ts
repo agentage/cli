@@ -98,21 +98,25 @@ export const publish = async (
   run: Exec,
   push: Exec,
   { name, version }: ExtensionPackage,
-  token?: string
+  token?: string,
+  privateRepo = false
 ) => {
   const cfg = await tokenConfig(token);
   const spec = `${name}@${version}`;
   if (await onNpm(run, [spec, 'version', ...cfg], spec))
     return step(`npm: ${spec} is already on npm`);
-  const flags = ['--access', 'public', '--provenance', '--ignore-scripts', ...cfg];
+  // npm refuses provenance from a private repo; an explicit false also beats publishConfig and env.
+  const provenance = privateRepo ? '--provenance=false' : '--provenance';
+  const note = privateRepo ? ' without provenance (private repository)' : '';
+  const flags = ['--access', 'public', provenance, '--ignore-scripts', ...cfg];
   const fresh = token !== undefined && !(await onNpm(run, [name, 'name', ...cfg], name));
-  if (!fresh && (await direct(push, spec, flags))) return step(`npm: ${spec} published`);
+  if (!fresh && (await direct(push, spec, flags))) return step(`npm: ${spec} published${note}`);
   const staged = await push('npm', ['stage', 'publish', ...flags]);
   if (!staged.ok) fail(`npm: ${staged.err}`);
   const why = fresh
     ? 'a new name has no trusted publisher'
     : 'direct publish not authorized: no validated trusted publisher';
-  step(`npm: ${spec} staged for approval (${why})`);
+  step(`npm: ${spec} staged for approval${note} (${why})`);
 };
 
 export const npmVersion = async (run: Exec): Promise<void> => {
