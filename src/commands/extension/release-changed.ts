@@ -4,7 +4,7 @@ import { CliError } from '../../lib/json-output.js';
 import type { ExtensionReleaseOptions, ReleaseDeps } from './release.js';
 import { writeCiCopy } from './release-folders.js';
 import { imagesOf, releaseGuard, type Exec, type GuardInput } from './release-guard.js';
-import { amber, npmRefusal } from './release-npm.js';
+import { amber, npmSource, type NpmSource } from './release-npm.js';
 import { fetchTags, git, planRelease, type Plan, type Planned } from './release-plan.js';
 import { rowsOf, summary, type Row } from './release-summary.js';
 import {
@@ -66,13 +66,13 @@ const prepare = async (s: Session, p: Planned): Promise<ExtensionPackage> => {
   return pkg;
 };
 
-type Npm = { dir: string; pkg: ExtensionPackage; refusal?: string };
+type Npm = { dir: string; pkg: ExtensionPackage; source?: NpmSource };
 
-const npmStep = async (s: Session, run: Exec, { dir, pkg, refusal }: Npm) => {
+const npmStep = async (s: Session, run: Exec, { dir, pkg, source }: Npm) => {
   if (pkg['private'] === true) return step('npm: private package, not published');
-  if (refusal) return amber(`npm: ${refusal}`);
+  if (source?.refusal) return amber(`npm: ${source.refusal}`);
   const push = scoped(s.deps.exec(dir, PUBLISH_SECONDS), s.secrets);
-  await publish(run, push, pkg, s.secrets['npm']?.['NPM_TOKEN']);
+  await publish(run, push, pkg, s.secrets['npm']?.['NPM_TOKEN'], source?.privateRepo);
 };
 
 // A released version is never rebuilt: the guard reuses its record, else it builds the images.
@@ -89,14 +89,15 @@ const releaseOne = async (s: Session, p: Planned, row: Row) => {
   const dir = join(s.root, p.rel);
   const run = scoped(s.deps.exec(dir, s.timeout), s.secrets);
   const isPrivate = pkg['private'] === true;
-  const refusal = isPrivate ? undefined : await npmRefusal(run, s.repo, pkg);
+  const source = isPrivate ? undefined : await npmSource(run, s.repo, pkg);
+  const refusal = source?.refusal;
   if (refusal) row.result = 'released, AMBER: npm skipped';
   if (!isPrivate && !refusal) await npmVersion(run);
   await committedBut(s)();
   const { id, version, tag } = p;
   const g = { dir, tag, sha: s.sha, repo: s.repo, id, version, ...imagesOf(pkg) };
   const records = await withTag(g, run, () => imagesStep(s, g, run));
-  await npmStep(s, run, { dir, pkg, refusal });
+  await npmStep(s, run, { dir, pkg, source });
   if (records.length > 0) await attach(run, tag, s.repo, records, s.sha);
   return { id, version, tag, built: records.length > 0, published: !isPrivate && !refusal };
 };

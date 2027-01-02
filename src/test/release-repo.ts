@@ -100,6 +100,8 @@ export interface World {
   refFails?: string;
   downloadFails?: string;
   npmFails?: string;
+  /** Only `npm publish` fails; `npm stage publish` still answers ok. */
+  publishFails?: string;
   /** Images the registry has: `docker manifest inspect` answers ok for them. */
   images?: string[];
   deleteFails?: string;
@@ -131,6 +133,7 @@ const gh = (w: World, args: string[]): Ran => {
 const npm = (w: World, args: string[]): Ran => {
   if (args[0] === '--version') return ran(true, '11.7.0\n');
   if (args[0] === 'view') return ran(false, 'E404');
+  if (args[0] === 'publish' && w.publishFails) return ran(false, w.publishFails);
   return w.npmFails ? ran(false, w.npmFails) : ran(true);
 };
 

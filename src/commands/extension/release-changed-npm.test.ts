@@ -41,6 +41,7 @@ describe('extension release --changed: npm from a private repo', () => {
     const run = await release({ dir: publicPackage() });
     expect(run.calls).toContain(VISIBILITY);
     expect(run.calls).toContain('npm publish --access public --provenance --ignore-scripts');
+    expect(run.lines).toContain('PASS npm: @agentage/extension-probe@2026.1122.1 published');
   });
 
   test('a private repo: npm is skipped with one AMBER line; images and record go out', async () => {
@@ -57,14 +58,30 @@ describe('extension release --changed: npm from a private repo', () => {
     ).toHaveLength(1);
   });
 
-  test('both opt-in fields publish from a private repo', async () => {
+  test('both opt-in fields publish from a private repo, without provenance', async () => {
     const extra = { publishConfig: { access: 'public' }, agentagePublishFromPrivateRepo: true };
     const run = await release({ dir: publicPackage(extra), w: { visibility: 'true' } });
     expect(run.error).toBeNull();
     expect(run.lines).toContain(
       `PASS npm: ${REPO} is private, @agentage/extension-probe opts in to public npm`
     );
-    expect(run.calls).toContain('npm publish --access public --provenance --ignore-scripts');
+    expect(run.calls).toContain('npm publish --access public --provenance=false --ignore-scripts');
+    expect(run.lines).toContain(
+      'PASS npm: @agentage/extension-probe@2026.1122.1 published without provenance (private repository)'
+    );
+  });
+
+  test('an unauthorized publish from a private repo is staged without provenance too', async () => {
+    const extra = { publishConfig: { access: 'public' }, agentagePublishFromPrivateRepo: true };
+    const w = { visibility: 'true', publishFails: 'E403' };
+    const run = await release({ dir: publicPackage(extra), w });
+    expect(run.error).toBeNull();
+    expect(run.calls).toContain(
+      'npm stage publish --access public --provenance=false --ignore-scripts'
+    );
+    expect(run.lines).toContain(
+      'PASS npm: @agentage/extension-probe@2026.1122.1 staged for approval without provenance (private repository) (direct publish not authorized: no validated trusted publisher)'
+    );
   });
 
   test('a visibility that cannot be read fails that extension before its tag: exit 1', async () => {
