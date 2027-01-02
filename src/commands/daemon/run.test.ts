@@ -86,6 +86,20 @@ describe('daemon run: the daemon process', () => {
     };
   };
 
+  // The kit serves the route only when createDaemon got the signOut callback.
+  test('the daemon has the shell sign-out, for its own page', async () => {
+    const port = await freePort();
+    const stop = await serving(port);
+    try {
+      const origin = `http://127.0.0.1:${port}`;
+      const res = await fetch(`${origin}/shell/sign-out`, { method: 'POST', headers: { origin } });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ success: true });
+    } finally {
+      await stop();
+    }
+  });
+
   // setup sends enabled: false on the add: the bundled kit lists installDisabled.
   test('the real kit daemon installs an entry disabled; a second add is 409 with the entry', async ({
     dir,

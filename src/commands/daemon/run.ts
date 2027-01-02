@@ -5,6 +5,7 @@ import { getConfigDir } from '../../lib/fs/config.js';
 import { CliError } from '../../lib/json-output.js';
 import { VERSION } from '../../utils/version.js';
 import { KIT_EXIT } from '../extension/kit-commands.js';
+import { daemonSignOut } from './sign-out.js';
 
 export interface DaemonRunDeps {
   installer: () => Installer;
@@ -63,6 +64,7 @@ export const runDaemon = async (deps: DaemonRunDeps): Promise<void> => {
     ...opts,
     install: deps.installer(),
     startedBy: startedByOf(),
+    signOut: daemonSignOut(),
   }).catch(busy);
   await stopping;
   await daemon.stop();
