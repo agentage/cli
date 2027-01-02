@@ -1,34 +1,46 @@
-// The one page the CLI ever serves: the sign-in result, on the design-system dark tokens.
-const LOGO =
+// The one page the CLI ever serves: the sign-in result, in the frame of the auth and daemon pages.
+const MARK =
   'M143.8 33.7a13.2 13.2 0 00-23.6 0l-92.4 184.8a13.2 13.2 0 0015.4 18.6l66-18.9a13.2 13.2 0 ' +
   '009.5-12.7v-60.3a13.2 13.2 0 1126.4 0v60.3a13.2 13.2 0 009.6 12.7l66 18.9a13.2 13.2 0 ' +
   '0015.4-18.6l-92.3-184.8z';
 
+// Dark only, as those pages are. Inline, with system fonts: the page loads nothing.
 const STYLE = `
-*{margin:0;padding:0;box-sizing:border-box}
+*{box-sizing:border-box}
 html{color-scheme:dark}
-body{background:oklch(0.085 0.013 277);color:oklch(0.97 0.003 277);
-font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
--webkit-font-smoothing:antialiased;min-height:100vh;display:grid;place-items:center;padding:24px}
-.card{background:oklch(0.17 0.018 277);border:1px solid oklch(0.237 0.017 277);border-radius:.75rem;
-padding:40px 32px;width:100%;max-width:400px;text-align:center;
-box-shadow:0 10px 15px -3px oklch(0 0 0/.1),0 4px 6px -4px oklch(0 0 0/.1)}
-.brand{display:inline-flex;align-items:center;gap:10px;margin-bottom:28px;font-weight:600;font-size:1rem}
-.brand svg{width:28px;height:28px}
-.icon{width:48px;height:48px;border-radius:9999px;margin:0 auto 20px;display:grid;place-items:center}
-.ok .icon{background:oklch(0.723 0.191 149.6/.15);color:oklch(0.723 0.191 149.6)}
-.err .icon{background:oklch(0.628 0.208 25.6/.15);color:oklch(0.628 0.208 25.6)}
-h1{font-size:1.25rem;font-weight:600;letter-spacing:-.02em;margin-bottom:8px}
-p{color:oklch(0.59 0.014 256);font-size:.875rem;line-height:1.5}
-.hint{margin-top:24px;font-size:.75rem;color:oklch(0.59 0.014 256)}
-.open{display:inline-block;margin-top:20px;padding:8px 16px;border-radius:.5rem;font-size:.875rem;
-font-weight:600;background:#f3a52b;color:#000;text-decoration:none}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;gap:40px;overflow-x:hidden;
+padding:24px clamp(20px,3vw,32px);background:#020204;color:#f4f5f7;
+font:15px/1.55 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+.shape{position:fixed;z-index:-1;right:-16%;bottom:-36%;width:min(760px,120%);fill:#0d0f17;
+pointer-events:none}
+header{display:flex;align-items:center;gap:10px;font-weight:600}
+main{width:100%;max-width:400px;margin:auto;display:flex;flex-direction:column;gap:24px;
+overflow-wrap:anywhere}
+h1{margin:0 0 12px;font-size:34px;line-height:1.12;font-weight:600;letter-spacing:-.025em;
+text-wrap:balance}
+p{margin:0;color:#adb0b6}
+.err .detail{padding:10px 12px;border-radius:8px;font-size:13px;color:#ff8a8a;
+border:1px solid #5c2b31;background:#1d0b0e}
+.hint{font-size:13px;line-height:1.5;color:#868c94}
+.open{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;
+border:1px solid #f3a52b;border-radius:8px;background:#f3a52b;color:#020204;font-size:14px;
+font-weight:600;text-decoration:none}
+.open:hover{border-color:#f4f5f7}
+a:focus-visible{outline:2px solid #f3a52b;outline-offset:2px}
+footer{min-height:20px;font-size:13px}
+footer a{color:#adb0b6;text-decoration:none}
+footer a:hover{color:#f4f5f7}
+@media (max-width:599px){.shape{right:-34%;bottom:-46%;width:440px}footer a{display:none}}
 `;
 
-const ICON = {
-  ok: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
-  err: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
-};
+const SHAPE = `<svg class="shape" viewBox="26 26 212 214" aria-hidden="true"><path d="${MARK}"/></svg>`;
+
+const WORDMARK =
+  `<header><svg width="24" height="24" viewBox="48 48 416 416" aria-hidden="true">` +
+  `<rect x="48" y="48" width="416" height="416" rx="83" fill="#f3a52b"/>` +
+  `<path transform="translate(73.7,73.7) scale(1.3812)" d="${MARK}"/></svg>agentage</header>`;
+
+const FOOTER = '<footer><a href="https://agentage.io/docs">Documentation</a></footer>';
 
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 
@@ -52,10 +64,8 @@ export const callbackPage = (ok: boolean, detail: string, returnLink?: string): 
   const back = handOver(ok ? returnLink : undefined);
   return (
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${back.head}` +
-    `<title>${title} - agentage</title><style>${STYLE}</style></head><body><main class="card ${kind}">` +
-    `<div class="brand"><svg viewBox="0 0 416 416" aria-hidden="true"><rect width="416" height="416" rx="83" fill="#f3a52b"/>` +
-    `<g transform="translate(25.7 25.7) scale(1.3812)"><path d="${LOGO}" fill="#000"/></g></svg>agentage</div>` +
-    `<div class="icon">${ICON[kind]}</div><h1>${title}</h1><p>${escapeHtml(detail)}</p>${back.body}` +
-    `<p class="hint">${hint}</p></main></body></html>`
+    `<title>${title} - agentage</title><style>${STYLE}</style></head><body>${SHAPE}${WORDMARK}` +
+    `<main class="card ${kind}"><div><h1>${title}</h1><p class="detail">${escapeHtml(detail)}</p></div>` +
+    `${back.body}<p class="hint">${hint}</p></main>${FOOTER}</body></html>`
   );
 };

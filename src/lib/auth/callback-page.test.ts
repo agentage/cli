@@ -50,4 +50,17 @@ describe('callbackPage', () => {
     expect(html).not.toContain('<script>');
     expect(html).toContain('agentage://x&quot;&gt;&lt;script&gt;');
   });
+
+  it('both states are self-contained: nothing is loaded from elsewhere', () => {
+    for (const html of [callbackPage(true, 'ok'), callbackPage(false, 'access_denied')]) {
+      expect(html).not.toMatch(/<(link|script|img)\b|\bsrc=|url\(|@import/);
+    }
+  });
+
+  it('frames both states with the word mark and the documentation link', () => {
+    for (const html of [callbackPage(true, 'ok'), callbackPage(false, 'access_denied')]) {
+      expect(html).toContain('</svg>agentage</header>');
+      expect(html).toContain('<a href="https://agentage.io/docs">Documentation</a>');
+    }
+  });
 });
