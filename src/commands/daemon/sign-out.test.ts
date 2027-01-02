@@ -38,6 +38,7 @@ describe('the sign-out of the daemon: setup --disconnect', () => {
     saveAuth({ siteFqdn: 'agentage.io', issuer, clientId: 'c', tokens });
     const printed = await output(quietSignOut);
     expect(printed.lines).toEqual([]);
+    expect(printed.stderr).toBe('');
     expect(readAuth()).toBeNull();
   });
 });

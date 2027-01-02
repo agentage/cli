@@ -1016,7 +1016,7 @@ any other value writes `"cli"`.
 **Sign out** in the account menu of the local dashboard (`POST /shell/sign-out`, from the
 daemon's own page only) does what `agentage setup --disconnect` does, with nothing printed. The
 daemon keeps running, the dashboard shows its sign-in page, and a later sign-in works as before. A
-sign-out that fails answers 500 and you stay signed in.
+sign-out that fails answers 500; you stay signed in unless `auth.json` was already removed.
 
 `daemon restart` waits up to 60 s for every extension to leave `starting`. When the wait runs
 out it prints `warning: still starting after 60 s: <ids>` and exits 0; `--json` gives
